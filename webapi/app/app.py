@@ -11,9 +11,10 @@ def me():
     user = g.user
     return {
         "username": user.get("preferred_username"),
+        "full_name": user.get("name"),
+        "email": user.get("email"),
         "roles": user.get("realm_access", {}).get("roles", []),
         "sub": user.get("sub"),
-        "email": user.get("email")
     }
 
 @app.get("/health")
