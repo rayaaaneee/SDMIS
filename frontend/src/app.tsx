@@ -1,9 +1,11 @@
-import './assets/css/styles.css';
+import '@/assets/css/styles.css';
+
+import Menu from '@/components/menu';
 
 const App = () => {
     return (
         <>
-            Hello world
+            <Menu />
         </>
     )
 }
