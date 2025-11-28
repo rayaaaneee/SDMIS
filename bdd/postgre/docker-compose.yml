@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: sdmispg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sdm_is_user
+      POSTGRES_PASSWORD: sdm_is_pass
+      POSTGRES_DB: sdm_is_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
