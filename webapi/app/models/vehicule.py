@@ -1,4 +1,4 @@
-from .__init__ import db
+from . import db
 
 class Vehicule(db.Model):
     __tablename__ = 'vehicule'

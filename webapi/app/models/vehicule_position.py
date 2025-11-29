@@ -1,4 +1,4 @@
-from .__init__ import db
+from . import db
 from datetime import datetime, timezone
 from app.models.vehicule import Vehicule
 

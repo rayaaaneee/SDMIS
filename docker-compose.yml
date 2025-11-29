@@ -81,6 +81,8 @@ services:
       # On injecte le nom du service BDD pour config.py
       - DB_HOST=database
       - FLASK_DEBUG=1
+    volumes:
+      - ./webapi:/app
     networks:
       - sdmis-net
     depends_on:
