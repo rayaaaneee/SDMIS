@@ -64,6 +64,7 @@ CREATE TABLE intervention_vehicule (
     vehicule_id INT NOT NULL,
     role_intervention VARCHAR(50),
     date_depart TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    date_arrivee TIMESTAMP,
     PRIMARY KEY (intervention_id, vehicule_id),
     CONSTRAINT fk_iv_interv FOREIGN KEY (intervention_id) REFERENCES intervention(intervention_id),
     CONSTRAINT fk_iv_vehic FOREIGN KEY (vehicule_id) REFERENCES vehicule(vehicule_id)

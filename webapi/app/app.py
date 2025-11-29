@@ -1,25 +1,15 @@
 from flask import Flask, g
-from config import Config
-from auth import requires_auth
+from flask_sqlalchemy import SQLAlchemy
+from app.auth import requires_auth
+from app.models import db
+from app.config import Config
+from app.routes import register_routes
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
-@app.get("/me")
-@requires_auth
-def me():
-    user = g.user
-    return {
-        "username": user.get("preferred_username"),
-        "full_name": user.get("name"),
-        "email": user.get("email"),
-        "roles": user.get("realm_access", {}).get("roles", []),
-        "sub": user.get("sub"),
-    }
+#Database connection initialisation
+db.init_app(app)
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-if __name__ == "__main__":
-    app.run(debug=True)
+#Use routes define in routes
+register_routes(app)
