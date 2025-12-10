@@ -18,9 +18,9 @@ services:
     container_name: sdmis_db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: sdm_is_user
-      POSTGRES_PASSWORD: sdm_is_pass
-      POSTGRES_DB: sdm_is_db
+      POSTGRES_USER: sdmis_user
+      POSTGRES_PASSWORD: sdmis_pass
+      POSTGRES_DB: sdmis_db
     ports:
       - "5432:5432"
     volumes:

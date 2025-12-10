@@ -1,0 +1,51 @@
+# SDMIS - Web API (Backend)
+
+Ce dossier contient le code source de l'API Backend réalisée avec **Flask** et **SQLAlchemy**. Elle expose les endpoints nécessaires au fonctionnement de l'application SDMIS.
+
+## 🔧 Technologies
+
+* **Langage** : Python 3.11
+* **Framework** : Flask
+* **ORM** : SQLAlchemy
+* **Base de données** : PostgreSQL (via driver `psycopg2`)
+* **Authentification** : PyJWT (Validation de tokens Keycloak)
+
+## 📦 Installation Locale (Sans Docker)
+
+Si vous souhaitez développer sur l'API sans passer par Docker (déconseillé sauf pour le debug avancé) :
+
+1.  Créer un environnement virtuel :
+    ```bash
+    python -m venv venv
+    source venv/bin/activate  # Linux/Mac
+    .\venv\Scripts\activate   # Windows
+    ```
+2.  Installer les dépendances :
+    ```bash
+    pip install -r requirements.txt
+    ```
+3.  Configurer les variables d'environnement (`.env`) pour pointer vers votre BDD locale.
+
+## 🔌 API Endpoints Principaux
+
+Une collection Postman complète est disponible à la racine du dossier : `SDMIS.postman_collection.json`.
+
+### Incidents (`/api/incidents`)
+* `GET /` : Lister tous les incidents.
+* `POST /` : Signaler un nouvel incident.
+* `PUT /<id>` : Mettre à jour un incident (statut, gravité).
+
+### Véhicules (`/api/vehicules`)
+* `GET /` : État de la flotte.
+* `GET /disponibles` : Véhicules prêts à partir.
+* `POST /<id>/position` : Mise à jour GPS (IoT).
+
+### Interventions (`/api/interventions`)
+* `POST /` : Créer une intervention (associer incident & véhicules).
+* `PUT /<id>/cloturer` : Terminer une intervention et libérer les ressources.
+
+## 🧪 Scripts Utilitaires
+
+* `run.py` : Point d'entrée de l'application Flask.
+* `random_database.py` : Génère un jeu de données cohérent (Incidents à Lyon, Véhicules dans les casernes).
+* `clean_database.py` : `TRUNCATE` toutes les tables pour remettre la BDD à zéro proprement.
