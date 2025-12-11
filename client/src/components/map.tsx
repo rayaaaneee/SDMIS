@@ -1,37 +1,49 @@
 import React, {
-    FC,
     useCallback,
+    useEffect,
     useRef,
     useState,
+    type FC,
 } from "react";
 import {
     GoogleMap,
     LoadScript,
     Marker,
     TrafficLayer,
-    InfoWindow,
     Autocomplete,
+    OverlayView,
 } from "@react-google-maps/api";
+
+import { IoMdClose } from "react-icons/io";
+import { Lyon } from "@/data/lyon";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
-    height: "400px",
-};
-
-const initialCenter = {
-    lat: 48.8566, // Paris
-    lng: 2.3522,
+    height: "100",
 };
 
 const Map: FC = () => {
     const mapRef = useRef<google.maps.Map | null>(null);
     const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
+    const autocompleteInputRef = useRef<HTMLInputElement | null>(null);
 
-    const [center, setCenter] = useState(initialCenter);
-    const [markerPosition, setMarkerPosition] = useState<google.maps.LatLngLiteral | null>(initialCenter);
-    const [infoOpen, setInfoOpen] = useState(false);
-    const [placeName, setPlaceName] = useState<string | null>(null);
-    const [placeAddress, setPlaceAddress] = useState<string | null>(null);
+    const initialCenter = {
+        name: "Lyon, France",
+        lat: 45.7663215304619,
+        lng: 4.827442025992703,
+        zoom: 14,
+    };
+
+    const [markerPosition, setMarkerPosition] = useState<google.maps.LatLngLiteral & { zoom: number, name: string }>(initialCenter);
+    const [place, setPlace] = useState<google.maps.places.PlaceResult | null>((Lyon as unknown as google.maps.places.PlaceResult)!);
+
+    useEffect(() => {
+        if (place) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setMarkerPosition(initialCenter);
+        if (!autocompleteInputRef.current) return;
+        autocompleteInputRef.current.value = initialCenter.name;
+    }, [place]);
 
     const onLoadMap = useCallback((map: google.maps.Map) => {
         mapRef.current = map;
@@ -49,7 +61,25 @@ const Map: FC = () => {
     }, []);
 
     const onLoadAutocomplete = useCallback((autocomplete: google.maps.places.Autocomplete) => {
+        
+        autocomplete.setFields([
+            "name",
+            "formatted_address",
+            "geometry",
+            "icon_mask_base_uri",
+            "icon_background_color",
+            "types",
+            "rating",
+            "user_ratings_total",
+            "opening_hours",
+            "formatted_phone_number",
+            "website",
+            "price_level",
+            "business_status",
+        ]);
+
         autocompleteRef.current = autocomplete;
+        
     }, []);
 
     const onPlaceChanged = useCallback(() => {
@@ -64,8 +94,7 @@ const Map: FC = () => {
             window.alert(
                 "Aucun détail disponible pour cette entrée."
             );
-            setMarkerPosition(null);
-            setInfoOpen(false);
+            setMarkerPosition(initialCenter);
             return;
         }
 
@@ -79,19 +108,20 @@ const Map: FC = () => {
                 lat: location.lat(),
                 lng: location.lng(),
             };
-            setCenter(latLng);
-            map.setZoom(17);
+            map.setCenter(latLng);
         }
 
         const latLng = {
             lat: location.lat(),
             lng: location.lng(),
+            zoom: 17,
+            name: place.name || "",
         };
 
         setMarkerPosition(latLng);
-        setPlaceName(place.name ?? "");
-        setPlaceAddress(place.formatted_address ?? "");
-        setInfoOpen(true);
+
+        setPlace(place);
+
     }, []);
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
@@ -99,54 +129,164 @@ const Map: FC = () => {
     return (
         <LoadScript
             googleMapsApiKey={apiKey}
-            libraries={["places"]} // ⚠️ nécessaire pour Autocomplete
+            libraries={["places"]}
         >
-            {/* Champ de recherche façon gmpx-place-picker */}
-            <div style={{ marginBottom: 8 }}>
-                <Autocomplete
-                    onLoad={onLoadAutocomplete}
-                    onPlaceChanged={onPlaceChanged}
-                >
-                    <input
-                        type="text"
-                        placeholder="Rechercher un lieu..."
-                        style={{
-                            width: "100%",
-                            height: "40px",
-                            padding: "0 12px",
-                            boxSizing: "border-box",
-                        }}
-                    />
-                </Autocomplete>
-            </div>
-
             <GoogleMap
                 mapContainerStyle={containerStyle}
-                center={center}
-                zoom={12}
+                center={{
+                    lat: markerPosition.lat,
+                    lng: markerPosition.lng
+                }}
+                zoom={markerPosition.zoom}
                 onLoad={onLoadMap}
                 onUnmount={onUnmountMap}
             >
+                <form
+                    onSubmit={(e) => e.preventDefault()}
+                    className="absolute top-4 left-4 z-10 w-[300px] bg-blue-200">
+                    <Autocomplete
+                        onLoad={onLoadAutocomplete}
+                        onPlaceChanged={onPlaceChanged}
+                    >
+                        <input
+                            defaultValue={markerPosition.name}
+                            name="autocomplete"
+                            inputMode="search"
+                            ref={autocompleteInputRef}
+                            className="w-full bg-blue-300 text-black placeholder:text-gray-600 h-[40px] px-5 py-6 outline-none rounded-md box-border"
+                            type="text"
+                            placeholder="Search a place..."
+                        />
+                    </Autocomplete>
+                </form>
+
                 {/* Marqueur à la position du lieu sélectionné */}
                 {markerPosition && (
                     <Marker position={markerPosition} />
                 )}
 
-                {/* InfoWindow comme dans ton code JS */}
-                {infoOpen && markerPosition && (
-                    <InfoWindow
+                {place && markerPosition && (
+                    <OverlayView
                         position={markerPosition}
-                        onCloseClick={() => setInfoOpen(false)}
+                        mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
                     >
-                        <div>
-                            <strong>{placeName}</strong>
-                            <br />
-                            <span>{placeAddress}</span>
+                        <div className="relative cursor-auto bg-blue-200 w-[320px] max-h-[500px] overflow-y-auto p-4 rounded-lg shadow-lg text-black flex flex-col gap-3">
+
+                            <IoMdClose className="absolute top-3 right-3 cursor-pointer text-2xl font-bold text-gray-500 hover:text-gray-700" onClick={() => setPlace(null)} />
+                            
+                            {place?.icon_mask_base_uri && (
+                                <img
+                                    className="w-10 h-10 rounded-sm box-content p-3"
+                                    src={(place.icon_mask_base_uri)
+                                        ? 
+                                        `${place.icon_mask_base_uri}.png`
+                                        : 
+                                        undefined
+                                    }
+                                    alt={place?.name || "Icon"}
+                                    style={{
+                                        backgroundColor: place.icon_background_color,
+                                    }}
+                                />
+                            )}
+
+                            {place.photos && place.photos.length > 0 && (
+                                <img
+                                    className="w-full h-40 object-cover rounded-md"
+                                    src={place.photos[0].getUrl()}
+                                    alt={place.name || "Place Photo"}
+                                />
+                            )}
+                
+                            <h1 className="font-semibold text-xl pr-6">{place?.name}</h1>
+
+                            {/* Note et avis */}
+                            {place?.rating && (
+                                <div className="flex items-center gap-2">
+                                    <span className="text-yellow-500 font-bold">★ {place.rating}</span>
+                                    {place?.user_ratings_total && (
+                                        <span className="text-gray-600 text-sm">({place.user_ratings_total} avis)</span>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Type de lieu */}
+                            {place?.types && place.types.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                    {place.types.slice(0, 3).map((type, idx) => (
+                                        <span key={idx} className="text-xs bg-gray-200 px-2 py-1 rounded">
+                                            {type.replace(/_/g, ' ').toUpperCase()}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Statut (ouvert/fermé) */}
+                            {place?.business_status && (
+                                <div className="text-sm">
+                                    <span className={place.business_status === "OPERATIONAL" ? "text-green-600" : "text-red-600"}>
+                                        {place.business_status === "OPERATIONAL" ? "✓ En activité" : "⚠ Fermé"}
+                                    </span>
+                                </div>
+                            )}
+
+                            {/* Horaires d'ouverture */}
+                            {place?.opening_hours && (
+                                <div className="text-sm">
+                                    <span className={place.opening_hours.isOpen?.() ? "text-green-600 font-medium" : "text-red-600 font-medium"}>
+                                        {place.opening_hours.isOpen?.() ? "🟢 Ouvert" : "🔴 Fermé"}
+                                    </span>
+                                    {place.opening_hours.weekday_text && (
+                                        <details className="mt-1 cursor-pointer">
+                                            <summary className="text-blue-600 hover:underline">Voir les horaires</summary>
+                                            <ul className="mt-2 text-xs text-gray-700 space-y-1">
+                                                {place.opening_hours.weekday_text.map((day, idx) => (
+                                                    <li key={idx}>{day}</li>
+                                                ))}
+                                            </ul>
+                                        </details>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Niveau de prix */}
+                            {place?.price_level !== undefined && (
+                                <div className="text-sm">
+                                    <span className="text-gray-700">Prix: </span>
+                                    <span className="font-medium">{"€".repeat(place.price_level)}</span>
+                                </div>
+                            )}
+
+                            {/* Adresse */}
+                            <div className="text-sm text-gray-700">
+                                <span className="font-medium">📍 </span>
+                                {place?.formatted_address}
+                            </div>
+
+                            {/* Téléphone */}
+                            {place?.formatted_phone_number && (
+                                <div className="text-sm">
+                                    <span className="font-medium">📞 </span>
+                                    <a href={`tel:${place.formatted_phone_number}`} className="text-blue-600 hover:underline">
+                                        {place.formatted_phone_number}
+                                    </a>
+                                </div>
+                            )}
+
+                            {/* Site web */}
+                            {place?.website && (
+                                <div className="text-sm">
+                                    <span className="font-medium">🌐 </span>
+                                    <a href={place.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+                                        Visiter le site web
+                                    </a>
+                                </div>
+                            )}
                         </div>
-                    </InfoWindow>
+                    </OverlayView>
                 )}
 
-                {/* ✅ Couche de trafic en temps réel */}
+                {/* Couche de trafic en temps réel */}
                 <TrafficLayer />
             </GoogleMap>
         </LoadScript>

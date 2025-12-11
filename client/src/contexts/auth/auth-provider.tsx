@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import keycloak, { initKeycloak, updateToken } from "@/auth/keycloak";
 import { AuthContext } from "./auth-context";
 
