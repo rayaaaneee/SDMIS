@@ -11,6 +11,6 @@ class Config:
     # L'URL de connexion utilise les identifiants de bdd/docker-compose.yml
     db_host = os.environ.get('DB_HOST', 'localhost')
     SQLALCHEMY_DATABASE_URI = (
-        f"postgresql://sdm_is_user:sdm_is_pass@{db_host}:5432/sdm_is_db"
+        f"postgresql://sdmis_user:sdmis_pass@{db_host}:5432/sdmis_db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
