@@ -3,6 +3,7 @@
   "realm": "sdmis-realm",
   "notBefore": 0,
   "defaultSignatureAlgorithm": "RS256",
+  "loginTheme": "sdmis-blue",
   "revokeRefreshToken": false,
   "refreshTokenMaxReuse": 0,
   "accessTokenLifespan": 300,
