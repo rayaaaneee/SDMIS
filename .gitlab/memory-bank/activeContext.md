@@ -4,6 +4,12 @@
 
 - Updated the landing NGINX CSP so `connect-src` also trusts `https://api.skulls-dev.com`, letting the client call the production API without a violation while keeping `default-src 'self'` for everything else.
 - **Basic credentials authentication**: Removed all GitHub OAuth and Keycloak infrastructure in favor of simple username/password authentication.
+- **Local dev environment via Docker Compose**: Converted the `client` service in `docker-compose.yml` to run a Vite dev server via a Node container (hot reload). The frontend is accessible at `http://localhost:5173` locally, while a temporary host mapping `http://localhost:3000` is supported for containerized nginx in production builds.
+- **Keycloak**: Added `Dockerfile` in `keycloak` and updated `realm-export.json` to include redirect URIs for dev and containerized hosts (`http://localhost:5173/*`, `http://localhost:3000/*`). Keep in mind that if Keycloak already had the realm imported, you must re-import the realm or adjust redirect URIs in the admin UI.
+- **Web API (Python)**: Added a simple `Dockerfile` to support the webapi; runs via Flask in dev mode.
+- **Rebuild guidance**: For code changes in the frontend, run `npm run dev` locally or `docker compose up client` for containerized dev. For containerized builds (nginx prod), run `docker compose build client` followed by `docker compose up client`.
+
+
 - Implemented bcrypt password hashing with 10 salt rounds for secure password storage in User table.
 - Four-endpoint auth API: POST `/auth/register` (create account), POST `/auth/login` (authenticate), POST `/auth/logout` (destroy session), GET `/auth/status` (check auth state).
 - Updated User table schema: username (UNIQUE), email (UNIQUE), password_hash, created_at replacing old name-only schema.

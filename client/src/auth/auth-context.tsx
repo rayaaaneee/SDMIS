@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import keycloak, { initKeycloak } from "./keycloak";
 
 interface AuthContextType {
@@ -25,7 +26,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             try {
                 const authenticated = await initKeycloak();
                 setIsAuthenticated(authenticated);
-                
+
                 if (authenticated && keycloak.tokenParsed) {
                     setUser({
                         username: keycloak.tokenParsed.preferred_username,
@@ -33,7 +34,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                         name: keycloak.tokenParsed.name,
                     });
                 }
-                
+
                 console.log("Keycloak initialized, authenticated:", authenticated);
             } catch (error) {
                 console.error("Keycloak initialization failed", error);

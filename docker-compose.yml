@@ -8,6 +8,7 @@ networks:
 # Volumes persistants
 volumes:
   postgres_data:
+  keycloak_data:
 
 services:
   # -----------------------------------------------------------
@@ -52,7 +53,28 @@ services:
       - database
 
   # -----------------------------------------------------------
-  # 4. API WEB - JAVA
+  # 3. KEYCLOAK - AUTHENTICATION
+  # -----------------------------------------------------------
+  keycloak:
+    build:
+      context: ./keycloak
+      dockerfile: Dockerfile
+    container_name: sdmis_keycloak
+    restart: always
+    environment:
+      KEYCLOAK_ADMIN: root
+      KEYCLOAK_ADMIN_PASSWORD: root
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    networks:
+      - sdmis-net
+    depends_on:
+      - database
+
+  # -----------------------------------------------------------
+  # 4. API WEB - JAVA (KOTLIN)
   # -----------------------------------------------------------
   api:
     build:
@@ -61,7 +83,7 @@ services:
     container_name: sdmis_api
     restart: always
     ports:
-      - "8081:8080"       # On map sur 8081 pour éviter les conflits, ou gardez 5000 si vous préférez
+      - "8081:8080"       # On map sur 8081 pour éviter les conflits
     environment:
       - SPRING_PROFILES_ACTIVE=prod
     networks:
@@ -69,3 +91,25 @@ services:
     depends_on:
       database:
         condition: service_healthy
+
+  # -----------------------------------------------------------
+  # 5. FRONTEND - REACT/VITE (DEV)
+  # -----------------------------------------------------------
+  client:
+    image: node:20-alpine
+    container_name: sdmis_client
+    working_dir: /app
+    restart: always
+    volumes:
+      - ./client:/app:delegated
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    networks:
+      - sdmis-net
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    depends_on:
+      - api
+      - keycloak

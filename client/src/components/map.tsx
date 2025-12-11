@@ -61,7 +61,7 @@ const Map: FC = () => {
     }, []);
 
     const onLoadAutocomplete = useCallback((autocomplete: google.maps.places.Autocomplete) => {
-        
+
         autocomplete.setFields([
             "name",
             "formatted_address",
@@ -79,7 +79,7 @@ const Map: FC = () => {
         ]);
 
         autocompleteRef.current = autocomplete;
-        
+
     }, []);
 
     const onPlaceChanged = useCallback(() => {
@@ -173,14 +173,14 @@ const Map: FC = () => {
                         <div className="relative cursor-auto bg-blue-200 w-[320px] max-h-[500px] overflow-y-auto p-4 rounded-lg shadow-lg text-black flex flex-col gap-3">
 
                             <IoMdClose className="absolute top-3 right-3 cursor-pointer text-2xl font-bold text-gray-500 hover:text-gray-700" onClick={() => setPlace(null)} />
-                            
+
                             {place?.icon_mask_base_uri && (
                                 <img
                                     className="w-10 h-10 rounded-sm box-content p-3"
                                     src={(place.icon_mask_base_uri)
-                                        ? 
+                                        ?
                                         `${place.icon_mask_base_uri}.png`
-                                        : 
+                                        :
                                         undefined
                                     }
                                     alt={place?.name || "Icon"}
@@ -197,7 +197,7 @@ const Map: FC = () => {
                                     alt={place.name || "Place Photo"}
                                 />
                             )}
-                
+
                             <h1 className="font-semibold text-xl pr-6">{place?.name}</h1>
 
                             {/* Note et avis */}
