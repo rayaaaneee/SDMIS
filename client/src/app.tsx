@@ -2,10 +2,10 @@ import { useEffect } from "react";
 
 import "@/assets/css/styles.css";
 
-import Menu from "./components/menu";
 import Router from "./router";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
+import { Dashboard } from "./components/dashboard";
 
 const App = () => {
 
@@ -18,7 +18,12 @@ const App = () => {
 
         const isAuthRoute = location.pathname.startsWith("/auth");
 
-        if (!isAuthenticated && !isAuthRoute) {
+        // If authenticated and on auth route, redirect to home
+        if (isAuthenticated && isAuthRoute) {
+            navigate("/", { replace: true });
+        }
+        // If not authenticated and NOT on auth route, redirect to signin
+        else if (!isAuthenticated && !isAuthRoute) {
             navigate("/auth/signin", { replace: true });
         }
     }, [isAuthenticated, isLoading, location.pathname, navigate]);
@@ -36,7 +41,9 @@ const App = () => {
     return (
         <>
             {/* Menu uniquement si connecté ET hors /auth/* */}
-            {!isAuthRoute && isAuthenticated && <Menu />}
+            {!isAuthRoute && isAuthenticated && <Dashboard>
+                <Router />
+            </Dashboard>}
 
             <Router />
         </>

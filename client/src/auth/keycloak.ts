@@ -7,13 +7,27 @@ const keycloak = new Keycloak({
     clientId: "sdmis-frontend",
 });
 
-let initPromise: boolean | null = null;
+let initPromise: Promise<boolean> | null = null;
 
 export const initKeycloak = async () => {
     if (!initPromise) {
-        initPromise = await keycloak.init({ onLoad: "check-sso" });
+        initPromise = keycloak.init({
+            onLoad: "check-sso",
+            pkceMethod: "S256" // Add PKCE for security
+        });
     }
     return initPromise;
+}
+
+// Update token before it expires
+export const updateToken = async (minValidity: number = 30) => {
+    try {
+        const refreshed = await keycloak.updateToken(minValidity);
+        return refreshed;
+    } catch (error) {
+        console.error("Token refresh failed", error);
+        return false;
+    }
 }
 
 export default keycloak;

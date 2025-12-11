@@ -53,7 +53,7 @@ const NavBar = () => {
     const toggle = () => setIsOpen(!isOpen);
 
     return (
-        <NavBarContainer className="!bg-blue-400 items-center">
+        <NavBarContainer className="!bg-blue-400">
             {/* <Logo /> */}
             <MenuToggle toggle={toggle} isOpen={isOpen} />
             <MenuLinks isOpen={isOpen} />
@@ -118,15 +118,15 @@ const MenuLinks = ({ isOpen }: { isOpen: boolean; isLast?: boolean }) => {
         >
             <Stack
                 gap={8}
-                align="center"
-                justify={["center", "space-between", "flex-end", "flex-end"]}
-                direction={["column", "row", "row", "row"]}
+                align="stretch"
+                justify="flex-start"
+                direction="column"
                 pt={[4, 4, 0, 0]}
             >
-                <MenuItem to="/">Minha Conta</MenuItem>
-                <MenuItem to="/how"> Meus Pedidos </MenuItem>
-                <MenuItem to="/faetures"> Favoritos </MenuItem>
-                <MenuItem to="/pricing"> Recomendados </MenuItem>
+                <MenuItem to="/">Placeholder 1</MenuItem>
+                <MenuItem to="/"> Placeholder 2 </MenuItem>
+                <MenuItem to="/"> Placeholder 3 </MenuItem>
+                <MenuItem to="/"> Placeholder 4 </MenuItem>
                 <Button
                     onClick={handleLogout}
                     size="sm"
@@ -148,14 +148,14 @@ const NavBarContainer = ({ className, children }: ChildrenProps & OptionalClassN
     return (
         <Flex
             as="nav"
-            align="center"
-            justify="space-between"
-            wrap="wrap"
-            w="100%"
-            mb={8}
+            align="flex-start"
+            justify="flex-start"
+            direction="column"
+            w={{ base: "100%", md: "250px" }}
+            minH="100vh"
             p={8}
-            bg={["primary.500", "primary.500", "transparent", "transparent"]}
-            color={["white", "white", "primary.700", "primary.700"]}
+            bg={["primary.500", "primary.500", "primary.500", "primary.500"]}
+            color={["white", "white", "white", "white"]}
             className={cn(className)}
         >
             {children}

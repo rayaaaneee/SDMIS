@@ -1,6 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
+import keycloak from "@/auth/keycloak";
 
 const SignIn = () => {
     const { isAuthenticated, login, logout } = useAuth();
