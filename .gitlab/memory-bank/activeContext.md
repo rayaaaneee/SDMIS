@@ -5,9 +5,13 @@
 - Updated the landing NGINX CSP so `connect-src` also trusts `https://api.skulls-dev.com`, letting the client call the production API without a violation while keeping `default-src 'self'` for everything else.
 - **Basic credentials authentication**: Removed all GitHub OAuth and Keycloak infrastructure in favor of simple username/password authentication.
 - **Local dev environment via Docker Compose**: Converted the `client` service in `docker-compose.yml` to run a Vite dev server via a Node container (hot reload). The frontend is accessible at `http://localhost:5173` locally, while a temporary host mapping `http://localhost:3000` is supported for containerized nginx in production builds.
+ - **Single-command dev stack**: Consolidated services into the root `docker-compose.yml` to bring up Postgres, pgAdmin, the Kotlin API, the Vite-based client, and Keycloak with a single `docker compose up --build`.
 - **Keycloak**: Added `Dockerfile` in `keycloak` and updated `realm-export.json` to include redirect URIs for dev and containerized hosts (`http://localhost:5173/*`, `http://localhost:3000/*`). Keep in mind that if Keycloak already had the realm imported, you must re-import the realm or adjust redirect URIs in the admin UI.
+ - **Keycloak persistence**: Added a named volume `keycloak_data` and optional Postgres-backed configuration to persist users and realm data across restarts in dev and production environments.
 - **Web API (Python)**: Added a simple `Dockerfile` to support the webapi; runs via Flask in dev mode.
+ - **Java/Kotlin API WebSocket**: Added Spring WebSocket/STOMP support in the Kotlin API. A `/ws` STOMP endpoint and an in-memory broker (`/topic`) were added, and the `IncidentController` broadcasts created incidents to `/topic/incidents` using `SimpMessagingTemplate`.
 - **Rebuild guidance**: For code changes in the frontend, run `npm run dev` locally or `docker compose up client` for containerized dev. For containerized builds (nginx prod), run `docker compose build client` followed by `docker compose up client`.
+ - **TypeScript note**: The project uses TypeScript in the frontend; `@stomp/stompjs` may lack type definitions, so an ambient declaration or a typed wrapper may be used until proper typings are available.
 
 
 - Implemented bcrypt password hashing with 10 salt rounds for secure password storage in User table.
@@ -22,6 +26,7 @@
 - Introduced mob spawning logic that finds open tiles and renders mobs between the map and player layers.
 - Created `npcs.json` to drive dialogue flavor and distinct item rewards, plus an overlay that surfaces text when the player is within two tiles of an NPC.
 - Replaced placeholder fills with sprite-based terrain, carving rivers (water tiles) and dirt paths based on `world.json` segments.
+ - **Frontend STOMP integration**: The Vite frontend connects via SockJS+STOMP to `/ws` and subscribes to `/topic/incidents`. Incoming incident messages are rendered as markers on the map for real-time updates.
 - Split the UI into a home landing page and a dedicated game page with a responsive viewport fed by the zoomed camera.
 - Added five sprite-driven NPCs plus tall-grass zones, with mobs rendering via the `tall-grass-shadow` sprite to blend with the environment.
 - Built a Threat Overview tab inside the React CVE client that aggregates CVSS/EPSS metrics, highlights KEV records, and displays a trend chart for the selected keyword/date range.

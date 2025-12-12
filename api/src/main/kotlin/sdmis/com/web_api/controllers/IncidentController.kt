@@ -7,27 +7,23 @@ import sdmis.com.web_api.repositories.HistoriqueIncidentRepository
 import sdmis.com.web_api.repositories.IncidentRepository
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.messaging.simp.SimpMessagingTemplate
 
 @RestController
 @RequestMapping("/api/incidents")
 @CrossOrigin(origins = ["*"])
 class IncidentController(
     private val repository: IncidentRepository,
-    private val historiqueRepo: HistoriqueIncidentRepository) {
-
-    @GetMapping
-    fun getAllIncidents(): List<Incident> = repository.findAll()
-
-    @GetMapping("/{id}")
-    fun getIncident(@PathVariable id: Int): ResponseEntity<Incident> {
-        return repository.findById(id)
-            .map { ResponseEntity.ok(it) }
-            .orElse(ResponseEntity.notFound().build())
-    }
+    private val historiqueRepo: HistoriqueIncidentRepository,
+    private val incidentWsPublisher: IncidentWsPublisher
+) {
 
     @PostMapping
     fun createIncident(@RequestBody incident: Incident): ResponseEntity<Incident> {
         val savedIncident = repository.save(incident)
+
+        incidentWsPublisher.publishIncidentChanged(savedIncident)
+
         return ResponseEntity.status(HttpStatus.CREATED).body(savedIncident)
     }
 
@@ -35,7 +31,7 @@ class IncidentController(
     fun updateIncident(@PathVariable id: Int, @RequestBody incidentDetails: Incident): ResponseEntity<Incident> {
         return repository.findById(id).map { existingIncident ->
 
-            // LOGIQUE HISTORIQUE
+            // Historique
             if (incidentDetails.statut != existingIncident.statut) {
                 val hist = HistoriqueIncident(
                     incidentId = existingIncident.id!!,
@@ -53,6 +49,10 @@ class IncidentController(
                 statut = incidentDetails.statut
             )
             val saved = repository.save(updatedIncident)
+
+            // Envoi dans la websocket après l'update des infos de l'incident
+            incidentWsPublisher.publishIncidentChanged(saved)
+
             ResponseEntity.ok(saved)
         }.orElse(ResponseEntity.notFound().build())
     }
