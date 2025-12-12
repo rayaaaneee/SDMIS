@@ -4,8 +4,8 @@
 
 @tailwind utilities;
 
-
 @layer base {
+    
   :root {
 
     --background: 0 0% 100%;
@@ -56,7 +56,8 @@
 
     --chart-5: 27 87% 67%;
 
-    --radius: 0.5rem
+    --radius: 0.5rem;
+
   }
   .dark {
 
@@ -113,10 +114,10 @@
 
 
 @layer base {
-  * {
-    @apply border-border text-black;
-  }
-  body {
-    @apply bg-white text-foreground;
-  }
+
+    * {
+        box-sizing: border-box;
+        color: black;
+    }
+    
 }

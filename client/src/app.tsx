@@ -1,12 +1,8 @@
 import { useEffect } from "react";
-
-import "@/assets/css/styles.css";
-
 import Router from "./router";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import NavBar from "./components/navbar";
-import { Spinner } from "@chakra-ui/react";
 
 const App = () => {
 
@@ -38,7 +34,7 @@ const App = () => {
     if (isLoading) {
         return (
             <div className="flex justify-center items-center h-screen">
-                <Spinner size="xl" />
+                <div className="loader">Loading...</div>
             </div>
         );
     }

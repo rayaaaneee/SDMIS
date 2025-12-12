@@ -1,0 +1,20 @@
+/* Google Maps Custom Styles */
+.gm-ui-hover-effect > span {
+    @apply !bg-black;
+}
+
+.gm-style-iw-d {
+    @apply !text-black;
+}
+
+.gm-style-iw-c {
+    @apply !bg-blue-200;
+}
+
+.gm-style-iw a {
+    @apply text-blue-500 underline;
+}
+
+.gm-style-iw button {
+    @apply !bg-transparent;
+}
