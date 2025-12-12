@@ -74,6 +74,82 @@ Within a particular ecosystem, there may be a common way of installing things, s
 
 Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
+## Development (Docker Compose)
+
+Run the entire dev environment with one command. This will build and run services in dev mode — the frontend runs with Vite (hot reload), Keycloak will import the realm, the Java API will run, and the database will persist data.
+
+```bash
+# Start services in the foreground
+docker compose up
+
+# Rebuild and start if you've changed service images
+docker compose up --build
+
+# Stop
+docker compose down
+```
+
+### Keycloak data persistence (dev)
+
+Keycloak stores its data under `/opt/keycloak/data`. This compose setup uses a named Docker volume `keycloak_data` so users and realm changes persist between container restarts. Do not remove the volume unless you want to reset Keycloak data.
+
+```bash
+# Do NOT run this unless you want to wipe Keycloak data:
+# docker compose down -v
+```
+
+To re-import a revised `realm-export.json` file, remove the `keycloak_data` volume (thus wiping Keycloak data) and start Keycloak again; it will import the realm file:
+
+```bash
+# Stop containers and remove Keycloak volume (this wipes Keycloak data):
+docker compose down
+docker volume rm projet_keycloak_data
+# Start again (Keycloak will re-import realm):
+docker compose up --build
+```
+
+To run the frontend only (Vite dev server inside Docker with hot reload):
+
+```bash
+docker compose up client
+```
+
+To run frontend locally (without Docker) for fastest iteration:
+
+```bash
+cd client
+npm ci
+npm run dev
+```
+
+Backend (API) local dev:
+
+```bash
+# API (Kotlin/Spring Boot)
+cd api
+./gradlew bootRun
+
+# WebAPI (Python Flask) if you have pip/npm virtualenv:
+cd webapi
+pip install -r requirements.txt
+FLASK_APP=app python -m flask run --host=0.0.0.0 --port=5000
+```
+
+Docker Compose (dev) quick commands:
+
+```bash
+# Start the whole dev environment (frontend on 5173 via Vite inside Docker)
+cd <project root>
+docker compose up
+
+# Rebuild service images if you changed Dockerfiles
+docker compose build
+
+# Bring everything down
+docker compose down
+```
+
+
 ## Support
 
 Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.

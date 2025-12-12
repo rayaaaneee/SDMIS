@@ -1,9 +1,9 @@
 import Map from "@/components/map";
 
 const Home = () => {
-    return (
-        <Map/>
-    )
+  return (
+    <Map />
+  )
 }
 
 export default Home;
