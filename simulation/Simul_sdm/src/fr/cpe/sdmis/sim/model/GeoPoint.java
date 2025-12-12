@@ -1,25 +1,29 @@
 package fr.cpe.sdmis.sim.model;
 
 /**
- * Position en coordonnées "monde" (x, y)
+ * Position géographique (longitude, latitude)
  */
 public class GeoPoint {
-    private double x;
-    private double y;
+    private double longitude;
+    private double latitude;
 
-    public GeoPoint(double x, double y) {
-        this.x = x;
-        this.y = y;
+    public GeoPoint(double longitude, double latitude) {
+        this.longitude = longitude;
+        this.latitude = latitude;
     }
 
-    public double getX() { return x; }
-    public void setX(double x) { this.x = x; }
+    public double getLongitude() { return longitude; }
+    public void setLongitude(double longitude) { this.longitude = longitude; }
 
-    public double getY() { return y; }
-    public void setY(double y) { this.y = y; }
+    public double getLatitude() { return latitude; }
+    public void setLatitude(double latitude) { this.latitude = latitude; }
+
+    // Méthodes de compatibilité pour l'affichage (longitude = X, latitude = Y)
+    public double getX() { return longitude; }
+    public double getY() { return latitude; }
 
     @Override
     public String toString() {
-        return String.format("(%.2f, %.2f)", x, y);
+        return String.format("(%.6f°, %.6f°)", longitude, latitude);
     }
 }

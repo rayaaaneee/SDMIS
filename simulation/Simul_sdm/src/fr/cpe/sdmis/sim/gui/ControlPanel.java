@@ -23,9 +23,9 @@ public class ControlPanel extends JPanel {
         gbc.fill = GridBagConstraints.HORIZONTAL;
 
         vehicleCombo = new JComboBox<>(vehicles.toArray(new Vehicle[0]));
-        xField = new JTextField(10);
-        yField = new JTextField(10);
-        updateButton = new JButton("Mettre à jour");
+        xField = new JTextField(12);
+        yField = new JTextField(12);
+        updateButton = new JButton("Mettre à jour position");
 
         // ligne 0 : véhicule
         gbc.gridx = 0; gbc.gridy = 0;
@@ -33,15 +33,15 @@ public class ControlPanel extends JPanel {
         gbc.gridx = 1;
         add(vehicleCombo, gbc);
 
-        // ligne 1 : X
+        // ligne 1 : Longitude
         gbc.gridx = 0; gbc.gridy = 1;
-        add(new JLabel("X:"), gbc);
+        add(new JLabel("Longitude:"), gbc);
         gbc.gridx = 1;
         add(xField, gbc);
 
-        // ligne 2 : Y
+        // ligne 2 : Latitude
         gbc.gridx = 0; gbc.gridy = 2;
-        add(new JLabel("Y:"), gbc);
+        add(new JLabel("Latitude:"), gbc);
         gbc.gridx = 1;
         add(yField, gbc);
 
@@ -65,6 +65,7 @@ public class ControlPanel extends JPanel {
         JButton rightBtn = new JButton("→");
         JButton zoomInBtn = new JButton("+");
         JButton zoomOutBtn = new JButton("-");
+        JButton centerBtn = new JButton("Centrer");
 
         // grille 3x3
         zc.gridx = 1; zc.gridy = 0;
@@ -74,7 +75,7 @@ public class ControlPanel extends JPanel {
         zoomPanPanel.add(leftBtn, zc);
 
         zc.gridx = 1; zc.gridy = 1;
-        zoomPanPanel.add(new JLabel("Vue"), zc);
+        zoomPanPanel.add(centerBtn, zc);
 
         zc.gridx = 2; zc.gridy = 1;
         zoomPanPanel.add(rightBtn, zc);
@@ -93,7 +94,7 @@ public class ControlPanel extends JPanel {
         add(zoomPanPanel, gbc);
 
         // actions des boutons
-        double panStep = 0.5; // déplacement en unités monde
+        double panStep = 0.001; // déplacement fin en degrés géographiques
         upBtn.addActionListener(e -> mapPanel.pan(0, +panStep));
         downBtn.addActionListener(e -> mapPanel.pan(0, -panStep));
         leftBtn.addActionListener(e -> mapPanel.pan(-panStep, 0));
@@ -101,6 +102,7 @@ public class ControlPanel extends JPanel {
 
         zoomInBtn.addActionListener(e -> mapPanel.zoom(1.2));  // zoom avant
         zoomOutBtn.addActionListener(e -> mapPanel.zoom(1.0 / 1.2)); // zoom arrière
+        centerBtn.addActionListener(e -> mapPanel.centerOnVehicles()); // centrer sur véhicules
     }
 
     public Vehicle getSelectedVehicle() {
@@ -109,10 +111,13 @@ public class ControlPanel extends JPanel {
 
     public String getXText() { return xField.getText(); }
     public String getYText() { return yField.getText(); }
+    
+    public String getLongitudeText() { return xField.getText(); }
+    public String getLatitudeText() { return yField.getText(); }
 
     public void setFieldsFromVehicle(Vehicle v) {
         if (v == null) return;
-        xField.setText(String.valueOf(v.getPosition().getX()));
-        yField.setText(String.valueOf(v.getPosition().getY()));
+        xField.setText(String.format("%.6f", v.getPosition().getLongitude()));
+        yField.setText(String.format("%.6f", v.getPosition().getLatitude()));
     }
 }

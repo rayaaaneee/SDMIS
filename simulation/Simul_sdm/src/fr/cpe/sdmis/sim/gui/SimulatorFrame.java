@@ -15,11 +15,12 @@ public class SimulatorFrame extends JFrame {
     private final ControlPanel controlPanel;
 
     public SimulatorFrame() {
-        super("SDMIS - Simulateur de camions");
+        super("SDMIS - Simulateur de camions (Longitude/Latitude)");
 
-        // positions de départ en (x, y)
-        vehicles.add(new Vehicle("TRUCK-1", new GeoPoint(1.0, 1.0)));
-        vehicles.add(new Vehicle("TRUCK-2", new GeoPoint(2.0, 2.0)));
+        // positions de départ réalistes (longitude, latitude) avec IDs de base de données
+        // Coordonnées autour de Lyon, France - écartées pour être plus visibles
+        vehicles.add(new Vehicle("TRUCK-1", 1, new GeoPoint(4.830, 45.760)));
+        vehicles.add(new Vehicle("TRUCK-2", 2, new GeoPoint(4.840, 45.770)));
 
         mapPanel = new MapPanel(vehicles);
         controlPanel = new ControlPanel(vehicles, this::onUpdateRequested, mapPanel);
@@ -34,6 +35,9 @@ public class SimulatorFrame extends JFrame {
         setSize(900, 600);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
+        
+        // Centrer la vue sur les véhicules au démarrage
+        SwingUtilities.invokeLater(() -> mapPanel.centerOnVehicles());
     }
 
     private void onUpdateRequested() {
@@ -41,14 +45,36 @@ public class SimulatorFrame extends JFrame {
         if (v == null) return;
 
         try {
-            double x = Double.parseDouble(controlPanel.getXText());
-            double y = Double.parseDouble(controlPanel.getYText());
-            v.setPosition(x, y);
-            mapPanel.repaint();
+            double longitude = Double.parseDouble(controlPanel.getLongitudeText());
+            double latitude = Double.parseDouble(controlPanel.getLatitudeText());
+            
+            // Validation basique des coordonnées
+            if (longitude < -180 || longitude > 180) {
+                throw new IllegalArgumentException("Longitude doit être entre -180 et 180");
+            }
+            if (latitude < -90 || latitude > 90) {
+                throw new IllegalArgumentException("Latitude doit être entre -90 et 90");
+            }
+            
+            v.setPosition(longitude, latitude);
+            
+            // Centrer la vue sur les véhicules après mise à jour
+            mapPanel.centerOnVehicles();
+            
+            // Message de confirmation
+            System.out.println("Position mise à jour pour " + v.getId() + 
+                             " : " + longitude + "°, " + latitude + "°");
+            
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this,
-                    "Coordonnées X/Y invalides",
-                    "Erreur",
+                    "Coordonnées longitude/latitude invalides\n" +
+                    "Format attendu : nombre décimal (ex: 4.8357)",
+                    "Erreur de format",
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage(),
+                    "Erreur de coordonnées",
                     JOptionPane.ERROR_MESSAGE);
         }
     }
