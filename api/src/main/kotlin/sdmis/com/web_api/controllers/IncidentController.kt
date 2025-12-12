@@ -7,7 +7,7 @@ import sdmis.com.web_api.repositories.HistoriqueIncidentRepository
 import sdmis.com.web_api.repositories.IncidentRepository
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.messaging.simp.SimpMessagingTemplate
+import sdmis.com.web_api.services.IncidentWsPublisher
 
 @RestController
 @RequestMapping("/api/incidents")
@@ -18,20 +18,33 @@ class IncidentController(
     private val incidentWsPublisher: IncidentWsPublisher
 ) {
 
+    @GetMapping
+    fun getAllIncidents(): List<Incident> = repository.findAll()
+
+    @GetMapping("/{id}")
+    fun getIncident(@PathVariable id: Int): ResponseEntity<Incident> {
+        return repository.findById(id)
+            .map { ResponseEntity.ok(it) }
+            .orElse(ResponseEntity.notFound().build())
+    }
+
     @PostMapping
     fun createIncident(@RequestBody incident: Incident): ResponseEntity<Incident> {
         val savedIncident = repository.save(incident)
 
+        println("✅ [POST] createIncident id=${savedIncident.id} statut=${savedIncident.statut}")
         incidentWsPublisher.publishIncidentChanged(savedIncident)
 
         return ResponseEntity.status(HttpStatus.CREATED).body(savedIncident)
     }
 
     @PutMapping("/{id}")
-    fun updateIncident(@PathVariable id: Int, @RequestBody incidentDetails: Incident): ResponseEntity<Incident> {
+    fun updateIncident(
+        @PathVariable id: Int,
+        @RequestBody incidentDetails: Incident
+    ): ResponseEntity<Incident> {
         return repository.findById(id).map { existingIncident ->
 
-            // Historique
             if (incidentDetails.statut != existingIncident.statut) {
                 val hist = HistoriqueIncident(
                     incidentId = existingIncident.id!!,
@@ -46,11 +59,11 @@ class IncidentController(
                 latitude = incidentDetails.latitude ?: existingIncident.latitude,
                 longitude = incidentDetails.longitude ?: existingIncident.longitude,
                 gravite = incidentDetails.gravite ?: existingIncident.gravite,
-                statut = incidentDetails.statut
+                statut = incidentDetails.statut ?: existingIncident.statut
             )
             val saved = repository.save(updatedIncident)
 
-            // Envoi dans la websocket après l'update des infos de l'incident
+            println("✅ [PUT] updateIncident id=${saved.id} statut=${saved.statut}")
             incidentWsPublisher.publishIncidentChanged(saved)
 
             ResponseEntity.ok(saved)

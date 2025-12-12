@@ -21,6 +21,8 @@ import { Client } from "@stomp/stompjs";
 import { IoMdClose } from "react-icons/io";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
+import fire from "@/assets/icons/fire.svg";
+import station from "@/assets/icons/station.svg";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -37,24 +39,34 @@ type Incident = {
 };
 
 const Map: FC = () => {
-
     const mapRef = useRef<google.maps.Map | null>(null);
     const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
     const autocompleteInputRef = useRef<HTMLInputElement | null>(null);
     const { showModal } = useModal();
 
-    const initialCenter = useMemo(() => ({
-        name: Lyon.formatted_address,
-        lat: Lyon.geometry.location.lat,
-        lng: Lyon.geometry.location.lng,
-        zoom: 14,
-    }), []);
+    const initialCenter = useMemo(
+        () => ({
+            name: Lyon.formatted_address,
+            lat: Lyon.geometry.location.lat,
+            lng: Lyon.geometry.location.lng,
+            zoom: 12,
+        }),
+        []
+    );
 
     const [markerPosition, setMarkerPosition] = useState<
         google.maps.LatLngLiteral & { zoom: number; name: string }
     >(initialCenter);
 
-    const [incidents, setIncidents] = useState<Incident[]>([]);
+    // 🟢 incidents visibles sur la carte
+    const [activeIncidents, setActiveIncidents] = useState<Incident[]>([]);
+    // 🕒 incidents terminés (historique)
+    const [historyIncidents, setHistoryIncidents] = useState<Incident[]>([]);
+
+    const [incidentIcon, setIncidentIcon] =
+        useState<google.maps.Icon | undefined>(undefined);
+    const [centerIcon, setCenterIcon] =
+        useState<google.maps.Icon | undefined>(undefined);
 
     const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(
         (Lyon as unknown as google.maps.places.PlaceResult)!
@@ -66,12 +78,23 @@ const Map: FC = () => {
             try {
                 const res = await fetch("http://localhost:8081/api/incidents");
                 if (!res.ok) {
-                    console.error("Erreur chargement incidents initiaux", res.status);
+                    console.error(
+                        "Erreur chargement incidents initiaux",
+                        res.status
+                    );
                     return;
                 }
                 const data: Incident[] = await res.json();
-                setIncidents(
-                    data.filter((i) => i.latitude != null && i.longitude != null)
+
+                const withCoords = data.filter(
+                    (i) => i.latitude != null && i.longitude != null
+                );
+
+                setActiveIncidents(
+                    withCoords.filter((i) => i.statut !== "done")
+                );
+                setHistoryIncidents(
+                    withCoords.filter((i) => i.statut === "done")
                 );
             } catch (e) {
                 console.error("Erreur réseau chargement incidents initiaux", e);
@@ -81,13 +104,14 @@ const Map: FC = () => {
         loadIncidents();
     }, []);
 
+    // Quand on ferme le panneau lieu, on recentre sur Lyon
     useEffect(() => {
         if (place) return;
         // eslint-disable-next-line react-hooks/exhaustive-deps
         setMarkerPosition(initialCenter);
         if (!autocompleteInputRef.current) return;
         autocompleteInputRef.current.value = initialCenter.name;
-    }, [place]);
+    }, [place, initialCenter]);
 
     const onLoadMap = useCallback((map: google.maps.Map) => {
         mapRef.current = map;
@@ -95,7 +119,33 @@ const Map: FC = () => {
         map.setMapTypeId("terrain");
         map.setOptions({
             mapTypeControl: false,
-            streetViewControl: false,
+            streetViewControl: true,
+            styles: [
+                {
+                    featureType: "poi",
+                    elementType: "all",
+                    stylers: [{ visibility: "off" }],
+                },
+                {
+                    featureType: "transit", // à remettre plus tard si besoin
+                    elementType: "all",
+                    stylers: [{ visibility: "off" }],
+                },
+            ],
+        });
+
+        // Icône incidents (feu)
+        setIncidentIcon({
+            url: fire,
+            scaledSize: new google.maps.Size(32, 32),
+            anchor: new google.maps.Point(16, 32),
+        });
+
+        // Icône centre (station)
+        setCenterIcon({
+            url: station,
+            scaledSize: new google.maps.Size(32, 32),
+            anchor: new google.maps.Point(16, 32),
         });
     }, []);
 
@@ -142,7 +192,6 @@ const Map: FC = () => {
             return;
         }
 
-
         const location = place.geometry.location;
 
         if (place.geometry.viewport) {
@@ -164,12 +213,68 @@ const Map: FC = () => {
 
         setMarkerPosition(latLng);
         setPlace(place);
-
     }, [showModal, initialCenter]);
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
 
-    // STOMP : création + mise à jour
+    // 🧠 fonction de mise à jour centrale, utilisée par la WebSocket (et potentiellement un jour par un PUT direct côté front)
+    const applyIncidentFromServer = useCallback((payload: Incident) => {
+        if (payload.latitude == null || payload.longitude == null) {
+            console.warn("[INCIDENT] Incident sans coordonnées, ignoré");
+            return;
+        }
+
+        // 1️⃣ incidents actifs sur la carte
+        setActiveIncidents((prevActive) => {
+            const next = [...prevActive];
+
+            // pas d'id : on ne peut pas faire de lien propre
+            if (!payload.id) {
+                if (payload.statut === "done") {
+                    // done sans id => on ne l’affiche pas en actif
+                    return next;
+                }
+                return [...next, payload];
+            }
+
+            const index = next.findIndex((inc) => inc.id === payload.id);
+
+            // si DONE → on l'enlève de la liste active
+            if (payload.statut === "done") {
+                if (index !== -1) {
+                    next.splice(index, 1);
+                }
+                return next;
+            }
+
+            // sinon (pas done) → upsert
+            if (index === -1) {
+                next.push(payload);
+            } else {
+                next[index] = { ...next[index], ...payload };
+            }
+
+            return next;
+        });
+
+        // 2️⃣ historique : on ne l’alimente que pour les "done"
+        if (payload.statut === "done") {
+            setHistoryIncidents((prevHist) => {
+                if (!payload.id) {
+                    return [...prevHist, payload];
+                }
+                const idx = prevHist.findIndex((inc) => inc.id === payload.id);
+                if (idx === -1) {
+                    return [...prevHist, payload];
+                }
+                const copy = [...prevHist];
+                copy[idx] = { ...copy[idx], ...payload };
+                return copy;
+            });
+        }
+    }, []);
+
+    // STOMP : création + mise à jour temps réel
     useEffect(() => {
         const client = new Client({
             brokerURL: "ws://localhost:8081/ws", // adapte si besoin
@@ -184,32 +289,19 @@ const Map: FC = () => {
                 try {
                     const payload = JSON.parse(msg.body) as Incident;
                     console.log("[STOMP] message reçu :", payload);
-
-                    if (payload.latitude == null || payload.longitude == null) {
-                        console.warn("[STOMP] Incident sans coordonnées, ignoré");
-                        return;
-                    }
-
-                    setIncidents((prev) => {
-                        if (!payload.id) {
-                            return [...prev, payload];
-                        }
-                        const index = prev.findIndex((inc) => inc.id === payload.id);
-                        if (index === -1) return [...prev, payload];
-
-                        const updated = [...prev];
-                        updated[index] = { ...prev[index], ...payload };
-                        return updated;
-                    });
-
+                    applyIncidentFromServer(payload);
                 } catch (e) {
-                    console.error("[STOMP] Failed parsing incident message", e);
+                    console.error("Failed parsing incident message", e);
                 }
             });
         };
 
         client.onStompError = (frame) => {
-            console.error("[STOMP] Broker error", frame.headers["message"], frame.body);
+            console.error(
+                "[STOMP] Broker error",
+                frame.headers["message"],
+                frame.body
+            );
         };
 
         client.activate();
@@ -217,7 +309,7 @@ const Map: FC = () => {
         return () => {
             client.deactivate();
         };
-    }, []);
+    }, [applyIncidentFromServer]);
 
     return (
         <LoadScript googleMapsApiKey={apiKey} libraries={["places"]}>
@@ -231,6 +323,7 @@ const Map: FC = () => {
                 onLoad={onLoadMap}
                 onUnmount={onUnmountMap}
             >
+                {/* Barre de recherche */}
                 <form
                     onSubmit={(e) => e.preventDefault()}
                     className="absolute top-4 left-4 z-10 w-[300px] bg-blue-200"
@@ -251,15 +344,18 @@ const Map: FC = () => {
                     </Autocomplete>
                 </form>
 
-                {/* Marqueur à la position du lieu sélectionné */}
-                {markerPosition && <Marker position={markerPosition} />}
+                {/* Marqueur centre (station) */}
+                {markerPosition && (
+                    <Marker position={markerPosition} icon={centerIcon} />
+                )}
 
-                {/* Markers des incidents */}
-                {incidents.map((inc) =>
+                {/* Markers des incidents ACTIFS uniquement */}
+                {activeIncidents.map((inc) =>
                     inc.latitude != null && inc.longitude != null ? (
                         <Marker
                             key={inc.id ?? `${inc.latitude}-${inc.longitude}`}
                             position={{ lat: inc.latitude, lng: inc.longitude }}
+                            icon={incidentIcon}
                         />
                     ) : null
                 )}
@@ -270,7 +366,6 @@ const Map: FC = () => {
                         position={markerPosition}
                         mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
                     >
-                        {/* ⬇⬇⬇ UN SEUL ENFANT DIRECT ICI ⬇⬇⬇ */}
                         <div className="relative cursor-auto bg-blue-200 w-[320px] max-h-[500px] overflow-y-auto p-4 rounded-lg shadow-lg text-black flex flex-col gap-3">
                             <IoMdClose
                                 className="absolute top-3 right-3 cursor-pointer text-2xl font-bold text-gray-500 hover:text-gray-700"
@@ -283,7 +378,8 @@ const Map: FC = () => {
                                     src={`${place.icon_mask_base_uri}.png`}
                                     alt={place.name || "Icon"}
                                     style={{
-                                        backgroundColor: place.icon_background_color,
+                                        backgroundColor:
+                                            place.icon_background_color,
                                     }}
                                 />
                             )}
@@ -330,7 +426,8 @@ const Map: FC = () => {
                                 <div className="text-sm">
                                     <span
                                         className={
-                                            place.business_status === "OPERATIONAL"
+                                            place.business_status ===
+                                                "OPERATIONAL"
                                                 ? "text-green-600"
                                                 : "text-red-600"
                                         }
