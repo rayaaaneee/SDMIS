@@ -1,22 +1,9 @@
 import { useState } from "react";
-import {
-    Box,
-    Button,
-    Card,
-    Container,
-    Flex,
-    Heading,
-    Input,
-    Separator,
-    Stack,
-    Text,
-    VStack,
-} from "@chakra-ui/react";
 import { useAuth } from "@/hooks/use-auth";
 import { useModal } from "@/hooks/use-modal";
 
 const Account = () => {
-    const { user, isAuthenticated } = useAuth();
+    const { user } = useAuth();
     const { showModal } = useModal();
     
     const [isEditing, setIsEditing] = useState(false);
@@ -60,254 +47,156 @@ const Account = () => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
-    if (!isAuthenticated) {
-        return (
-            <Flex justify="center" align="center" minH="100vh" w="full">
-                <Text fontSize="xl" color="gray.500">
-                    Non authentifié
-                </Text>
-            </Flex>
-        );
-    }
-
     return (
-        <Box 
-            w="full" 
-            minH="100vh" 
-            bgGradient="to-br"
-            gradientFrom="blue.50"
-            gradientTo="blue.100"
-            py={8}
-        >
-            <Container maxW="4xl">
-                <VStack gap={6} align="stretch">
+        <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 py-8">
+            <div className="max-w-4xl mx-auto px-4">
+                <div className="flex flex-col gap-6">
                     {/* Header */}
-                    <Box textAlign="center" mb={4}>
-                        <Heading 
-                            size="3xl" 
-                            bgGradient="to-r"
-                            gradientFrom="blue.500"
-                            gradientTo="blue.700"
-                            bgClip="text"
-                            mb={2}
-                        >
+                    <div className="text-center mb-4">
+                        <h1 className="text-5xl font-bold bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent mb-2">
                             Mon Compte
-                        </Heading>
-                        <Text color="gray.600" fontSize="lg">
+                        </h1>
+                        <p className="text-gray-600 text-lg">
                             Gérez vos informations personnelles
-                        </Text>
-                    </Box>
+                        </p>
+                    </div>
 
                     {/* Profile Card */}
-                    <Card.Root
-                        bg="white"
-                        borderRadius="2xl"
-                        borderWidth="2px"
-                        borderColor="blue.200"
-                    >
-                        <Card.Body p={8}>
-                            <Stack gap={6}>
-                                {/* Avatar Section */}
-                                <Flex justify="center" mb={4}>
-                                    <Box
-                                        w="120px"
-                                        h="120px"
-                                        borderRadius="full"
-                                        bgGradient="to-br"
-                                        gradientFrom="blue.400"
-                                        gradientTo="blue.600"
-                                        display="flex"
-                                        alignItems="center"
-                                        justifyContent="center"
-                                        color="white"
-                                        fontSize="4xl"
-                                        fontWeight="bold"
-                                    >
-                                        {user?.username?.charAt(0).toUpperCase() || "U"}
-                                    </Box>
-                                </Flex>
+                    <div className="bg-white rounded-2xl border-2 border-blue-200 p-8">
+                        <div className="flex flex-col gap-6">
+                            {/* Avatar Section */}
+                            <div className="flex justify-center mb-4">
+                                <div className="w-[120px] h-[120px] rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-4xl font-bold">
+                                    {user?.username?.charAt(0).toUpperCase() || "U"}
+                                </div>
+                            </div>
 
-                                <Separator />
+                            <hr className="border-gray-200" />
 
-                                {/* Username Field */}
-                                <Box>
-                                    <Text 
-                                        fontSize="sm" 
-                                        fontWeight="semibold" 
-                                        color="blue.700"
-                                        mb={2}
-                                    >
-                                        Nom d'utilisateur
-                                    </Text>
-                                    {isEditing ? (
-                                        <Input
-                                            value={formData.username}
-                                            onChange={(e) => handleChange("username", e.target.value)}
-                                            size="lg"
-                                            borderWidth="2px"
-                                            borderColor="blue.300"
-                                            focusRingColor="blue.500"
-                                            _hover={{ borderColor: "blue.400" }}
-                                            _focus={{ borderColor: "blue.500" }}
-                                        />
-                                    ) : (
-                                        <Text fontSize="lg" color="gray.800">
-                                            {user?.username || "Non défini"}
-                                        </Text>
-                                    )}
-                                </Box>
-
-                                {/* Email Field */}
-                                <Box>
-                                    <Text 
-                                        fontSize="sm" 
-                                        fontWeight="semibold" 
-                                        color="blue.700"
-                                        mb={2}
+                            {/* Username Field */}
+                            <div>
+                                <label className="block text-sm font-semibold text-blue-700 mb-2">
+                                    Nom d'utilisateur
+                                </label>
+                                {isEditing ? (
+                                    <input
+                                        type="text"
+                                        value={formData.username}
+                                        onChange={(e) => handleChange("username", e.target.value)}
+                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
                                     />
-                                    {isEditing ? (
-                                        <Input
-                                            value={formData.email}
-                                            onChange={(e) => handleChange("email", e.target.value)}
-                                            size="lg"
-                                            type="email"
-                                            borderWidth="2px"
-                                            borderColor="blue.300"
-                                            focusRingColor="blue.500"
-                                            _hover={{ borderColor: "blue.400" }}
-                                            _focus={{ borderColor: "blue.500" }}
-                                        />
-                                    ) : (
-                                        <Text fontSize="lg" color="gray.800">
-                                            {user?.email || "Non défini"}
-                                        </Text>
-                                    )}
-                                </Box>
+                                ) : (
+                                    <p className="text-lg text-gray-800">
+                                        {user?.username || "Non défini"}
+                                    </p>
+                                )}
+                            </div>
 
-                                {/* Name Field */}
-                                <Box>
-                                    <Text 
-                                        fontSize="sm" 
-                                        fontWeight="semibold" 
-                                        color="blue.700"
-                                        mb={2}
+                            {/* Email Field */}
+                            <div>
+                                <label className="block text-sm font-semibold text-blue-700 mb-2">
+                                    Email
+                                </label>
+                                {isEditing ? (
+                                    <input
+                                        type="email"
+                                        value={formData.email}
+                                        onChange={(e) => handleChange("email", e.target.value)}
+                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
                                     />
-                                    {isEditing ? (
-                                        <Input
-                                            value={formData.name}
-                                            onChange={(e) => handleChange("name", e.target.value)}
-                                            size="lg"
-                                            borderWidth="2px"
-                                            borderColor="blue.300"
-                                            focusRingColor="blue.500"
-                                            _hover={{ borderColor: "blue.400" }}
-                                            _focus={{ borderColor: "blue.500" }}
-                                        />
-                                    ) : (
-                                        <Text fontSize="lg" color="gray.800">
-                                            {user?.name || "Non défini"}
-                                        </Text>
-                                    )}
-                                </Box>
+                                ) : (
+                                    <p className="text-lg text-gray-800">
+                                        {user?.email || "Non défini"}
+                                    </p>
+                                )}
+                            </div>
 
-                                <Separator />
+                            {/* Name Field */}
+                            <div>
+                                <label className="block text-sm font-semibold text-blue-700 mb-2">
+                                    Nom complet
+                                </label>
+                                {isEditing ? (
+                                    <input
+                                        type="text"
+                                        value={formData.name}
+                                        onChange={(e) => handleChange("name", e.target.value)}
+                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
+                                    />
+                                ) : (
+                                    <p className="text-lg text-gray-800">
+                                        {user?.name || "Non défini"}
+                                    </p>
+                                )}
+                            </div>
 
-                                {/* Action Buttons */}
-                                <Flex gap={3} justify="flex-end">
-                                    {isEditing ? (
-                                        <>
-                                            <Button
-                                                onClick={handleCancel}
-                                                variant="outline"
-                                                colorPalette="gray"
-                                                size="lg"
-                                            >
-                                                Annuler
-                                            </Button>
-                                            <Button
-                                                onClick={handleSave}
-                                                bgGradient="to-r"
-                                                gradientFrom="blue.500"
-                                                gradientTo="blue.600"
-                                                color="white"
-                                                size="lg"
-                                                _hover={{
-                                                    gradientFrom: "blue.600",
-                                                    gradientTo: "blue.700",
-                                                    transform: "translateY(-2px)",
-                                                }}
-                                                transition="all 0.2s"
-                                            >
-                                                Enregistrer
-                                            </Button>
-                                        </>
-                                    ) : (
-                                        <Button
-                                            onClick={handleEdit}
-                                            bg="blue.500"
-                                            color="white"
-                                            size="lg"
-                                            paddingX="10px"                                            _hover={{
-                                                bg: "blue.600",
-                                                transform: "translateY(-2px)",
-                                            }}
-                                            transition="all 0.2s"
+                            <hr className="border-gray-200" />
+
+                            {/* Action Buttons */}
+                            <div className="flex gap-3 justify-end">
+                                {isEditing ? (
+                                    <>
+                                        <button
+                                            onClick={handleCancel}
+                                            className="px-6 py-3 text-lg border-2 border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
                                         >
-                                            Modifier
-                                        </Button>
-                                    )}
-                                </Flex>
-                            </Stack>
-                        </Card.Body>
-                    </Card.Root>
-
-                    {/* Security Card */}
-                    <Card.Root
-                        bg="white"
-                        borderRadius="2xl"
-                        borderWidth="2px"
-                        borderColor="blue.200"
-                    >
-                        <Card.Body p={6}>
-                            <Heading size="lg" color="blue.700" mb={4}>
-                                Sécurité
-                            </Heading>
-                            <Stack gap={3}>
-                                <Flex justify="space-between" align="center">
-                                    <Text color="gray.700">Mot de passe</Text>
-                                    <Button
-                                        variant="outline"
-                                        colorPalette="blue"
-                                        size="sm"
-                                        onClick={() => showModal(
-                                            "Changer le mot de passe",
-                                            "Cette fonctionnalité est gérée par Keycloak. Vous serez redirigé vers la page de gestion de compte."
-                                        )}
+                                            Annuler
+                                        </button>
+                                        <button
+                                            onClick={handleSave}
+                                            className="px-6 py-3 text-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-md hover:from-blue-600 hover:to-blue-700 hover:-translate-y-0.5 transition-all"
+                                        >
+                                            Enregistrer
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button
+                                        onClick={handleEdit}
+                                        className="px-10 py-3 text-lg bg-blue-500 text-white rounded-md hover:bg-blue-600 hover:-translate-y-0.5 transition-all"
                                     >
                                         Modifier
-                                    </Button>
-                                </Flex>
-                                <Flex justify="space-between" align="center">
-                                    <Text color="gray.700">Authentification à deux facteurs</Text>
-                                    <Button
-                                        variant="outline"
-                                        colorPalette="blue"
-                                        size="sm"
-                                        onClick={() => showModal(
-                                            "2FA",
-                                            "L'authentification à deux facteurs peut être configurée dans Keycloak."
-                                        )}
-                                    >
-                                        Configurer
-                                    </Button>
-                                </Flex>
-                            </Stack>
-                        </Card.Body>
-                    </Card.Root>
-                </VStack>
-            </Container>
-        </Box>
-    );
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Security Card */}
+                    <div className="bg-white rounded-2xl border-2 border-blue-200 p-6">
+                        <h2 className="text-2xl font-bold text-blue-700 mb-4">
+                            Sécurité
+                        </h2>
+                        <div className="flex flex-col gap-3">
+                            <div className="flex justify-between items-center">
+                                <span className="text-gray-700">Mot de passe</span>
+                                <button
+                                    onClick={() => showModal(
+                                        "Changer le mot de passe",
+                                        "Cette fonctionnalité est gérée par Keycloak. Vous serez redirigé vers la page de gestion de compte."
+                                    )}
+                                    className="px-4 py-2 text-sm border-2 border-blue-500 text-blue-500 rounded-md hover:bg-blue-50 transition-colors"
+                                >
+                                    Modifier
+                                </button>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-gray-700">Authentification à deux facteurs</span>
+                                <button
+                                    onClick={() => showModal(
+                                        "2FA",
+                                        "L'authentification à deux facteurs peut être configurée dans Keycloak."
+                                    )}
+                                    className="px-4 py-2 text-sm border-2 border-blue-500 text-blue-500 rounded-md hover:bg-blue-50 transition-colors"
+                                >
+                                    Configurer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
 };
 
 export default Account;

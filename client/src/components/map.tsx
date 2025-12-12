@@ -6,6 +6,7 @@ import React, {
     useState,
     type FC,
 } from "react";
+
 import {
     GoogleMap,
     LoadScript,
@@ -14,6 +15,7 @@ import {
     Autocomplete,
     OverlayView,
 } from "@react-google-maps/api";
+
 import { Client } from "@stomp/stompjs";
 
 import { IoMdClose } from "react-icons/io";
@@ -335,7 +337,7 @@ const Map: FC = () => {
                             name="autocomplete"
                             inputMode="search"
                             ref={autocompleteInputRef}
-                            className="w-full bg-blue-300 text-black placeholder:text-gray-600 h-[40px] px-5 py-6 outline-none rounded-md box-border"
+                            className="w-full bg-blue-200 text-black placeholder:text-gray-600 h-[40px] px-5 py-6 outline-none rounded-md box-border"
                             type="text"
                             placeholder="Search a place..."
                         />

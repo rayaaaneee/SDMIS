@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CSS Order Check</title>
+    <style>
+        /* Simuler le chargement des CSS dans l'ordre */
+        body { background: white; } /* styles.css */
+        body { background: pink !important; } /* maps.css */
+    </style>
+    <script>
+        // Vérifier après le chargement
+        window.addEventListener('DOMContentLoaded', () => {
+            const bodyStyle = window.getComputedStyle(document.body);
+            console.log('Body background:', bodyStyle.backgroundColor);
+            console.log('Applied styles:', [...document.styleSheets].map(sheet => {
+                try {
+                    return [...sheet.cssRules].map(rule => rule.cssText);
+                } catch(e) {
+                    return 'Cannot access';
+                }
+            }));
+        });
+    </script>
+</head>
+<body>
+    <h1>Check Console</h1>
+</body>
+</html>

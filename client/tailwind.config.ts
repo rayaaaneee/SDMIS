@@ -5,7 +5,7 @@ const config: Config = {
     mode: 'jit',
     content: [
         "./src/**/*.{ts,tsx}",
-        "./src/assets/css/**/*.css",
+		"./src/assets/css/styles.css",
     ],
     safelist: [
     ],
