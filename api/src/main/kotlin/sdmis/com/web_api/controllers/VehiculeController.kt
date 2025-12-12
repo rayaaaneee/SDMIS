@@ -58,6 +58,16 @@ class VehiculeController(
         return posRepo.save(newPos)
     }
 
+    @GetMapping("/{id}/positions")
+    fun getVehiclePositions(@PathVariable id: Int): List<VehiculePosition> {
+        return posRepo.findAll().filter { it.vehiculeId == id }
+    }
+
+    @GetMapping("/positions")
+    fun getAllPositions(): List<VehiculePosition> {
+        return posRepo.findAll()
+    }
+
     @PutMapping("/{id}/etat")
     fun updateEtat(@PathVariable id: Int, @RequestBody data: Map<String, Any>): Vehicule {
         val v = vehiculeRepo.findById(id).orElseThrow()

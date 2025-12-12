@@ -56,4 +56,18 @@ class IncidentController(
             ResponseEntity.ok(saved)
         }.orElse(ResponseEntity.notFound().build())
     }
+
+    @DeleteMapping("/{id}")
+    fun deleteIncident(@PathVariable id: Int): ResponseEntity<Void> {
+        return if (repository.existsById(id)) {
+            try {
+                repository.deleteById(id)
+                ResponseEntity.noContent().build()
+            } catch (e: Exception) {
+                ResponseEntity.status(HttpStatus.CONFLICT).build()
+            }
+        } else {
+            ResponseEntity.notFound().build()
+        }
+    }
 }
