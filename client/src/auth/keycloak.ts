@@ -13,7 +13,8 @@ export const initKeycloak = async () => {
     if (!initPromise) {
         initPromise = keycloak.init({
             onLoad: "check-sso",
-            pkceMethod: "S256" // Add PKCE for security
+            pkceMethod: "S256",
+            checkLoginIframe: false,
         });
     }
     return initPromise;

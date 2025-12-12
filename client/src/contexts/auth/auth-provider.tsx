@@ -25,11 +25,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     });
                 }
 
-                // Set up token refresh interval (every 30 seconds)
+                // Set up token refresh interval (every 60 seconds, less aggressive)
                 const tokenRefreshInterval = setInterval(async () => {
+                    if (!keycloak.authenticated) return; // Don't try to refresh if not authenticated
+                    
                     try {
-                        const refreshed = await updateToken(30);
+                        const refreshed = await updateToken(60); // Refresh if expires in 60s
                         if (refreshed && keycloak.tokenParsed) {
+                            console.log("Token refreshed in background");
+                            // Update user info but DON'T trigger auth state change
                             setUser({
                                 username: keycloak.tokenParsed.preferred_username,
                                 email: keycloak.tokenParsed.email,
@@ -37,40 +41,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                             });
                         }
                     } catch (error) {
-                        console.error("Token refresh error", error);
+                        console.error("Background token refresh failed", error);
+                        // Don't immediately logout, let onTokenExpired handle it
                     }
-                }, 30000);
+                }, 60000); // Check every 60 seconds instead of 30
 
-                // Listen to token expiry
-                keycloak.onTokenExpired = () => {
-                    console.log("Token expired");
-                    setIsAuthenticated(false);
-                    setUser(null);
-                };
-
-                // Listen to auth success after Keycloak redirect
-                keycloak.onAuthSuccess = () => {
-                    setIsAuthenticated(true);
-                    if (keycloak.tokenParsed) {
-                        setUser({
-                            username: keycloak.tokenParsed.preferred_username,
-                            email: keycloak.tokenParsed.email,
-                            name: keycloak.tokenParsed.name,
-                        });
+                // Listen to token expiry - try to refresh, don't immediately logout
+                keycloak.onTokenExpired = async () => {
+                    console.log("Token expired, attempting refresh...");
+                    try {
+                        await updateToken(-1); // Force refresh
+                        console.log("Token refreshed successfully");
+                    } catch {
+                        console.error("Failed to refresh expired token");
+                        setIsAuthenticated(false);
+                        setUser(null);
                     }
-                    console.log("Auth successful");
                 };
 
                 // Listen to auth errors
                 keycloak.onAuthError = () => {
-                    console.log("Auth error");
+                    console.error("Auth error occurred");
                     setIsAuthenticated(false);
                     setUser(null);
                 };
 
                 console.log("Keycloak initialized, authenticated:", authenticated);
 
-                return () => clearInterval(tokenRefreshInterval);
+                return () => {
+                    clearInterval(tokenRefreshInterval);
+                    keycloak.onTokenExpired = undefined;
+                    keycloak.onAuthError = undefined;
+                };
             } catch (error) {
                 console.error("Keycloak initialization failed", error);
                 setIsAuthenticated(false);

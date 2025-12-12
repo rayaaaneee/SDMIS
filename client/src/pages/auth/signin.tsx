@@ -1,17 +1,16 @@
 import { useAuth } from "@/hooks/use-auth";
-import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
 import keycloak from "@/auth/keycloak";
 
 const SignIn = () => {
     const { isAuthenticated, login, logout } = useAuth();
-    const navigate = useNavigate();
+    //const navigate = useNavigate();
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            navigate("/", { replace: true });
-        }
-    }, [isAuthenticated, navigate]);
+    // Don't redirect here - let App.tsx handle it to avoid double redirects
+    // useEffect(() => {
+    //     if (isAuthenticated) {
+    //         navigate("/", { replace: true });
+    //     }
+    // }, [isAuthenticated, navigate]);
 
     const handleLogin = () => {
         login();

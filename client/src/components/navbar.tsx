@@ -1,35 +1,5 @@
-// import { Avatar, Menu as ChakraMenu, Portal } from "@chakra-ui/react"
-// import { NavLink } from "react-router-dom";
-
-
-// const Menu = () => {
-//     return (
-//         <ChakraMenu.Root positioning={{ placement: "left-end" }}>
-//             <ChakraMenu.Trigger rounded="full" focusRing="outside">
-//                 <Avatar.Root size="sm">
-//                     <Avatar.Fallback name="Segun Adebayo" />
-//                     <Avatar.Image src="https://bit.ly/sage-adebayo" />
-//                 </Avatar.Root>
-//             </ChakraMenu.Trigger>
-//             <Portal>
-//                 <ChakraMenu.Positioner>
-//                     <ChakraMenu.Content>
-//                         <ChakraMenu.Item as={NavLink} value="auth">Login</ChakraMenu.Item>
-//                         {/* <ChakraMenu.Item value="account">Account</ChakraMenu.Item>
-//                         <ChakraMenu.Item value="settings">Settings</ChakraMenu.Item> */}
-//                         {/* <ChakraMenu.Item value="logout">Logout</ChakraMenu.Item> */}
-//                     </ChakraMenu.Content>
-//                 </ChakraMenu.Positioner>
-//             </Portal>
-//         </ChakraMenu.Root>
-//     );
-// }
-// export default Menu;
-
 import React from "react";
 import { Link, Box, Flex, Text, Button, Stack } from "@chakra-ui/react";
-
-// import { ReactComponent as Logo } from "../crown.svg";
 import type { ChildrenProps } from "@/types/children";
 import type { OptionalClassNameInterface } from "@/types/classname";
 import { cn } from "@/lib/utils";
@@ -123,10 +93,8 @@ const MenuLinks = ({ isOpen }: { isOpen: boolean; isLast?: boolean }) => {
                 direction="column"
                 pt={[4, 4, 0, 0]}
             >
-                <MenuItem to="/">Placeholder 1</MenuItem>
-                <MenuItem to="/"> Placeholder 2 </MenuItem>
-                <MenuItem to="/"> Placeholder 3 </MenuItem>
-                <MenuItem to="/"> Placeholder 4 </MenuItem>
+                <MenuItem to="/">Home</MenuItem>
+                <MenuItem to="/account">Account</MenuItem>
                 <Button
                     onClick={handleLogout}
                     size="sm"

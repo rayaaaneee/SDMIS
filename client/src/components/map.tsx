@@ -1,6 +1,7 @@
 import React, {
     useCallback,
     useEffect,
+    useMemo,
     useRef,
     useState,
     type FC,
@@ -16,23 +17,26 @@ import {
 
 import { IoMdClose } from "react-icons/io";
 import { Lyon } from "@/data/lyon";
+import { useModal } from "@/hooks/use-modal";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
-    height: "100",
+    height: "100vh",
 };
 
 const Map: FC = () => {
+
     const mapRef = useRef<google.maps.Map | null>(null);
     const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
     const autocompleteInputRef = useRef<HTMLInputElement | null>(null);
+    const { showModal } = useModal();
 
-    const initialCenter = {
-        name: "Lyon, France",
-        lat: 45.7663215304619,
-        lng: 4.827442025992703,
+    const initialCenter = useMemo(() => ({
+        name: Lyon.formatted_address,
+        lat: Lyon.geometry.location.lat,
+        lng: Lyon.geometry.location.lng,
         zoom: 14,
-    };
+    }), []);
 
     const [markerPosition, setMarkerPosition] = useState<google.maps.LatLngLiteral & { zoom: number, name: string }>(initialCenter);
     const [place, setPlace] = useState<google.maps.places.PlaceResult | null>((Lyon as unknown as google.maps.places.PlaceResult)!);
@@ -87,16 +91,17 @@ const Map: FC = () => {
         const map = mapRef.current;
 
         if (!autocomplete || !map) return;
-
         const place = autocomplete.getPlace();
 
-        if (!place.geometry || !place.geometry.location) {
-            window.alert(
+        if (!place || !place.geometry || !place.geometry.location) {
+            showModal(
+                "Erreur de recherche",
                 "Aucun détail disponible pour cette entrée."
             );
             setMarkerPosition(initialCenter);
             return;
         }
+        
 
         const location = place.geometry.location;
 
@@ -122,7 +127,7 @@ const Map: FC = () => {
 
         setPlace(place);
 
-    }, []);
+    }, [showModal, initialCenter]);
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
 
