@@ -59,11 +59,19 @@ services:
     build:
       context: ./keycloak
       dockerfile: Dockerfile
-    container_name: sdmis_keycloak
+    container_name: kc_db
     restart: always
     environment:
       KEYCLOAK_ADMIN: root
       KEYCLOAK_ADMIN_PASSWORD: root
+      
+      KC_DB: postgres
+      KC_DB_USERNAME: keycloak_user
+      KC_DB_PASSWORD: keycloak_pass
+      KC_DB_URL_HOST: database
+      KC_DB_URL_PORT: 5432
+      KC_DB_URL_DATABASE: keycloak_db
+      KC_DB_SCHEMA: public
     ports:
       - "8080:8080"
     volumes:
