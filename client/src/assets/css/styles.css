@@ -6,6 +6,10 @@
 
 
 @layer base {
+
+  .gm-ui-hover-effect span {
+    background-color: black !important;
+  }
   :root {
 
     --background: 0 0% 100%;

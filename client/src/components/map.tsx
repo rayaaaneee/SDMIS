@@ -81,6 +81,7 @@ const Map: FC = () => {
 
     useEffect(() => {
         if (place) return;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
         setMarkerPosition(initialCenter);
         if (!autocompleteInputRef.current) return;
         autocompleteInputRef.current.value = initialCenter.name;
