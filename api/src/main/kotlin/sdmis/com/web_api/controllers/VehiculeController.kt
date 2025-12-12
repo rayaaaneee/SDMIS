@@ -3,17 +3,18 @@ package sdmis.com.web_api.controllers
 import org.springframework.web.bind.annotation.*
 import org.springframework.http.ResponseEntity
 import org.springframework.http.HttpStatus
-import sdmis.com.web_api.models.Vehicule
-import sdmis.com.web_api.models.VehiculePosition
-import sdmis.com.web_api.repositories.VehiculeRepository
-import sdmis.com.web_api.repositories.VehiculePositionRepository
+import sdmis.com.web_api.models.*
+import sdmis.com.web_api.repositories.*
+import sdmis.com.web_api.dtos.CreateVehiculeDto
 import java.time.LocalDateTime
 
 @RestController
 @RequestMapping("/api/vehicules")
 class VehiculeController(
     private val vehiculeRepo: VehiculeRepository,
-    private val posRepo: VehiculePositionRepository
+    private val caserneRepo: CaserneRepository,
+    private val posRepo: VehiculePositionRepository,
+    private val materielRepo: MaterielEmbarqueRepository
 ) {
 
     @GetMapping
@@ -24,12 +25,21 @@ class VehiculeController(
 
     // NOUVELLE ROUTE : Créer un nouveau véhicule
     @PostMapping
-    fun createVehicule(@RequestBody vehicule: Vehicule): ResponseEntity<Vehicule> {
-        val saved = vehiculeRepo.save(vehicule)
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved)
+    fun create(@RequestBody dto: CreateVehiculeDto): ResponseEntity<Any> {
+        val caserne = caserneRepo.findById(dto.caserne_id).orElse(null)
+            ?: return ResponseEntity.badRequest().body("Caserne inconnue")
+
+        val vehicule = Vehicule(
+            caserne = caserne,
+            immatriculation = dto.immatriculation,
+            nomRadio = dto.nom_radio,
+            capaciteEau = dto.capacite_eau
+            // Mapper les autres champs
+        )
+
+        return ResponseEntity.ok(vehiculeRepo.save(vehicule))
     }
 
-    // NOUVELLE ROUTE : Supprimer un véhicule
     @DeleteMapping("/{id}")
     fun deleteVehicule(@PathVariable id: Int): ResponseEntity<Void> {
         return if (vehiculeRepo.existsById(id)) {
@@ -65,4 +75,20 @@ class VehiculeController(
         if (data.containsKey("disponibilite")) v.disponibilite = data["disponibilite"] as Boolean
         return vehiculeRepo.save(v)
     }
+
+    @GetMapping("/{id}/materiel")
+    fun getMateriel(@PathVariable id: Int): List<MaterielEmbarque> {
+        return materielRepo.findByVehiculeId(id)
+    }
+
+    @PostMapping("/{id}/materiel")
+    fun addMateriel(@PathVariable id: Int, @RequestBody mat: MaterielEmbarque): Any {
+        val v = vehiculeRepo.findById(id).orElse(null)
+            ?: return ResponseEntity.notFound().build<Void>()
+
+        // On associe le matériel au véhicule
+        mat.vehicule = v
+        return materielRepo.save(mat)
+    }
+
 }

@@ -24,8 +24,8 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
       - ./bdd/init-db:/docker-entrypoint-initdb.d
+      #- postgres_data:/var/lib/postgresql/data
     networks:
       - sdmis-net
     healthcheck:

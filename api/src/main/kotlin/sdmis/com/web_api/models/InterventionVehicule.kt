@@ -16,12 +16,18 @@ data class InterventionVehicule(
     @EmbeddedId
     val id: InterventionVehiculeId,
 
-    @Column(name = "role_intervention")
-    var roleIntervention: String = "RENFORT",
+    @Column(name = "role_operationnel")
+    var roleOperationnel: String? = "RENFORT",
 
     @Column(name = "date_depart")
     var dateDepart: LocalDateTime = LocalDateTime.now(),
 
     @Column(name = "date_arrivee")
-    var dateArrivee: LocalDateTime? = null
+    var dateArrivee: LocalDateTime? = null,
+
+    @Column(name = "date_depart_hopital")
+    var dateDepartHopital: LocalDateTime? = null,
+
+    @Column(name = "date_liberation")
+    var dateLiberation: LocalDateTime? = null
 )
