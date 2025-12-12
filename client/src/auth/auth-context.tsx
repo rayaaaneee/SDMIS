@@ -1,15 +1,11 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { createContext, useEffect, useState, type ReactNode } from "react";
 import keycloak, { initKeycloak } from "./keycloak";
+import type { User } from "@/model/user";
 
 interface AuthContextType {
     isAuthenticated: boolean;
     isLoading: boolean;
-    user: {
-        username?: string;
-        email?: string;
-        name?: string;
-    } | null;
+    user: User | null;
     login: () => void;
     logout: () => void;
 }
@@ -45,16 +41,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
 
         initialize();
-    }, []);
+    });
 
-    const login = () => {
-        keycloak.login({
+    const login = async () => {
+        await keycloak.login({
             redirectUri: window.location.origin + "/",
         });
     };
 
-    const logout = () => {
-        keycloak.logout({
+    const logout = async () => {
+        await keycloak.logout({
             redirectUri: window.location.origin + "/auth/signin",
         });
     };
@@ -64,12 +60,4 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             {children}
         </AuthContext.Provider>
     );
-};
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (context === undefined) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
-    return context;
 };
