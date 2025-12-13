@@ -8,9 +8,9 @@ class WebApiApplication {
 	companion object {
 		@JvmStatic
 		fun main(args: Array<String>) {
+            println("Starting Web API Application on port 8081...")
 			runApplication<WebApiApplication>(*args)
 		}
 	}
-
 }
 

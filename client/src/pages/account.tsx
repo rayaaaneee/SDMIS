@@ -1,17 +1,61 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useModal } from "@/hooks/use-modal";
+import keycloak from "@/auth/keycloak";
+
+interface UserProfile {
+    username: string;
+    email: string | null;
+    name: string | null;
+    firstName: string | null;
+    lastName: string | null;
+}
 
 const Account = () => {
     const { user } = useAuth();
     const { showModal } = useModal();
     
     const [isEditing, setIsEditing] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [profile, setProfile] = useState<UserProfile | null>(null);
     const [formData, setFormData] = useState({
-        username: user?.username || "",
-        email: user?.email || "",
-        name: user?.name || "",
+        username: "",
+        email: "",
+        name: "",
     });
+
+    // Fetch user profile on mount
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                const token = keycloak.token;
+                const response = await fetch("http://localhost:8081/api/user/profile", {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch profile");
+                }
+
+                const data: UserProfile = await response.json();
+                setProfile(data);
+                setFormData({
+                    username: data.username,
+                    email: data.email || "",
+                    name: data.name || "",
+                });
+            } catch (error) {
+                console.error("Error fetching profile:", error);
+                showModal("Erreur", "Impossible de charger les informations du profil.");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        fetchProfile();
+    }, [showModal]);
 
     const handleEdit = () => {
         setIsEditing(true);
@@ -19,11 +63,13 @@ const Account = () => {
 
     const handleCancel = () => {
         setIsEditing(false);
-        setFormData({
-            username: user?.username || "",
-            email: user?.email || "",
-            name: user?.name || "",
-        });
+        if (profile) {
+            setFormData({
+                username: profile.username,
+                email: profile.email || "",
+                name: profile.name || "",
+            });
+        }
     };
 
     const handleSave = () => {
@@ -33,19 +79,64 @@ const Account = () => {
             {
                 confirmText: "Enregistrer",
                 cancelText: "Annuler",
-                onConfirm: () => {
-                    // TODO: Implement API call to save changes
-                    console.log("Saving changes:", formData);
-                    setIsEditing(false);
-                    showModal("Succès", "Vos informations ont été mises à jour !");
+                onConfirm: async () => {
+                    try {
+                        const token = keycloak.token;
+                        const response = await fetch("http://localhost:8081/api/user/profile", {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": "application/json",
+                                Authorization: `Bearer ${token}`,
+                            },
+                            body: JSON.stringify({
+                                name: formData.name,
+                                email: formData.email,
+                            }),
+                        });
+
+                        if (!response.ok) {
+                            throw new Error("Failed to update profile");
+                        }
+
+                        // Update local profile state
+                        if (profile) {
+                            setProfile({
+                                ...profile,
+                                name: formData.name,
+                                email: formData.email,
+                            });
+                        }
+
+                        setIsEditing(false);
+                        showModal("Succès", "Vos informations ont été mises à jour !");
+                    } catch (error) {
+                        console.error("Error updating profile:", error);
+                        showModal("Erreur", "Impossible de sauvegarder les modifications.");
+                    }
                 },
             }
         );
     };
-
+    
     const handleChange = (field: string, value: string) => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
+
+    if (isLoading) {
+        return (
+            <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
+                <div className="text-xl text-blue-600">Chargement...</div>
+            </div>
+        );
+    }
+
+    if (!profile) {
+        return (
+            <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
+                <div className="text-xl text-red-600">Erreur lors du chargement du profil</div>
+            </div>
+        );
+    }
 
     return (
         <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 py-8">
@@ -67,29 +158,13 @@ const Account = () => {
                             {/* Avatar Section */}
                             <div className="flex justify-center mb-4">
                                 <div className="w-[120px] h-[120px] rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-4xl font-bold">
-                                    {user?.username?.charAt(0).toUpperCase() || "U"}
+                                    {profile.username?.charAt(0).toUpperCase() || "U"}
                                 </div>
-                            </div>
-
-                            <hr className="border-gray-200" />
-
-                            {/* Username Field */}
-                            <div>
-                                <label className="block text-sm font-semibold text-blue-700 mb-2">
-                                    Nom d'utilisateur
-                                </label>
-                                {isEditing ? (
-                                    <input
-                                        type="text"
-                                        value={formData.username}
-                                        onChange={(e) => handleChange("username", e.target.value)}
-                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
-                                    />
-                                ) : (
+                                {/* ) : (
                                     <p className="text-lg text-gray-800">
-                                        {user?.username || "Non défini"}
+                                        {profile.username || "Non défini"}
                                     </p>
-                                )}
+                                )} */}
                             </div>
 
                             {/* Email Field */}
@@ -106,10 +181,28 @@ const Account = () => {
                                     />
                                 ) : (
                                     <p className="text-lg text-gray-800">
-                                        {user?.email || "Non défini"}
+                                        {profile.email || "Non défini"}
                                     </p>
                                 )}
                             </div>
+
+                            {/* Name Field */}
+                            <div>
+                                <label className="block text-sm font-semibold text-blue-700 mb-2">
+                                    Nom complet
+                                </label>
+                                {isEditing ? (
+                                    <input
+                                        type="text"
+                                        value={formData.name}
+                                        onChange={(e) => handleChange("name", e.target.value)}
+                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
+                                    />
+                                ) : (
+                                    <p className="text-lg text-gray-800">
+                                        {profile.name || "Non défini"}
+                                    </p>
+                                )}
 
                             {/* Name Field */}
                             <div>
@@ -193,10 +286,11 @@ const Account = () => {
                             </div>
                         </div>
                     </div>
+                    </div>
                 </div>
             </div>
         </div>
-    )
-};
+    );
+}
 
 export default Account;
