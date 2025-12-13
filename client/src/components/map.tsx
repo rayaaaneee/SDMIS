@@ -66,9 +66,7 @@ const Map: FC = () => {
     const [centerIcon, setCenterIcon] =
         useState<google.maps.Icon | undefined>(undefined);
 
-    const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(
-        (Lyon as unknown as google.maps.places.PlaceResult)!
-    );
+    const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(null);
 
     // Charger les incidents existants au démarrage
     useEffect(() => {

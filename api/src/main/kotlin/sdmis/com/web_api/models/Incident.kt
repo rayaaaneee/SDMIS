@@ -10,7 +10,14 @@ data class Incident(
     @Column(name = "incident_id")
     val id: Int? = null,
 
+    // Keep a transient 'type' field to accept client-provided simple names in JSON bodies
+    @Transient
     var type: String? = null,
+
+    // Persisted relationship to the 'type_incident' referential table
+    @ManyToOne
+    @JoinColumn(name = "type_incident_id")
+    var typeIncident: TypeIncident? = null,
     var latitude: Double? = null,
     var longitude: Double? = null,
     var gravite: Int? = null,

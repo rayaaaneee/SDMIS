@@ -1,3 +1,5 @@
+import org.gradle.jvm.toolchain.JvmVendorSpec
+
 plugins {
 	kotlin("jvm") version "1.9.25"
 	kotlin("plugin.spring") version "1.9.25"
@@ -27,6 +29,9 @@ dependencies {
 
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
+
+	// Spring AMQP (RabbitMQ comm)
+	implementation("org.springframework.boot:spring-boot-starter-amqp")
 
 	// Driver PostgreSQL
 	runtimeOnly("org.postgresql:postgresql")

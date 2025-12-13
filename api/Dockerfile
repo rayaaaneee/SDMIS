@@ -2,7 +2,7 @@
 FROM gradle:jdk21-jammy AS build
 COPY --chown=gradle:gradle . /home/gradle/src
 WORKDIR /home/gradle/src
-# On construit sans les tests pour aller plus vite
+# Tests are skipped for faster builds (!!!!! only for dev env !!!!!)
 RUN gradle build --no-daemon -x test
 
 # Run

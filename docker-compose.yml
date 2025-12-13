@@ -12,7 +12,7 @@ volumes:
 
 services:
   # -----------------------------------------------------------
-  # 1. BASE DE DONNÉES
+  # 1. BASE DE DONNÉES (Global db : data + keycloak db)
   # -----------------------------------------------------------
   database:
     image: postgres:16
@@ -92,11 +92,14 @@ services:
     restart: always
     ports:
       - "8081:8080"       # On map sur 8081 pour éviter les conflits
-    environment:
-      - SPRING_PROFILES_ACTIVE=prod
+    # -------------------- prod profile is useless for now --------------------
+    # environment:
+    #   - SPRING_PROFILES_ACTIVE=prod
     networks:
       - sdmis-net
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       database:
         condition: service_healthy
 
@@ -121,3 +124,25 @@ services:
     depends_on:
       - api
       - keycloak
+
+  # -----------------------------------------------------------
+  # 6. RabbitMQ - Message Broker
+  # -----------------------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    ports:
+      - "5672:5672"      # protocole AMQP
+      - "15672:15672"    # Management interface
+    networks:
+      - sdmis-net
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q status || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+

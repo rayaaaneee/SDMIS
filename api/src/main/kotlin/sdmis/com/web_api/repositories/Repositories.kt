@@ -26,3 +26,8 @@ interface InterventionVehiculeRepository : JpaRepository<InterventionVehicule, I
 
 @Repository
 interface HistoriqueIncidentRepository : JpaRepository<HistoriqueIncident, Int>
+
+@Repository
+interface TypeIncidentRepository : JpaRepository<TypeIncident, Int> {
+    fun findByNomIgnoreCase(nom: String): TypeIncident?
+}
