@@ -17,6 +17,7 @@ import {
 import { Client } from "@stomp/stompjs";
 
 import { IoMdClose } from "react-icons/io";
+import IncidentsSidebar, { type Incident as SidebarIncident } from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 import fire from "@/assets/icons/fire.svg";
@@ -27,14 +28,7 @@ const containerStyle: React.CSSProperties = {
     height: "100vh",
 };
 
-type Incident = {
-    id?: number;
-    type?: string;
-    latitude?: number;
-    longitude?: number;
-    gravite?: number;
-    statut?: string;
-};
+type Incident = SidebarIncident;
 
 const Map: FC = () => {
     const mapRef = useRef<google.maps.Map | null>(null);
@@ -55,11 +49,13 @@ const Map: FC = () => {
     const [markerPosition, setMarkerPosition] = useState<
         google.maps.LatLngLiteral & { zoom: number; name: string }
     >(initialCenter);
+    // Station is fixed and should not follow searches/clicks
+    const [stationPosition] = useState(initialCenter);
 
     // 🟢 incidents visibles sur la carte
-    const [activeIncidents, setActiveIncidents] = useState<Incident[]>([]);
+    const [activeIncidents, setActiveIncidents] = useState<SidebarIncident[]>([]);
     // 🕒 incidents terminés (historique)
-    const [historyIncidents, setHistoryIncidents] = useState<Incident[]>([]);
+    const [historyIncidents, setHistoryIncidents] = useState<SidebarIncident[]>([]);
 
     const [incidentIcon, setIncidentIcon] =
         useState<google.maps.Icon | undefined>(undefined);
@@ -307,6 +303,14 @@ const Map: FC = () => {
         };
     }, [applyIncidentFromServer]);
 
+    const handleSelectIncident = (inc: SidebarIncident) => {
+        if (inc.latitude == null || inc.longitude == null) return;
+        if (mapRef.current) {
+            mapRef.current.setCenter({ lat: inc.latitude, lng: inc.longitude });
+            mapRef.current.setZoom(17);
+        }
+    };
+
     return (
         <LoadScript googleMapsApiKey={apiKey} libraries={["places"]}>
             <GoogleMap
@@ -341,8 +345,8 @@ const Map: FC = () => {
                 </form>
 
                 {/* Marqueur centre (station) */}
-                {markerPosition && (
-                    <Marker position={markerPosition} icon={centerIcon} />
+                {stationPosition && (
+                    <Marker position={stationPosition} icon={centerIcon} />
                 )}
 
                 {/* Markers des incidents ACTIFS uniquement */}
@@ -509,6 +513,12 @@ const Map: FC = () => {
                 )}
 
                 <TrafficLayer />
+                {/* Sidebar list */}
+                <IncidentsSidebar
+                    activeIncidents={activeIncidents}
+                    historyIncidents={historyIncidents}
+                    onSelect={handleSelectIncident}
+                />
             </GoogleMap>
         </LoadScript>
     );
