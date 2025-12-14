@@ -9,10 +9,15 @@ import {
     Stack,
     Chip,
     Button,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import fire from "../assets/icons/fire.svg"; // adjust path if needed
+import fire from "../assets/icons/fire.svg";
+import { keyframes } from "@mui/system";
 
 export type Incident = {
     id?: number;
@@ -31,11 +36,25 @@ type Props = {
     onClose?: () => void;
 };
 
-const IncidentCard: FC<{ inc: Incident; onClick: (i: Incident) => void }> = ({
-    inc,
-    onClick,
-}) => {
+const breathing = keyframes`
+    0% {
+        box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.6);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(244, 67, 54, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(244, 67, 54, 0);
+    }
+`;
+
+const IncidentCard: FC<{
+    inc: Incident;
+    onClick: (i: Incident) => void;
+    onAffect: (i: Incident) => void;
+}> = ({ inc, onClick, onAffect }) => {
     const label = inc.type || inc.typeIncident?.nom || "Inconnu";
+    const isEnCours = inc.statut === "en cours";
 
     return (
         <Card
@@ -43,9 +62,14 @@ const IncidentCard: FC<{ inc: Incident; onClick: (i: Incident) => void }> = ({
             onClick={() => onClick(inc)}
             sx={{
                 cursor: "pointer",
+                position: "relative",
                 "&:hover": {
                     backgroundColor: "grey.50",
                 },
+                ...(isEnCours && {
+                    borderColor: "error.main",
+                    animation: `${breathing} 2s ease-out infinite`,
+                }),
             }}
         >
             <CardContent
@@ -91,6 +115,28 @@ const IncidentCard: FC<{ inc: Incident; onClick: (i: Incident) => void }> = ({
                         size="small"
                         variant="outlined"
                     />
+                    {inc.statut !== "done" && (
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            size="small"
+                            onClick={(e) => {
+                                e.stopPropagation(); // prevent card click
+                                onAffect(inc);
+                            }}
+                            sx={{
+                                textTransform: "none",
+                                borderRadius: "16px",
+                                height: "24px",
+                                padding: "0 8px",
+                                minWidth: "auto",
+                                fontSize: "0.8125rem",
+                                bgcolor: "red",
+                            }}
+                        >
+                            Affect
+                        </Button>
+                    )}
                 </Stack>
             </CardContent>
         </Card>
@@ -105,14 +151,27 @@ const IncidentsSidebar: FC<Props> = ({
 }) => {
     const [open, setOpen] = useState(true);
 
-    // Collapsed state: just show a small button with the number of active incidents
+    // popup "affect team"
+    const [affectOpen, setAffectOpen] = useState(false);
+    const [incidentToAffect, setIncidentToAffect] = useState<Incident | null>(null);
+
+    const handleAffect = (inc: Incident) => {
+        setIncidentToAffect(inc);
+        setAffectOpen(true);
+    };
+
+    const handleCloseAffect = () => {
+        setAffectOpen(false);
+        setIncidentToAffect(null);
+    };
+
     if (!open) {
         return (
             <Box
                 sx={{
                     position: "absolute",
-                    right: 16,
-                    bottom: 16,
+                    right: 60,
+                    bottom: 25,
                     zIndex: 1300,
                 }}
             >
@@ -126,7 +185,6 @@ const IncidentsSidebar: FC<Props> = ({
         );
     }
 
-    // Expanded state: rounded container
     return (
         <Box
             sx={{
@@ -208,6 +266,7 @@ const IncidentsSidebar: FC<Props> = ({
                                         key={inc.id ?? `${inc.latitude}-${inc.longitude}`}
                                         inc={inc}
                                         onClick={onSelect}
+                                        onAffect={handleAffect}
                                     />
                                 ))
                             )}
@@ -236,6 +295,7 @@ const IncidentsSidebar: FC<Props> = ({
                                         }
                                         inc={inc}
                                         onClick={onSelect}
+                                        onAffect={handleAffect}
                                     />
                                 ))
                             )}
@@ -243,6 +303,73 @@ const IncidentsSidebar: FC<Props> = ({
                     </Box>
                 </Box>
             </Paper>
+
+            {/* 🔔 Affect team popup (placeholder) */}
+            <Dialog
+                open={affectOpen}
+                onClose={handleCloseAffect}
+                fullWidth
+                maxWidth="lg" // ⬅️ was "sm"
+                PaperProps={{
+                    sx: {
+                        minHeight: "60vh",   // make it taller
+                        borderRadius: 3,     // smooth rounded edges
+                        p: 2,                // inner padding
+                    },
+                }}
+            >
+                <DialogTitle sx={{ fontSize: "1.5rem", fontWeight: 600 }}>
+                    Affecter une équipe à l’incident
+                </DialogTitle>
+
+                <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                    {incidentToAffect ? (
+                        <>
+                            <Typography variant="subtitle1" fontWeight={500}>
+                                Incident #{incidentToAffect.id ?? "?"} —{" "}
+                                {incidentToAffect.type ||
+                                    incidentToAffect.typeIncident?.nom ||
+                                    "Inconnu"}
+                            </Typography>
+
+                            <Typography variant="body2" color="text.secondary">
+                                Coordonnées:{" "}
+                                {incidentToAffect.latitude != null && incidentToAffect.longitude != null
+                                    ? `${incidentToAffect.latitude.toFixed(6)}, ${incidentToAffect.longitude.toFixed(6)}`
+                                    : "Non disponibles"}
+                            </Typography>
+
+                            <Box
+                                sx={{
+                                    flexGrow: 1,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    border: "1px dashed",
+                                    borderColor: "divider",
+                                    borderRadius: 2,
+                                    bgcolor: "grey.50",
+                                    color: "text.secondary",
+                                    fontStyle: "italic",
+                                    p: 4,
+                                }}
+                            >
+                                Ici s’affichera la page d’affectation d’équipe (placeholder)
+                            </Box>
+                        </>
+                    ) : (
+                        <Typography>Aucun incident sélectionné.</Typography>
+                    )}
+                </DialogContent>
+
+                <DialogActions>
+                    <Button onClick={handleCloseAffect}>Fermer</Button>
+                    <Button variant="contained" color="primary">
+                        Valider (futur)
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
         </Box>
     );
 };
