@@ -46,27 +46,45 @@ class IncidentController(
         return ResponseEntity.status(HttpStatus.CREATED).body(saved)
     }
 
+    @DeleteMapping("/{id}")
+    fun deleteIncident(@PathVariable id: Int): ResponseEntity<Void> {
+        return if (repository.existsById(id)) {
+            try {
+                repository.deleteById(id)
+                ResponseEntity.noContent().build()
+            } catch (e: Exception) {
+                ResponseEntity.status(HttpStatus.CONFLICT).build()
+            }
+        } else {
+            ResponseEntity.notFound().build()
+        }
+    }
+
     @PutMapping("/{id}")
-    fun updateIncident(@PathVariable id: Int, @RequestBody incidentDetails: Incident): ResponseEntity<Incident> {
+    fun updateIncident(@PathVariable id: Int, @RequestBody updateData: Map<String, Any>): ResponseEntity<Incident> {
         return repository.findById(id).map { existingIncident ->
 
-            // LOGIQUE HISTORIQUE
-            if (incidentDetails.statut != existingIncident.statut) {
+            // LOGIQUE HISTORIQUE pour le statut
+            val newStatut = updateData["statut"] as? String ?: existingIncident.statut
+            if (newStatut != existingIncident.statut) {
                 val hist = HistoriqueIncident(
                     incidentId = existingIncident.id!!,
                     ancienStatut = existingIncident.statut,
-                    nouveauStatut = incidentDetails.statut
+                    nouveauStatut = newStatut
                 )
                 historiqueRepo.save(hist)
             }
 
-            val updatedIncident = existingIncident.copy(
-                latitude = incidentDetails.latitude ?: existingIncident.latitude,
-                longitude = incidentDetails.longitude ?: existingIncident.longitude,
-                gravite = incidentDetails.gravite ?: existingIncident.gravite,
-                statut = incidentDetails.statut
-            )
-            val saved = repository.save(updatedIncident)
+            // Mise à jour des champs modifiables
+            existingIncident.statut = newStatut
+            if (updateData.containsKey("gravite")) {
+                existingIncident.gravite = (updateData["gravite"] as Number).toInt()
+            }
+            if (updateData.containsKey("description")) {
+                existingIncident.description = updateData["description"] as? String
+            }
+
+            val saved = repository.save(existingIncident)
             ResponseEntity.ok(saved)
         }.orElse(ResponseEntity.notFound().build())
     }

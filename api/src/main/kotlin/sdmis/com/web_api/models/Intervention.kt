@@ -18,10 +18,10 @@ data class Intervention(
     @JoinColumn(name = "hopital_destination_id")
     var hopitalDestination: Hopital? = null,
 
-    @Column(name = "heure_debut")
+    @Column(name = "date_debut")
     var dateDebut: LocalDateTime = LocalDateTime.now(),
 
-    @Column(name = "heure_fin") // Correspond à date_fin dans le SQL ? attention au nommage
+    @Column(name = "date_fin")
     var dateFin: LocalDateTime? = null,
 
     var statut: String = "EN_COURS",

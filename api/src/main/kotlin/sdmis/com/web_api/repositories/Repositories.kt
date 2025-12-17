@@ -17,7 +17,19 @@ interface VehiculeRepository : JpaRepository<Vehicule, Int> {
 interface InterventionRepository : JpaRepository<Intervention, Int>
 
 @Repository
-interface VehiculePositionRepository : JpaRepository<VehiculePosition, Int>
+interface VehiculePositionRepository : JpaRepository<VehiculePosition, Int> {
+    fun findByVehiculeIdOrderByTimestampDesc(vehiculeId: Int): List<VehiculePosition>
+    
+    @org.springframework.data.jpa.repository.Query("""
+        SELECT p FROM VehiculePosition p 
+        WHERE p.timestamp = (
+            SELECT MAX(p2.timestamp) 
+            FROM VehiculePosition p2 
+            WHERE p2.vehiculeId = p.vehiculeId
+        )
+    """)
+    fun findLatestPositionsByVehicle(): List<VehiculePosition>
+}
 
 @Repository
 interface InterventionVehiculeRepository : JpaRepository<InterventionVehicule, InterventionVehiculeId> {
