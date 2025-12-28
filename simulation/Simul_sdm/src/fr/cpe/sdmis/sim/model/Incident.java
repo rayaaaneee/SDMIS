@@ -9,13 +9,19 @@ public class Incident {
     private final GeoPoint position;
     private int gravite;
     private String statut;
+    private String description;
     
     public Incident(int id, String type, GeoPoint position, int gravite, String statut) {
+        this(id, type, position, gravite, statut, null);
+    }
+    
+    public Incident(int id, String type, GeoPoint position, int gravite, String statut, String description) {
         this.id = id;
         this.type = type;
         this.position = position;
         this.gravite = gravite;
         this.statut = statut;
+        this.description = description;
     }
     
     public int getId() { return id; }
@@ -25,6 +31,8 @@ public class Incident {
     public void setGravite(int gravite) { this.gravite = gravite; }
     public String getStatut() { return statut; }
     public void setStatut(String statut) { this.statut = statut; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
     
     @Override
     public String toString() {

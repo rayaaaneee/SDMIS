@@ -480,9 +480,9 @@ public class ApiClient {
     }
     
     /**
-     * Fallback vers l'ancienne API des véhicules
+     * Fallback vers l'ancienne API des véhicules (maintenant public pour accès direct)
      */
-    private static String getAllVehiclesOld() {
+    public static String getAllVehiclesOld() {
         try {
             URL url = new URL(API_BASE_URL + "/vehicules");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
