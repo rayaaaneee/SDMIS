@@ -1,0 +1,11 @@
+{
+  "name": "microbit-receiver",
+  "version": "1.0.0",
+  "description": "Micro:bit #2 - Receiver avec déchiffrement XOR",
+  "license": "MIT",
+  "dependencies": {
+    "microbit": "^2.0.0"
+  },
+  "targetDependencies": {},
+  "bin": "./source"
+}

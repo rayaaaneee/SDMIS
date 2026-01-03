@@ -1,0 +1,11 @@
+{
+  "name": "microbit-gateway",
+  "version": "1.0.0",
+  "description": "Micro:bit #1 - Gateway avec chiffrement XOR",
+  "license": "MIT",
+  "dependencies": {
+    "microbit": "^2.0.0"
+  },
+  "targetDependencies": {},
+  "bin": "./source"
+}
