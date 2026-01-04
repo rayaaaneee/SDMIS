@@ -1,43 +1,22 @@
 #include "MicroBit.h"
 
+// Include TinyAES library
+extern "C" {
+    #include "microbit_aes_ccm.h"
+}
+
 MicroBit uBit;
 
-// ===== DÉCHIFFREMENT XOR + VÉRIFICATION CHECKSUM =====
-const char SECRET_KEY[] = "LYON_POMPIERS_2026_SECRET_KEY";
-const int KEY_LENGTH = 29;
+// ===== DÉCHIFFREMENT AES-128-CTR + VÉRIFICATION MAC =====
 
-// Fonction de déchiffrement XOR avec vérification checksum
-bool decryptData(char* data, int len) {
-    // Vérifier qu'on a au moins 1 byte de données + 1 byte checksum
-    if (len < 2) {
-        return false;
-    }
-    
-    // Le dernier byte est le checksum
-    int dataLen = len - 1;
-    uint8_t receivedChecksum = (uint8_t)data[dataLen];
-    
-    // Calculer le checksum des données chiffrées
-    uint8_t calculatedChecksum = 0;
-    for (int i = 0; i < dataLen; i++) {
-        calculatedChecksum ^= (uint8_t)data[i];
-    }
-    
-    // Vérifier l'intégrité
-    if (receivedChecksum != calculatedChecksum) {
-        return false;  // Message corrompu !
-    }
-    
-    // Déchiffrer avec XOR (même opération que chiffrement)
-    for (int i = 0; i < dataLen; i++) {
-        data[i] ^= SECRET_KEY[i % KEY_LENGTH];
-    }
-    
-    // Terminer la chaîne (sans le checksum)
-    data[dataLen] = '\0';
-    
-    return true;  // Succès
-}
+// Clé AES-128 partagée (16 bytes) - IDENTIQUE à M1
+const uint8_t AES_SHARED_KEY[16] = {
+    'L', 'Y', 'O', 'N', '_', 'P', 'O', 'M',
+    'P', 'I', 'E', 'R', 'S', '_', '2', '6'
+};
+
+// Context CCM global
+microbit_ccm_context_t ccm_ctx;
 
 int main() {
     uBit.init();
@@ -50,32 +29,45 @@ int main() {
     uBit.radio.setGroup(1);
     uBit.radio.setTransmitPower(7);
     
-    uBit.display.scroll("M2");
+    // Initialiser AES-CCM
+    microbit_ccm_init(&ccm_ctx, AES_SHARED_KEY);
+    
+    uBit.display.scroll("M2-AES");
     
     while (true) {
         // Recevoir un paquet radio
         PacketBuffer packet = uBit.radio.datagram.recv();
         
-        if (packet.length() > 0) {
-            // Copier dans un buffer modifiable
+        if (packet.length() > CCM_NONCE_SIZE) {
             int len = packet.length();
-            char encrypted[len + 1];
-            memcpy(encrypted, packet.getBytes(), len);
-            encrypted[len] = '\0';
+            const uint8_t* packet_data = packet.getBytes();
             
-            // Déchiffrer et vérifier checksum
-            if (decryptData(encrypted, len)) {
-                // Message valide : flash R
-                uBit.display.print("R");
+            // Extract nonce from packet: [nonce || encrypted_data || tag]
+            memcpy(ccm_ctx.nonce, packet_data, CCM_NONCE_SIZE);
+            
+            // Decrypt the rest
+            uint8_t decrypted[CCM_MAX_DATA_SIZE];
+            uint16_t decrypted_len = 0;
+            
+            int result = microbit_ccm_decrypt(&ccm_ctx,
+                                              packet_data + CCM_NONCE_SIZE,
+                                              len - CCM_NONCE_SIZE,
+                                              decrypted,
+                                              &decrypted_len);
+            
+            if (result == 0) {
+                // Authentication + decryption successful
+                uBit.display.print("R");  // Valid message
                 uBit.sleep(50);
                 uBit.display.clear();
                 
-                // Envoyer via série USB (données déchiffrées)
-                uBit.serial.send(encrypted);
+                // Null-terminate and send via USB
+                decrypted[decrypted_len] = '\0';
+                uBit.serial.send((char*)decrypted);
                 uBit.serial.send("\r\n");
             } else {
-                // Message corrompu : flash E (Error)
-                uBit.display.print("E");
+                // Authentication failed or error
+                uBit.display.print("E");  // Error
                 uBit.sleep(100);
                 uBit.display.clear();
             }

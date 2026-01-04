@@ -1,27 +1,22 @@
 #include "MicroBit.h"
 
+// Include TinyAES library
+extern "C" {
+    #include "microbit_aes_ccm.h"
+}
+
 MicroBit uBit;
 
-// ===== CHIFFREMENT XOR + CHECKSUM =====
-const char SECRET_KEY[] = "LYON_POMPIERS_2026_SECRET_KEY";
-const int KEY_LENGTH = 29;
+// ===== CHIFFREMENT AES-128-CTR + MAC =====
 
-// Fonction de chiffrement XOR avec checksum
-void encryptData(char* data, int len) {
-    // Étape 1 : XOR avec la clé secrète
-    for (int i = 0; i < len; i++) {
-        data[i] ^= SECRET_KEY[i % KEY_LENGTH];
-    }
-    
-    // Étape 2 : Calculer le checksum
-    uint8_t checksum = 0;
-    for (int i = 0; i < len; i++) {
-        checksum ^= (uint8_t)data[i];
-    }
-    
-    // Étape 3 : Ajouter le checksum à la fin
-    data[len] = (char)checksum;
-}
+// Clé AES-128 partagée (16 bytes)
+const uint8_t AES_SHARED_KEY[16] = {
+    'L', 'Y', 'O', 'N', '_', 'P', 'O', 'M',
+    'P', 'I', 'E', 'R', 'S', '_', '2', '6'
+};
+
+// Context CCM global
+microbit_ccm_context_t ccm_ctx;
 
 int main() {
     uBit.init();
@@ -34,7 +29,10 @@ int main() {
     uBit.radio.setGroup(1);
     uBit.radio.setTransmitPower(7);
     
-    uBit.display.scroll("M1");
+    // Initialiser AES-CCM
+    microbit_ccm_init(&ccm_ctx, AES_SHARED_KEY);
+    
+    uBit.display.scroll("M1-AES");
     uBit.display.clear();
     
     ManagedString buffer = "";
@@ -44,25 +42,38 @@ int main() {
         
         if (c != MICROBIT_NO_DATA) {
             if (c == '\n') {
-                if (buffer.length() > 0) {
-                    // Flash rapide
+                if (buffer.length() > 0 && buffer.length() <= CCM_MAX_DATA_SIZE) {
+                    // Flash R (received from PC)
                     uBit.display.print("R");
                     
-                    // Copier dans un buffer modifiable
-                    int len = buffer.length();
-                    uint8_t encrypted[len + 2];  // +1 pour checksum, +1 pour sécurité
-                    memcpy(encrypted, buffer.toCharArray(), len);
+                    // Prepare buffers
+                    uint8_t encrypted[CCM_MAX_DATA_SIZE + CCM_TAG_SIZE + CCM_NONCE_SIZE];
+                    uint16_t encrypted_len = 0;
                     
-                    // Chiffrer + ajouter checksum
-                    encryptData((char*)encrypted, len);
+                    // Encrypt with AES-CCM
+                    int result = microbit_ccm_encrypt(&ccm_ctx,
+                                                      (const uint8_t*)buffer.toCharArray(),
+                                                      buffer.length(),
+                                                      encrypted + CCM_NONCE_SIZE,  // Leave space for nonce
+                                                      &encrypted_len);
                     
-                    // Envoyer les données chiffrées par radio
-                    uBit.radio.datagram.send(encrypted, len + 1);  // +1 pour inclure checksum
-                    
-                    uBit.sleep(50);
-                    uBit.display.print("T");
-                    uBit.sleep(50);
-                    uBit.display.clear();
+                    if (result == 0) {
+                        // Prepend nonce to packet: [nonce || encrypted_data || tag]
+                        memcpy(encrypted, ccm_ctx.nonce, CCM_NONCE_SIZE);
+                        
+                        // Send via radio
+                        uBit.radio.datagram.send(encrypted, CCM_NONCE_SIZE + encrypted_len);
+                        
+                        uBit.sleep(50);
+                        uBit.display.print("T");  // Transmitted
+                        uBit.sleep(50);
+                        uBit.display.clear();
+                    } else {
+                        // Encryption error
+                        uBit.display.print("E");
+                        uBit.sleep(200);
+                        uBit.display.clear();
+                    }
                     
                     buffer = "";
                 }
