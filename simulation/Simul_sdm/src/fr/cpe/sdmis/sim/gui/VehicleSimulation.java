@@ -283,6 +283,7 @@ public class VehicleSimulation {
             // Marquer comme en mission
             nearestVehicleState.isOnMission = true;
             nearestVehicleState.targetIncident = incident;
+            nearestVehicleState.missionStartTime = System.currentTimeMillis(); // Enregistrer le temps de début
             
             double distanceKm = minDistance * 111.0; // Conversion approximative en km
             
@@ -313,27 +314,27 @@ public class VehicleSimulation {
         
         // Si le véhicule est arrivé sur l'incident (moins de 100m)
         if (distance < 0.001) { // ~100m
-            System.out.println("🎯 " + state.vehicle.getId() + 
-                " est arrivé sur l'incident #" + state.targetIncident.getId() + " !");
+            // Calculer le temps de trajet
+            long currentTime = System.currentTimeMillis();
+            long travelTime = currentTime - state.missionStartTime;
+            double travelTimeSeconds = travelTime / 1000.0;
             
-            // Arrêter le véhicule pendant quelques secondes
+            System.out.println("🎯✅ " + state.vehicle.getId() + 
+                " est arrivé sur l'incident #" + state.targetIncident.getId() + 
+                " ! Temps de trajet: " + String.format("%.1f", travelTimeSeconds) + " secondes");
+            
+            // Arrêter le véhicule définitivement sur l'incident
             state.currentSpeed = 0.0;
             state.isOnMission = false;
-            state.arrivalTime = System.currentTimeMillis();
+            state.arrivalTime = currentTime;
             state.isAtIncident = true;
+            state.hasArrived = true; // Nouveau flag pour indiquer l'arrivée
             
-            // Générer une nouvelle destination après intervention
-            Timer resumeTimer = new Timer(3000, e -> {
-                if (isRunning) {
-                    generateRandomDestination(state);
-                    calculateDirection(state);
-                    state.currentSpeed = VEHICLE_SPEED_KMH * (1.0 + (random.nextDouble() - 0.5) * SPEED_VARIATION);
-                    state.isAtIncident = false;
-                    System.out.println("🚛 " + state.vehicle.getId() + " repart en patrouille");
-                }
-            });
-            resumeTimer.setRepeats(false);
-            resumeTimer.start();
+            // Afficher un message dans l'interface utilisateur
+            showArrivalMessage(state.vehicle, state.targetIncident, travelTimeSeconds);
+            
+            // NE PLUS FAIRE REPARTIR LE VÉHICULE AUTOMATIQUEMENT
+            // Le véhicule reste sur place jusqu'à intervention manuelle
         }
     }
     private void sendFinalPositionsToAPI() {
@@ -358,6 +359,77 @@ public class VehicleSimulation {
     }
     
     /**
+     * Affiche un message d'arrivée du véhicule à l'incident
+     */
+    private void showArrivalMessage(Vehicle vehicle, fr.cpe.sdmis.sim.model.Incident incident, double travelTimeSeconds) {
+        String message = String.format(
+            "🚛✅ ARRIVÉE SUR INCIDENT\n\n" +
+            "Véhicule: %s\n" +
+            "Incident: #%d (%s)\n" +
+            "Temps de trajet: %.1f secondes\n\n" +
+            "Le véhicule est maintenant sur place et attend les instructions.",
+            vehicle.getId(),
+            incident.getId(),
+            incident.getType(),
+            travelTimeSeconds
+        );
+        
+        // Afficher dans la console avec style
+        System.out.println("\n" + "=".repeat(50));
+        System.out.println("🚛✅ VÉHICULE ARRIVÉ SUR INCIDENT");
+        System.out.println("=".repeat(50));
+        System.out.println("Véhicule: " + vehicle.getId());
+        System.out.println("Incident: #" + incident.getId() + " (" + incident.getType() + ")");
+        System.out.println("Temps de trajet: " + String.format("%.1f", travelTimeSeconds) + " secondes");
+        System.out.println("Position: " + vehicle.getPosition().getLongitude() + ", " + vehicle.getPosition().getLatitude());
+        System.out.println("Statut: SUR PLACE - En attente d'instructions");
+        System.out.println("=".repeat(50) + "\n");
+        
+        // Afficher aussi dans l'interface utilisateur si possible
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            javax.swing.JOptionPane.showMessageDialog(
+                null,
+                message,
+                "Véhicule arrivé sur incident",
+                javax.swing.JOptionPane.INFORMATION_MESSAGE
+            );
+        });
+    }
+    
+    /**
+     * Permet de faire repartir manuellement un véhicule d'un incident
+     */
+    public void releaseVehicleFromIncident(Vehicle vehicle) {
+        for (VehicleSimulationState state : vehicleStates) {
+            if (state.vehicle.equals(vehicle) && state.isAtIncident && state.hasArrived) {
+                // Générer une nouvelle destination
+                generateRandomDestination(state);
+                calculateDirection(state);
+                state.currentSpeed = VEHICLE_SPEED_KMH * (1.0 + (random.nextDouble() - 0.5) * SPEED_VARIATION);
+                state.isAtIncident = false;
+                state.hasArrived = false;
+                state.targetIncident = null;
+                
+                System.out.println("🚛🔄 " + vehicle.getId() + " libéré de l'incident - retour en patrouille");
+                break;
+            }
+        }
+    }
+    
+    /**
+     * Retourne la liste des véhicules actuellement sur des incidents
+     */
+    public List<Vehicle> getVehiclesAtIncidents() {
+        List<Vehicle> vehiclesAtIncidents = new ArrayList<>();
+        for (VehicleSimulationState state : vehicleStates) {
+            if (state.isAtIncident && state.hasArrived) {
+                vehiclesAtIncidents.add(state.vehicle);
+            }
+        }
+        return vehiclesAtIncidents;
+    }
+    
+    /**
      * État de simulation pour un véhicule
      */
     private static class VehicleSimulationState {
@@ -372,5 +444,7 @@ public class VehicleSimulation {
         fr.cpe.sdmis.sim.model.Incident targetIncident = null;
         boolean isAtIncident = false;
         long arrivalTime = 0;
+        long missionStartTime = 0; // Nouveau : temps de début de mission
+        boolean hasArrived = false; // Nouveau : flag pour indiquer si le véhicule est arrivé
     }
 }
