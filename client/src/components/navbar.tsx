@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, Box, Flex, Text, Button, Stack } from "@chakra-ui/react";
+import { Link } from "react-router-dom";
 import type { ChildrenProps } from "@/types/children";
 import type { OptionalClassNameInterface } from "@/types/classname";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ const NavBar = () => {
     const toggle = () => setIsOpen(!isOpen);
 
     return (
-        <NavBarContainer className="!bg-blue-400">
+        <NavBarContainer className="!bg-blue-200">
             {/* <Logo /> */}
             <MenuToggle toggle={toggle} isOpen={isOpen} />
             <MenuLinks isOpen={isOpen} />
@@ -55,9 +55,9 @@ const MenuIcon = () => (
 
 const MenuToggle = ({ toggle, isOpen }: { toggle: () => void; isOpen: boolean }) => {
     return (
-        <Box display={{ base: "block", md: "none" }} onClick={toggle}>
+        <div className="block md:hidden cursor-pointer" onClick={toggle}>
             {isOpen ? <CloseIcon /> : <MenuIcon />}
-        </Box>
+        </div>
     );
 };
 
@@ -65,69 +65,46 @@ const MenuItem = ({ children, to = "/" }: ChildrenProps & { to?: string }) => {
     if (!to) {
         // Pas de lien si "to" n'est pas fourni
         return (
-            <Text display="block">
+            <span className="block text-white">
                 {children}
-            </Text>
+            </span>
         );
     }
 
     return (
-        <Link href={to}>
-            <Text display="block">
-                {children}
-            </Text>
+        <Link to={to} className="block text-white hover:text-gray-200 transition-colors">
+            {children}
         </Link>
     );
 };
 
 const MenuLinks = ({ isOpen }: { isOpen: boolean; isLast?: boolean }) => {
     return (
-        <Box
-            display={{ base: isOpen ? "block" : "none", md: "block" }}
-            flexBasis={{ base: "100%", md: "auto" }}
-        >
-            <Stack
-                gap={8}
-                align="stretch"
-                justify="flex-start"
-                direction="column"
-                pt={[4, 4, 0, 0]}
-            >
+        <div className={`${isOpen ? "block" : "hidden"} md:block w-full md:w-auto`}>
+            <div className="flex flex-col gap-8 items-stretch justify-start pt-4 md:pt-0">
                 <MenuItem to="/">Home</MenuItem>
                 <MenuItem to="/account">Account</MenuItem>
-                <Button
+                <button
                     onClick={handleLogout}
-                    size="sm"
-                    rounded="md"
-                    color={["primary.500", "primary.500", "white", "black"]}
-                    bg={["white", "white", "primary.500", "primary.500"]}
-                    _hover={{
-                        bg: ["primary.100", "primary.100", "primary.600", "primary.600"],
-                    }}
+                    className="px-4 py-2 text-sm rounded-md bg-white text-blue-500 hover:bg-blue-100 transition-colors"
                 >
                     Logout
-                </Button>
-            </Stack>
-        </Box>
+                </button>
+            </div>
+        </div>
     );
 };
 
 const NavBarContainer = ({ className, children }: ChildrenProps & OptionalClassNameInterface) => {
     return (
-        <Flex
-            as="nav"
-            align="flex-start"
-            justify="flex-start"
-            direction="column"
-            w={{ base: "100%", md: "250px" }}
-            minH="100vh"
-            p={8}
-            bg={["primary.500", "primary.500", "primary.500", "primary.500"]}
-            color={["white", "white", "white", "white"]}
-            className={cn(className)}
+        <nav
+            className={cn(
+                "flex flex-col items-start justify-start w-full md:w-[250px] min-h-screen p-8 bg-blue-500 text-white",
+                className
+            )}
         >
             {children}
-        </Flex>
+        </nav>
     );
 };
 
