@@ -1,10 +1,8 @@
 package sdmis.com.web_api.controllers
 
 import org.springframework.web.bind.annotation.*
-import sdmis.com.web_api.models.Incident
-import sdmis.com.web_api.models.HistoriqueIncident
-import sdmis.com.web_api.repositories.HistoriqueIncidentRepository
-import sdmis.com.web_api.repositories.IncidentRepository
+import sdmis.com.web_api.models.*
+import sdmis.com.web_api.repositories.*
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import sdmis.com.web_api.services.IncidentWsPublisher
@@ -75,7 +73,7 @@ class IncidentController(
                 val hist = HistoriqueIncident(
                     incidentId = existingIncident.id!!,
                     ancienStatut = existingIncident.statut,
-                    nouveauStatut = incidentDetails.statut
+                    nouveauStatut = newStatut
                 )
                 historiqueRepo.save(hist)
             }

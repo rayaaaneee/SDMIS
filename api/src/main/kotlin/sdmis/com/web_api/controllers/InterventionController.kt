@@ -14,6 +14,7 @@ import sdmis.com.web_api.services.IncidentWsPublisher
 data class CreateInterventionRequest(
     val incident_id: Int,
     val vehicule_ids: List<Int>,
+    val hopital_id: Int? = null,
     val decision_auto: Boolean = false
 )
 
@@ -34,27 +35,46 @@ class InterventionController(
 
     @PostMapping
     @Transactional
-    fun create(@RequestBody req: CreateInterventionRequest): Any {
-        val incident = incidentRepo.findById(req.incident_id).orElseThrow()
+    fun create(@RequestBody req: CreateInterventionRequest): ResponseEntity<Any> {
+        // 1. Vérif Incident
+        val incident = incidentRepo.findById(req.incident_id).orElse(null)
+            ?: return ResponseEntity.badRequest().body("Incident introuvable")
 
+        // 2. Vérif Hôpital (si fourni)
+        var hopital: Hopital? = null
+        if (req.hopital_id != null) {
+            hopital = hopitalRepo.findById(req.hopital_id).orElse(null)
+        }
+
+        // 3. Création Intervention
         val interv = Intervention(
             incidentId = req.incident_id,
-            decisionAuto = req.decision_auto,
+            hopitalDestination = hopital, // Lien BDD
             statut = "EN_COURS",
-            heureDebut = LocalDateTime.now()
+            dateDebut = LocalDateTime.now(),
+            decisionAuto = req.decision_auto
         )
         val savedInterv = intervRepo.save(interv)
 
+        // 4. Affectation Véhicules
         val assignedVehicules = mutableListOf<Int>()
+
+        // Note: Si decision_auto est TRUE, c'est ici qu'il faudrait appeler
+        // un service de calcul (basé sur RegleEngagement) pour choisir les véhicules
+        // automatiquement au lieu de prendre req.vehicule_ids.
+
         for (vid in req.vehicule_ids) {
             val v = vehiculeRepo.findById(vid).orElse(null)
             if (v != null && v.disponibilite) {
+                // Création lien N-N
                 val lien = InterventionVehicule(
                     id = InterventionVehiculeId(savedInterv.id!!, v.id!!),
-                    dateDepart = LocalDateTime.now()
+                    dateDepart = LocalDateTime.now(),
+                    roleOperationnel = "PRIMAIRE" // Premier départ
                 )
                 lienRepo.save(lien)
 
+                // Update Véhicule
                 v.disponibilite = false
                 v.statut = "EN_ROUTE_INTERVENTION"
                 vehiculeRepo.save(v)
@@ -78,11 +98,12 @@ class InterventionController(
         // Broadcast the change so clients update in real time
         incidentWsPublisher.publishIncidentChanged(savedIncident)
 
-        return mapOf(
+        return ResponseEntity.ok(mapOf(
             "message" to "Intervention créée",
             "intervention_id" to savedInterv.id,
-            "vehicules_assignes" to assignedVehicules
-        )
+            "vehicules_assignes" to assignedVehicules,
+            "hopital" to hopital?.nom
+        ))
     }
 
     // NOUVELLE ROUTE : Ajouter un véhicule en renfort sur une intervention existante
@@ -100,7 +121,7 @@ class InterventionController(
         val lien = InterventionVehicule(
             id = InterventionVehiculeId(interv.id!!, v.id!!),
             dateDepart = LocalDateTime.now(),
-            roleIntervention = "RENFORT"
+            roleOperationnel = "RENFORT"
         )
         lienRepo.save(lien)
 
@@ -150,11 +171,28 @@ class InterventionController(
         val interv = intervRepo.findById(id).orElseThrow()
 
         interv.statut = "TERMINEE"
-        interv.heureFin = LocalDateTime.now()
+        interv.dateFin = LocalDateTime.now() // Utilise le bon champ mis à jour dans le modèle
         intervRepo.save(interv)
 
-        val incident = incidentRepo.findById(interv.incidentId).orElseThrow()
+        // Libération de tous les véhicules
+        val liens = lienRepo.findById_InterventionId(id)
+        for (lien in liens) {
+            if (lien.dateLiberation == null) {
+                lien.dateLiberation = LocalDateTime.now()
+                // On met aussi dateArrivee si null pour intégrité
+                if (lien.dateArrivee == null) lien.dateArrivee = LocalDateTime.now()
 
+                lienRepo.save(lien)
+
+                val v = vehiculeRepo.findById(lien.id.vehiculeId).orElseThrow()
+                v.disponibilite = true
+                v.statut = "CASERNE"
+                vehiculeRepo.save(v)
+            }
+        }
+
+        // Update Incident
+        val incident = incidentRepo.findById(interv.incidentId).orElseThrow()
         if (incident.statut != "TERMINE") {
             historiqueRepo.save(HistoriqueIncident(
                 incidentId = incident.id!!,
@@ -165,20 +203,6 @@ class InterventionController(
             incidentRepo.save(incident)
         }
 
-        val liens = lienRepo.findByIdInterventionId(id)
-        for (lien in liens) {
-            // Si le véhicule n'a pas déjà été libéré individuellement
-            if (lien.dateArrivee == null) {
-                lien.dateArrivee = LocalDateTime.now()
-                lienRepo.save(lien)
-
-                val v = vehiculeRepo.findById(lien.id.vehiculeId).orElseThrow()
-                v.disponibilite = true
-                v.statut = "CASERNE"
-                vehiculeRepo.save(v)
-            }
-        }
-
-        return mapOf("message" to "Intervention terminée et ressources libérées")
+        return mapOf("message" to "Intervention terminée")
     }
 }
