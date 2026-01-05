@@ -413,14 +413,29 @@ public class VehicleMapPanel extends JPanel {
     }
     
     private void drawIncidents(Graphics2D g2d) {
+        System.out.println("🎨 Dessin de " + incidents.size() + " incidents");
+        
         for (Incident incident : incidents) {
             GeoPoint pos = incident.getPosition();
             int x = longitudeToScreen(pos.getLongitude());
             int y = latitudeToScreen(pos.getLatitude());
             
+            // Debug spécial pour l'incident 9
+            if (incident.getId() == 9) {
+                System.out.println("🔍 DEBUG Incident #9 trouvé dans la liste - Position: (" + pos.getLongitude() + ", " + pos.getLatitude() + ") -> Écran: (" + x + ", " + y + ")");
+                System.out.println("🔍 DEBUG Incident #9 - Taille écran: " + getWidth() + "x" + getHeight());
+            }
+            
             // Vérifier si l'incident est visible
             if (x < -50 || x > getWidth() + 50 || y < -50 || y > getHeight() + 50) {
+                if (incident.getId() == 9) {
+                    System.out.println("❌ DEBUG Incident #9 - HORS ÉCRAN ! Position écran: (" + x + ", " + y + "), limites: 0-" + getWidth() + " x 0-" + getHeight());
+                }
                 continue;
+            }
+            
+            if (incident.getId() == 9) {
+                System.out.println("✅ DEBUG Incident #9 - VISIBLE, dessin en cours...");
             }
             
             // Dessiner l'incident
@@ -429,11 +444,21 @@ public class VehicleMapPanel extends JPanel {
     }
     
     private void drawIncident(Graphics2D g2d, Incident incident, int x, int y) {
+        // Debug pour l'incident 9
+        if (incident.getId() == 9) {
+            System.out.println("🔍 DEBUG Incident #9 - Statut: " + incident.getStatut() + ", Gravité: " + incident.getGravite());
+        }
+        
         // Vérifier si l'incident est traité
         boolean isResolved = "TRAITE".equals(incident.getStatut()) || "TERMINE".equals(incident.getStatut());
         
-        // Taille de l'icône selon la gravité
-        int size = 16 + (incident.getGravite() * 4); // Plus grave = plus gros
+        // Taille de l'icône selon la gravité (minimum 20 pour être visible)
+        int size = Math.max(20, 16 + (incident.getGravite() * 4)); // Plus grave = plus gros
+        
+        // Debug pour l'incident 9
+        if (incident.getId() == 9) {
+            System.out.println("🔍 DEBUG Incident #9 - isResolved: " + isResolved + ", size: " + size + ", position: (" + x + ", " + y + ")");
+        }
         
         // Couleur selon la gravité et le statut
         Color fireColor;
@@ -443,17 +468,22 @@ public class VehicleMapPanel extends JPanel {
         } else {
             // Incidents actifs en couleur selon gravité
             switch (incident.getGravite()) {
-                case 1: fireColor = new Color(255, 165, 0); break;  // Orange clair
-                case 2: fireColor = new Color(255, 140, 0); break;  // Orange
-                case 3: fireColor = new Color(255, 69, 0); break;   // Rouge-orange
-                case 4: fireColor = new Color(220, 20, 60); break;  // Rouge foncé
-                case 5: fireColor = new Color(139, 0, 0); break;    // Rouge très foncé
-                default: fireColor = new Color(255, 69, 0); break;
+                case 1: fireColor = new Color(255, 165, 0, 200); break;  // Orange clair plus opaque
+                case 2: fireColor = new Color(255, 140, 0, 200); break;  // Orange
+                case 3: fireColor = new Color(255, 69, 0, 200); break;   // Rouge-orange
+                case 4: fireColor = new Color(220, 20, 60, 200); break;  // Rouge foncé
+                case 5: fireColor = new Color(139, 0, 0, 200); break;    // Rouge très foncé
+                default: fireColor = new Color(255, 69, 0, 200); break;
             }
         }
         
+        // Debug pour l'incident 9
+        if (incident.getId() == 9) {
+            System.out.println("🔍 DEBUG Incident #9 - fireColor: " + fireColor);
+        }
+        
         // Ombre de l'incident (plus légère si traité)
-        int shadowAlpha = isResolved ? 50 : 100;
+        int shadowAlpha = isResolved ? 50 : 120;
         g2d.setColor(new Color(0, 0, 0, shadowAlpha));
         g2d.fill(new Ellipse2D.Double(x - size/2 + 3, y - size/2 + 3, size, size));
         
@@ -461,17 +491,22 @@ public class VehicleMapPanel extends JPanel {
         g2d.setColor(fireColor);
         g2d.fill(new Ellipse2D.Double(x - size/2, y - size/2, size, size));
         
-        // Bordure plus foncée
-        g2d.setColor(isResolved ? new Color(100, 100, 100, 150) : fireColor.darker());
-        g2d.setStroke(new BasicStroke(2));
+        // Bordure plus foncée et plus épaisse pour la visibilité
+        g2d.setColor(isResolved ? new Color(100, 100, 100, 200) : fireColor.darker());
+        g2d.setStroke(new BasicStroke(3)); // Bordure plus épaisse
         g2d.draw(new Ellipse2D.Double(x - size/2, y - size/2, size, size));
         
         if (!isResolved) {
             // Icône de feu (triangle stylisé) - seulement pour incidents actifs
-            g2d.setColor(Color.YELLOW);
+            g2d.setColor(new Color(255, 255, 0, 220)); // Jaune plus opaque
             int[] xPoints = {x, x - size/4, x + size/4};
             int[] yPoints = {y - size/4, y + size/4, y + size/4};
             g2d.fillPolygon(xPoints, yPoints, 3);
+            
+            // Bordure du triangle pour plus de visibilité
+            g2d.setColor(new Color(255, 200, 0, 255));
+            g2d.setStroke(new BasicStroke(2));
+            g2d.drawPolygon(xPoints, yPoints, 3);
         } else {
             // Icône de checkmark pour incidents traités
             g2d.setColor(new Color(100, 200, 100, 200));
@@ -480,13 +515,29 @@ public class VehicleMapPanel extends JPanel {
             g2d.drawLine(x - size/8, y + size/4, x + size/4, y - size/4);
         }
         
-        // ID de l'incident
-        g2d.setColor(isResolved ? new Color(80, 80, 80, 200) : Color.WHITE);
-        g2d.setFont(new Font("Arial", Font.BOLD, 10));
+        // ID de l'incident avec fond pour meilleure visibilité
+        g2d.setFont(new Font("Arial", Font.BOLD, 12)); // Police plus grande
         FontMetrics fm = g2d.getFontMetrics();
         String id = String.valueOf(incident.getId());
         int textWidth = fm.stringWidth(id);
-        g2d.drawString(id, x - textWidth/2, y + 2);
+        
+        // Fond blanc semi-transparent pour l'ID
+        g2d.setColor(new Color(255, 255, 255, 180));
+        g2d.fillRoundRect(x - textWidth/2 - 2, y - fm.getHeight()/2 - 1, textWidth + 4, fm.getHeight() + 2, 3, 3);
+        
+        // Bordure de l'ID
+        g2d.setColor(new Color(0, 0, 0, 150));
+        g2d.setStroke(new BasicStroke(1));
+        g2d.drawRoundRect(x - textWidth/2 - 2, y - fm.getHeight()/2 - 1, textWidth + 4, fm.getHeight() + 2, 3, 3);
+        
+        // Texte de l'ID
+        g2d.setColor(isResolved ? new Color(80, 80, 80, 255) : new Color(0, 0, 0, 255));
+        g2d.drawString(id, x - textWidth/2, y + fm.getAscent()/2 - 1);
+        
+        // Debug pour l'incident 9
+        if (incident.getId() == 9) {
+            System.out.println("🔍 DEBUG Incident #9 - ID dessiné à (" + (x - textWidth/2) + ", " + (y + fm.getAscent()/2 - 1) + ")");
+        }
         
         // Label avec détails (seulement si assez zoomé)
         if (scale > 30000) {

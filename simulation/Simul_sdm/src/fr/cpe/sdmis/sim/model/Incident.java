@@ -6,7 +6,7 @@ package fr.cpe.sdmis.sim.model;
 public class Incident {
     private final int id;
     private final String type;
-    private final GeoPoint position;
+    private GeoPoint position; // Retiré final pour permettre la modification
     private int gravite;
     private String statut;
     private String description;
@@ -33,6 +33,11 @@ public class Incident {
     public void setStatut(String statut) { this.statut = statut; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    
+    // Méthode pour modifier la position
+    public void setPosition(GeoPoint newPosition) { 
+        this.position = newPosition; 
+    }
     
     @Override
     public String toString() {
