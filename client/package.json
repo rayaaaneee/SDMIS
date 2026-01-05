@@ -11,6 +11,9 @@
     },
     "dependencies": {
         "@emotion/react": "^11.14.0",
+        "@emotion/styled": "^11.14.1",
+        "@mui/icons-material": "^7.3.6",
+        "@mui/material": "^7.3.6",
         "@react-google-maps/api": "^2.20.7",
         "@stomp/stompjs": "^7.0.0",
         "class-variance-authority": "^0.7.1",

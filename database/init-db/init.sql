@@ -221,6 +221,7 @@ CREATE TABLE intervention_vehicule (
 -- ============================================================
 
 -- A. Spécialités
+<<<<<<< HEAD
 -- INSERT INTO specialite (code, nom) VALUES
 -- ('GRIMP', 'Intervention en Milieu Périlleux'),
 -- ('RCH', 'Risques Chimiques'),
@@ -278,3 +279,68 @@ CREATE TABLE intervention_vehicule (
 -- -- E. Attribution Spécialité
 -- INSERT INTO vehicule_specialite (id, vehicule_id, code)
 -- VALUES ('VSPEC-01', 4, 'RCH');
+=======
+INSERT INTO specialite (code, nom) VALUES
+('GRIMP', 'Intervention en Milieu Périlleux'),
+('RCH', 'Risques Chimiques'),
+('PLG', 'Plongée'),
+('RAD', 'Radiologique');
+
+-- B. Infrastructure (Lyon)
+INSERT INTO caserne (nom, latitude, longitude) VALUES
+('Caserne Lyon-Confluence', 45.740, 4.819),
+('Caserne Lyon-Rochat', 45.750, 4.850),
+('Caserne Villeurbanne-Cusset', 45.760, 4.890);
+
+INSERT INTO hopital (nom, latitude, longitude, gere_grands_brules, gere_traumatologie) VALUES
+('Hôpital Edouard Herriot', 45.743, 4.877, TRUE, TRUE),
+('Hôpital Lyon Sud', 45.696, 4.805, FALSE, TRUE);
+
+INSERT INTO point_eau (id, type, debit_m3h, lat, long) VALUES
+('PEI-001', 'POTEAU', 60, 45.741, 4.820),
+('PEI-002', 'BOUCHE', 120, 45.756, 4.832);
+
+INSERT INTO obstacle_voirie (id, type, valeur_limite, lat, long) VALUES
+('OBS-001', 'PONT', 2.6, 45.748, 4.826);
+
+-- C. Référentiel Incidents
+INSERT INTO type_incident (nom, categorie) VALUES
+('Feu Appartement', 'INCENDIE'),
+('Malaise Cardiaque', 'SAP'),
+('Accident Route', 'ROUTIER'),
+('Fuite Produit Chimique', 'TECHNIQUE');
+
+-- Règles d'engagement
+INSERT INTO regle_engagement (type_incident_id, eau_requise, echelle_requise, pompiers_min)
+VALUES (1, 2000, TRUE, 6);
+
+INSERT INTO regle_engagement (type_incident_id, medecin_requis, pompiers_min)
+VALUES (2, TRUE, 3);
+
+-- D. Véhicules (La Flotte)
+-- FPT à Confluence
+INSERT INTO vehicule (immatriculation, nom_radio, caserne_id, capacite_eau, places_assis, hauteur, latitude, longitude)
+VALUES ('AB-123-CD', 'FPT-CONF', 1, 3000, 6, 3.2, 45.740, 4.819);
+
+-- EPA à Rochat
+INSERT INTO vehicule (immatriculation, nom_radio, caserne_id, portee_echelle, places_assis, hauteur, latitude, longitude)
+VALUES ('EF-456-GH', 'EPA-ROCH', 2, 30, 2, 3.5, 45.750, 4.850);
+
+-- VLM à Villeurbanne
+INSERT INTO vehicule (immatriculation, nom_radio, caserne_id, est_medicalise, places_assis, hauteur, latitude, longitude)
+VALUES ('IJ-789-KL', 'VLM-VIL', 3, TRUE, 2, 1.8, 45.760, 4.890);
+
+-- VIRT (Véhicule Risques Techno)
+INSERT INTO vehicule (immatriculation, nom_radio, caserne_id, hauteur, latitude, longitude)
+VALUES ('XX-000-ZZ', 'VIRT-01', 1, 3.0, 45.740, 4.819);
+
+-- E. Attribution Spécialité
+INSERT INTO vehicule_specialite (id, vehicule_id, code)
+VALUES ('VSPEC-01', 4, 'RCH');
+
+-- F. Utilisateurs de test
+INSERT INTO utilisateur (caserne_id, username, role, nom, prenom) VALUES
+(1, 'admin', 'ADMIN', 'Administrateur', 'Système'),
+(1, 'chef1', 'CHEF', 'Dupont', 'Jean'),
+(2, 'operateur1', 'USER', 'Martin', 'Pierre');
+>>>>>>> simulation-JAVA

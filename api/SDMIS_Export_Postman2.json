@@ -1,0 +1,550 @@
+{
+  "info": {
+    "_postman_id": "sdmis-v2-generated-uuid",
+    "name": "SDMIS API v2 (Complete)",
+    "description": "Collection mise à jour pour la nouvelle architecture SDMIS (Kotlin/Spring Boot).\nInclut l'Infrastructure, le Référentiel, la gestion du Matériel et le cycle de vie complet des Interventions.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Infrastructure (Carte)",
+      "item": [
+        {
+          "name": "Lister Casernes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/infrastructure/casernes",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "infrastructure", "casernes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister Hôpitaux",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/infrastructure/hopitaux",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "infrastructure", "hopitaux"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer Point d'Eau",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"id\": \"PEI-99\",\n    \"type\": \"POTEAU\",\n    \"debit_m3h\": 60,\n    \"lat\": 45.742,\n    \"long\": 4.821\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/infrastructure/points-eau",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "infrastructure", "points-eau"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister Points d'Eau",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/infrastructure/points-eau",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "infrastructure", "points-eau"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer Obstacle",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"id\": \"OBS-01\",\n    \"type\": \"PONT\",\n    \"valeur_limite\": 2.5,\n    \"lat\": 45.748,\n    \"long\": 4.826\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/infrastructure/obstacles",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "infrastructure", "obstacles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister Lieux à Risque",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/infrastructure/lieux-risques",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "infrastructure", "lieux-risques"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Référentiel",
+      "item": [
+        {
+          "name": "Get Types Incidents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/referentiel/types-incidents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "referentiel", "types-incidents"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Spécialités",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/referentiel/specialites",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "referentiel", "specialites"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Véhicules",
+      "item": [
+        {
+          "name": "Get All Vehicules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Disponibles Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules/disponibles",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules", "disponibles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Créer Véhicule",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"caserne_id\": 1,\n    \"immatriculation\": \"TEST-001-XX\",\n    \"nom_radio\": \"FPT-TEST\",\n    \"capacite_eau\": 3000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Position (IoT)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"latitude\": 45.755,\n    \"longitude\": 4.855\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules/1/position",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules", "1", "position"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update État (Maintenance)",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"statut\": \"MAINTENANCE\",\n    \"disponibilite\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules/1/etat",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules", "1", "etat"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter Matériel",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nom\": \"Lance Incendie\",\n    \"quantite\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules/1/materiel",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules", "1", "materiel"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Voir Matériel",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules/1/materiel",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules", "1", "materiel"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Incidents",
+      "item": [
+        {
+          "name": "Lister Incidents",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/incidents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "incidents"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Déclarer Incident",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"type_incident_id\": 1,\n    \"latitude\": 45.764,\n    \"longitude\": 4.835,\n    \"gravite\": 3,\n    \"description\": \"Feu de poubelle voie publique\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/incidents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "incidents"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Interventions",
+      "item": [
+        {
+          "name": "Lister Interventions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/interventions",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "interventions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Départ Intervention",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"incident_id\": 1,\n    \"vehicule_ids\": [1, 2],\n    \"hopital_id\": 1,\n    \"decision_auto\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/interventions",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "interventions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter Renfort",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/interventions/1/vehicules/3",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "interventions", "1", "vehicules", "3"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Libération Anticipée",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/interventions/1/vehicules/3",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "interventions", "1", "vehicules", "3"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Clôturer Intervention",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/interventions/1/cloturer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "interventions", "1", "cloturer"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "SCENARIO COMPLET DE TEST",
+      "item": [
+        {
+          "name": "1. Créer Incident (Malaise)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"type_incident_id\": 2,\n    \"latitude\": 45.760,\n    \"longitude\": 4.890,\n    \"gravite\": 1,\n    \"description\": \"Malaise cardiaque à Villeurbanne\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/incidents",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "incidents"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Vérifier Véhicules Dispos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules/disponibles",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules", "disponibles"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Créer Intervention (ID dynamique à vérifier)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"incident_id\": 1,\n    \"vehicule_ids\": [3],\n    \"hopital_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/interventions",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "interventions"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Check Véhicule (Doit être EN_ROUTE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. Clôturer Intervention",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/interventions/1/cloturer",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "interventions", "1", "cloturer"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6. Check Véhicule (Doit être CASERNE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/vehicules",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "vehicules"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -19,8 +19,11 @@ import {
 import { Client } from "@stomp/stompjs";
 
 import { IoMdClose } from "react-icons/io";
+
+import IncidentsSidebar from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
+
 import fire from "@/assets/icons/fire.svg";
 import station from "@/assets/icons/station.svg";
 
@@ -42,7 +45,7 @@ type Incident = {
     statut?: string;
 };
 
-const Map: FC = () => {
+const MapView: FC = () => {
     const mapRef = useRef<google.maps.Map | null>(null);
     const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
     const autocompleteInputRef = useRef<HTMLInputElement | null>(null);
@@ -58,14 +61,10 @@ const Map: FC = () => {
         []
     );
 
-    const [markerPosition, setMarkerPosition] = useState<
-        google.maps.LatLngLiteral & { zoom: number; name: string }
-    >(initialCenter);
+    const [markerPosition, setMarkerPosition] = useState(initialCenter);
+    const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(null);
 
-    // 🟢 incidents visibles sur la carte
-    const [activeIncidents, setActiveIncidents] = useState<Incident[]>([]);
-    // 🕒 incidents terminés (historique)
-    const [historyIncidents, setHistoryIncidents] = useState<Incident[]>([]);
+    const { activeIncidents, historyIncidents } = useIncidents();
 
     const [incidentIcon, setIncidentIcon] =
         useState<google.maps.Icon | undefined>(undefined);
@@ -133,98 +132,60 @@ const Map: FC = () => {
             mapTypeControl: false,
             streetViewControl: true,
             styles: [
-                {
-                    featureType: "poi",
-                    elementType: "all",
-                    stylers: [{ visibility: "off" }],
-                },
-                {
-                    featureType: "transit", // à remettre plus tard si besoin
-                    elementType: "all",
-                    stylers: [{ visibility: "off" }],
-                },
+                { featureType: "poi", elementType: "all", stylers: [{ visibility: "off" }] },
+                { featureType: "transit", elementType: "all", stylers: [{ visibility: "off" }] },
             ],
         });
 
-        // Icône incidents (feu)
-        setIncidentIcon({
-            url: fire,
-            scaledSize: new google.maps.Size(32, 32),
-            anchor: new google.maps.Point(16, 32),
-        });
-
-        // Icône centre (station)
-        setCenterIcon({
-            url: station,
-            scaledSize: new google.maps.Size(32, 32),
-            anchor: new google.maps.Point(16, 32),
-        });
+        // Build icons after map (and google API) is available
+        const m = new globalThis.Map<string, google.maps.Icon>();
+        m.set("fire", buildIcon(fire));
+        m.set("building_fire", buildIcon(buildingFire));
+        m.set("building fire", buildIcon(buildingFire));
+        m.set("", buildIcon(fire)); // default for empty/null type
+        m.set("default", buildIcon(fire));
+        setIncidentIconMap(m);
+        setStationIcon(buildIcon(station));
     }, []);
 
-    const onUnmountMap = useCallback(() => {
-        mapRef.current = null;
+    const onLoadAutocomplete = useCallback((ac: google.maps.places.Autocomplete) => {
+        ac.setFields([
+            "name",
+            "formatted_address",
+            "geometry",
+            "icon_mask_base_uri",
+            "icon_background_color",
+            "types",
+            "rating",
+            "user_ratings_total",
+            "opening_hours",
+            "formatted_phone_number",
+            "website",
+            "price_level",
+            "business_status",
+            "photos",
+        ]);
+        autocompleteRef.current = ac;
     }, []);
-
-    const onLoadAutocomplete = useCallback(
-        (autocomplete: google.maps.places.Autocomplete) => {
-            autocomplete.setFields([
-                "name",
-                "formatted_address",
-                "geometry",
-                "icon_mask_base_uri",
-                "icon_background_color",
-                "types",
-                "rating",
-                "user_ratings_total",
-                "opening_hours",
-                "formatted_phone_number",
-                "website",
-                "price_level",
-                "business_status",
-            ]);
-
-            autocompleteRef.current = autocomplete;
-        },
-        []
-    );
 
     const onPlaceChanged = useCallback(() => {
-        const autocomplete = autocompleteRef.current;
+        const ac = autocompleteRef.current;
         const map = mapRef.current;
+        if (!ac || !map) return;
 
-        if (!autocomplete || !map) return;
-        const place = autocomplete.getPlace();
-
-        if (!place || !place.geometry || !place.geometry.location) {
-            showModal(
-                "Erreur de recherche",
-                "Aucun détail disponible pour cette entrée."
-            );
+        const p = ac.getPlace();
+        if (!p?.geometry?.location) {
+            showModal("Erreur de recherche", "Aucun détail disponible pour cette entrée.");
             setMarkerPosition(initialCenter);
             return;
         }
 
-        const location = place.geometry.location;
+        const location = p.geometry.location;
+        if (p.geometry.viewport) map.fitBounds(p.geometry.viewport);
+        else map.setCenter({ lat: location.lat(), lng: location.lng() });
 
-        if (place.geometry.viewport) {
-            map.fitBounds(place.geometry.viewport);
-        } else {
-            const latLng = {
-                lat: location.lat(),
-                lng: location.lng(),
-            };
-            map.setCenter(latLng);
-        }
-
-        const latLng = {
-            lat: location.lat(),
-            lng: location.lng(),
-            zoom: 17,
-            name: place.name || "",
-        };
-
-        setMarkerPosition(latLng);
-        setPlace(place);
+        setMarkerPosition({ lat: location.lat(), lng: location.lng(), zoom: 17, name: p.name || "" });
+        setPlace(p);
     }, [showModal, initialCenter]);
 
     // 🧠 fonction de mise à jour centrale, utilisée par la WebSocket
@@ -534,4 +495,4 @@ const Map: FC = () => {
     );
 };
 
-export default Map;
+export default MapView;
