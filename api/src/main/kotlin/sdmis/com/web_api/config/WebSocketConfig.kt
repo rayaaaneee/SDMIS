@@ -9,6 +9,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 @Configuration
 @EnableWebSocketMessageBroker
 class WebSocketConfig : WebSocketMessageBrokerConfigurer {
+
     override fun configureMessageBroker(config: MessageBrokerRegistry) {
         // Simple memory-based broker for dev and small loads
         config.enableSimpleBroker("/topic")
@@ -24,4 +25,5 @@ class WebSocketConfig : WebSocketMessageBrokerConfigurer {
             .setAllowedOrigins("http://localhost:5173", "http://localhost:3000", "http://localhost")
             .withSockJS()
     }
+    
 }
