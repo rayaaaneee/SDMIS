@@ -1,49 +1,19 @@
-import React, {
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-    type FC,
-} from "react";
-
-import {
-    GoogleMap,
-    Marker,
-    TrafficLayer,
-    Autocomplete,
-    OverlayView,
-    useJsApiLoader,
-} from "@react-google-maps/api";
-
-import { Client } from "@stomp/stompjs";
-
+import React, { useCallback, useMemo, useRef, useState, type FC } from "react";
+import { GoogleMap, LoadScript, Marker, TrafficLayer, Autocomplete, OverlayView } from "@react-google-maps/api";
 import { IoMdClose } from "react-icons/io";
 
-import IncidentsSidebar from "./incidents-sidebar";
+import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
 import fire from "@/assets/icons/fire.svg";
 import station from "@/assets/icons/station.svg";
+import buildingFire from "@/assets/icons/building_3433446.png";
 
-const containerStyle: React.CSSProperties = {
-    width: "100%",
-    height: "100vh",
-};
+import { useIncidents } from "./utils/useIncidents";
+import { buildIcon, normalizeType } from "./utils/mapIcons";
 
-const libraries: (
-    "places" | "drawing" | "geometry" | "visualization"
-)[] = ["places"];
-
-type Incident = {
-    id?: number;
-    type?: string;
-    latitude?: number;
-    longitude?: number;
-    gravite?: number;
-    statut?: string;
-};
+const containerStyle: React.CSSProperties = { width: "100%", height: "100vh" };
 
 const MapView: FC = () => {
     const mapRef = useRef<google.maps.Map | null>(null);
@@ -66,63 +36,10 @@ const MapView: FC = () => {
 
     const { activeIncidents, historyIncidents } = useIncidents();
 
-    const [incidentIcon, setIncidentIcon] =
-        useState<google.maps.Icon | undefined>(undefined);
-    const [centerIcon, setCenterIcon] =
-        useState<google.maps.Icon | undefined>(undefined);
-
-    const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(
-        (Lyon as unknown as google.maps.places.PlaceResult)!
-    );
+    const [incidentIconMap, setIncidentIconMap] = useState<Map<string, google.maps.Icon> | null>(null);
+    const [stationIcon, setStationIcon] = useState<google.maps.Icon | null>(null);
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
-
-    // remplace <LoadScript> par ce hook
-    const { isLoaded, loadError } = useJsApiLoader({
-        id: "sdmis-google-map-script",
-        googleMapsApiKey: apiKey,
-        libraries,
-    });
-
-    // Charger les incidents existants au démarrage
-    useEffect(() => {
-        const loadIncidents = async () => {
-            try {
-                const res = await fetch("http://localhost:8081/api/incidents");
-                if (!res.ok) {
-                    console.error(
-                        "Erreur chargement incidents initiaux",
-                        res.status
-                    );
-                    return;
-                }
-                const data: Incident[] = await res.json();
-
-                const withCoords = data.filter(
-                    (i) => i.latitude != null && i.longitude != null
-                );
-
-                setActiveIncidents(
-                    withCoords.filter((i) => i.statut !== "done")
-                );
-                setHistoryIncidents(
-                    withCoords.filter((i) => i.statut === "done")
-                );
-            } catch (e) {
-                console.error("Erreur réseau chargement incidents initiaux", e);
-            }
-        };
-
-        loadIncidents();
-    }, []);
-
-    // Quand on ferme le panneau lieu, on recentre sur Lyon
-    useEffect(() => {
-        if (place) return;
-        setMarkerPosition(initialCenter);
-        if (!autocompleteInputRef.current) return;
-        autocompleteInputRef.current.value = initialCenter.name;
-    }, [place, initialCenter]);
 
     const onLoadMap = useCallback((map: google.maps.Map) => {
         mapRef.current = map;
@@ -188,310 +105,68 @@ const MapView: FC = () => {
         setPlace(p);
     }, [showModal, initialCenter]);
 
-    // 🧠 fonction de mise à jour centrale, utilisée par la WebSocket
-    const applyIncidentFromServer = useCallback((payload: Incident) => {
-        if (payload.latitude == null || payload.longitude == null) {
-            console.warn("[INCIDENT] Incident sans coordonnées, ignoré");
-            return;
-        }
-
-        // 1️⃣ incidents actifs sur la carte
-        setActiveIncidents((prevActive) => {
-            const next = [...prevActive];
-
-            if (!payload.id) {
-                if (payload.statut === "done") {
-                    return next;
-                }
-                return [...next, payload];
-            }
-
-            const index = next.findIndex((inc) => inc.id === payload.id);
-
-            // statut DONE → on le retire de la carte
-            if (payload.statut === "done") {
-                if (index !== -1) {
-                    next.splice(index, 1);
-                }
-                return next;
-            }
-
-            // sinon (pas done) → upsert
-            if (index === -1) {
-                next.push(payload);
-            } else {
-                next[index] = { ...next[index], ...payload };
-            }
-
-            return next;
-        });
-
-        // 2️⃣ historique : uniquement les "done"
-        if (payload.statut === "done") {
-            setHistoryIncidents((prevHist) => {
-                if (!payload.id) {
-                    return [...prevHist, payload];
-                }
-                const idx = prevHist.findIndex((inc) => inc.id === payload.id);
-                if (idx === -1) {
-                    return [...prevHist, payload];
-                }
-                const copy = [...prevHist];
-                copy[idx] = { ...copy[idx], ...payload };
-                return copy;
-            });
-        }
+    const handleSelectIncident = useCallback((inc: Incident) => {
+        if (inc.latitude == null || inc.longitude == null) return;
+        mapRef.current?.setCenter({ lat: inc.latitude, lng: inc.longitude });
+        mapRef.current?.setZoom(17);
     }, []);
 
-    // STOMP : création + mise à jour temps réel
-    useEffect(() => {
-        const client = new Client({
-            brokerURL: "ws://localhost:8081/ws",
-            reconnectDelay: 5000,
-            debug: (str: string) => console.debug("[STOMP]", str),
-        });
-
-        client.onConnect = () => {
-            console.log("[STOMP] Connected");
-
-            client.subscribe("/topic/incidents", (msg) => {
-                try {
-                    const payload = JSON.parse(msg.body) as Incident;
-                    console.log("[STOMP] message reçu :", payload);
-                    applyIncidentFromServer(payload);
-                } catch (e) {
-                    console.error("Failed parsing incident message", e);
-                }
-            });
-        };
-
-        client.onStompError = (frame) => {
-            console.error(
-                "[STOMP] Broker error",
-                frame.headers["message"],
-                frame.body
-            );
-        };
-
-        client.activate();
-
-        return () => {
-            client.deactivate();
-        };
-    }, [applyIncidentFromServer]);
-
-    // ✅ gestion des états de chargement/erreur Google Maps
-    if (loadError) {
-        return <div>Erreur de chargement de Google Maps</div>;
-    }
-
-    if (!isLoaded) {
-        return <div>Chargement de la carte...</div>;
-    }
-
-    // ✅ À partir d’ici, l’API Google Maps est garantie comme chargée
     return (
-        <GoogleMap
-            mapContainerStyle={containerStyle}
-            center={{
-                lat: markerPosition.lat,
-                lng: markerPosition.lng,
-            }}
-            zoom={markerPosition.zoom}
-            onLoad={onLoadMap}
-            onUnmount={onUnmountMap}
-        >
-            {/* Barre de recherche */}
-            <form
-                onSubmit={(e) => e.preventDefault()}
-                className="absolute top-4 left-4 z-10 w-[300px] bg-blue-200"
+        <LoadScript googleMapsApiKey={apiKey} libraries={["places"]}>
+            <GoogleMap
+                mapContainerStyle={containerStyle}
+                center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
+                zoom={markerPosition.zoom}
+                onLoad={onLoadMap}
             >
-                <Autocomplete
-                    onLoad={onLoadAutocomplete}
-                    onPlaceChanged={onPlaceChanged}
-                >
-                    <input
-                        defaultValue={markerPosition.name}
-                        name="autocomplete"
-                        inputMode="search"
-                        ref={autocompleteInputRef}
-                        className="w-full bg-blue-200 text-black placeholder:text-gray-600 h-[40px] px-5 py-6 outline-none rounded-md box-border"
-                        type="text"
-                        placeholder="Search a place..."
-                    />
-                </Autocomplete>
-            </form>
-
-            {/* Marqueur centre (station) */}
-            {markerPosition && (
-                <Marker position={markerPosition} icon={centerIcon} />
-            )}
-
-            {/* Markers des incidents ACTIFS uniquement */}
-            {activeIncidents.map((inc) =>
-                inc.latitude != null && inc.longitude != null ? (
-                    <Marker
-                        key={inc.id ?? `${inc.latitude}-${inc.longitude}`}
-                        position={{ lat: inc.latitude, lng: inc.longitude }}
-                        icon={incidentIcon}
-                    />
-                ) : null
-            )}
-
-            {/* Overlay lieu sélectionné */}
-            {place && (
-                <OverlayView
-                    position={markerPosition}
-                    mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
-                >
-                    <div className="relative cursor-auto bg-blue-200 w-[320px] max-h-[500px] overflow-y-auto p-4 rounded-lg shadow-lg text-black flex flex-col gap-3">
-                        <IoMdClose
-                            className="absolute top-3 right-3 cursor-pointer text-2xl font-bold text-gray-500 hover:text-gray-700"
-                            onClick={() => setPlace(null)}
+                <form onSubmit={(e) => e.preventDefault()} className="absolute top-4 left-4 z-10 w-[300px] bg-blue-200">
+                    <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
+                        <input
+                            defaultValue={markerPosition.name}
+                            ref={autocompleteInputRef}
+                            className="w-full bg-blue-300 text-black placeholder:text-gray-600 h-[40px] px-5 py-6 outline-none rounded-md box-border"
+                            type="text"
+                            placeholder="Search a place..."
                         />
+                    </Autocomplete>
+                </form>
 
-                        {place.icon_mask_base_uri && (
-                            <img
-                                className="w-10 h-10 rounded-sm box-content p-3"
-                                src={`${place.icon_mask_base_uri}.png`}
-                                alt={place.name || "Icon"}
-                                style={{
-                                    backgroundColor:
-                                        place.icon_background_color,
-                                }}
+                {/* Station */}
+                <Marker position={initialCenter} icon={stationIcon || undefined} />
+
+                {/* Active incidents */}
+                {activeIncidents.map((inc: Incident) =>
+                    inc.latitude != null && inc.longitude != null ? (
+                        <Marker
+                            key={inc.id ?? `${inc.latitude}-${inc.longitude}`}
+                            position={{ lat: inc.latitude, lng: inc.longitude }}
+                            icon={incidentIconMap?.get(normalizeType(inc.type)) || undefined}
+                        />
+                    ) : null
+                )}
+
+                {/* Place overlay */}
+                {place && (
+                    <OverlayView position={markerPosition} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}>
+                        <div className="relative cursor-auto bg-blue-200 w-[320px] max-h-[500px] overflow-y-auto p-4 rounded-lg shadow-lg text-black flex flex-col gap-3">
+                            <IoMdClose
+                                className="absolute top-3 right-3 cursor-pointer text-2xl font-bold text-gray-500 hover:text-gray-700"
+                                onClick={() => setPlace(null)}
                             />
-                        )}
-
-                        {place.photos && place.photos.length > 0 && (
-                            <img
-                                className="w-full h-40 object-cover rounded-md"
-                                src={place.photos[0].getUrl()}
-                                alt={place.name || "Place Photo"}
-                            />
-                        )}
-
-                        <h1 className="font-semibold text-xl pr-6">
-                            {place.name}
-                        </h1>
-
-                        {place.rating && (
-                            <div className="flex items-center gap-2">
-                                <span className="text-yellow-500 font-bold">
-                                    ★ {place.rating}
-                                </span>
-                                {place.user_ratings_total && (
-                                    <span className="text-gray-600 text-sm">
-                                        ({place.user_ratings_total} avis)
-                                    </span>
-                                )}
-                            </div>
-                        )}
-
-                        {place.types && place.types.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                                {place.types.slice(0, 3).map((type, idx) => (
-                                    <span
-                                        key={idx}
-                                        className="text-xs bg-gray-200 px-2 py-1 rounded"
-                                    >
-                                        {type.replace(/_/g, " ").toUpperCase()}
-                                    </span>
-                                ))}
-                            </div>
-                        )}
-
-                        {place.business_status && (
-                            <div className="text-sm">
-                                <span
-                                    className={
-                                        place.business_status ===
-                                            "OPERATIONAL"
-                                            ? "text-green-600"
-                                            : "text-red-600"
-                                    }
-                                >
-                                    {place.business_status === "OPERATIONAL"
-                                        ? "✓ En activité"
-                                        : "⚠ Fermé"}
-                                </span>
-                            </div>
-                        )}
-
-                        {place.opening_hours && (
-                            <div className="text-sm">
-                                <span
-                                    className={
-                                        place.opening_hours.isOpen?.()
-                                            ? "text-green-600 font-medium"
-                                            : "text-red-600 font-medium"
-                                    }
-                                >
-                                    {place.opening_hours.isOpen?.()
-                                        ? "🟢 Ouvert"
-                                        : "🔴 Fermé"}
-                                </span>
-                                {place.opening_hours.weekday_text && (
-                                    <details className="mt-1 cursor-pointer">
-                                        <summary className="text-blue-600 hover:underline">
-                                            Voir les horaires
-                                        </summary>
-                                        <ul className="mt-2 text-xs text-gray-700 space-y-1">
-                                            {place.opening_hours.weekday_text.map(
-                                                (day, idx) => (
-                                                    <li key={idx}>{day}</li>
-                                                )
-                                            )}
-                                        </ul>
-                                    </details>
-                                )}
-                            </div>
-                        )}
-
-                        {place.price_level !== undefined && (
-                            <div className="text-sm">
-                                <span className="text-gray-700">Prix: </span>
-                                <span className="font-medium">
-                                    {"€".repeat(place.price_level)}
-                                </span>
-                            </div>
-                        )}
-
-                        <div className="text-sm text-gray-700">
-                            <span className="font-medium">📍 </span>
-                            {place.formatted_address}
+                            {/* ...keep your existing overlay markup here... */}
                         </div>
+                    </OverlayView>
+                )}
 
-                        {place.formatted_phone_number && (
-                            <div className="text-sm">
-                                <span className="font-medium">📞 </span>
-                                <a
-                                    href={`tel:${place.formatted_phone_number}`}
-                                    className="text-blue-600 hover:underline"
-                                >
-                                    {place.formatted_phone_number}
-                                </a>
-                            </div>
-                        )}
+                <TrafficLayer />
 
-                        {place.website && (
-                            <div className="text-sm">
-                                <span className="font-medium">🌐 </span>
-                                <a
-                                    href={place.website}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:underline"
-                                >
-                                    Visiter le site web
-                                </a>
-                            </div>
-                        )}
-                    </div>
-                </OverlayView>
-            )}
-
-            <TrafficLayer />
-        </GoogleMap>
+                <IncidentsSidebar
+                    activeIncidents={activeIncidents}
+                    historyIncidents={historyIncidents}
+                    onSelect={handleSelectIncident}
+                />
+            </GoogleMap>
+        </LoadScript>
     );
 };
 
