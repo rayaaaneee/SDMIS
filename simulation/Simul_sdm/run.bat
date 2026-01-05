@@ -1,8 +1,29 @@
 @echo off
 echo Compilation du simulateur de camions...
 
-REM Créer le dossier de sortie
+REM Créer les dossiers de sortie et libs
 if not exist "build" mkdir build
+if not exist "libs" mkdir libs
+
+REM Télécharger les dépendances si nécessaires
+if not exist "libs\amqp-client-5.20.0.jar" (
+    echo Téléchargement de RabbitMQ client...
+    powershell -Command "Invoke-WebRequest -Uri 'https://repo1.maven.org/maven2/com/rabbitmq/amqp-client/5.20.0/amqp-client-5.20.0.jar' -OutFile 'libs\amqp-client-5.20.0.jar'"
+)
+if not exist "libs\gson-2.10.1.jar" (
+    echo Téléchargement de Gson...
+    powershell -Command "Invoke-WebRequest -Uri 'https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar' -OutFile 'libs\gson-2.10.1.jar'"
+)
+if not exist "libs\slf4j-api-1.7.36.jar" (
+    echo Téléchargement de SLF4J API...
+    powershell -Command "Invoke-WebRequest -Uri 'https://repo1.maven.org/maven2/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar' -OutFile 'libs\slf4j-api-1.7.36.jar'"
+)
+if not exist "libs\slf4j-simple-1.7.36.jar" (
+    echo Téléchargement de SLF4J Simple...
+    powershell -Command "Invoke-WebRequest -Uri 'https://repo1.maven.org/maven2/org/slf4j/slf4j-simple/1.7.36/slf4j-simple-1.7.36.jar' -OutFile 'libs\slf4j-simple-1.7.36.jar'"
+)
+
+set CLASSPATH=libs\amqp-client-5.20.0.jar;libs\gson-2.10.1.jar;libs\slf4j-api-1.7.36.jar;libs\slf4j-simple-1.7.36.jar
 
 REM Détection automatique de Java (portable pour Git)
 set JAVA_CMD=java
@@ -30,7 +51,7 @@ if %errorlevel% equ 0 (
 
 REM Compilation
 echo Compilation avec %JAVAC_CMD%...
-%JAVAC_CMD% -d build src\fr\cpe\sdmis\sim\*.java src\fr\cpe\sdmis\sim\gui\*.java src\fr\cpe\sdmis\sim\model\*.java src\fr\cpe\sdmis\sim\api\*.java
+%JAVAC_CMD% -encoding UTF-8 -cp "%CLASSPATH%" -d build src\fr\cpe\sdmis\sim\*.java src\fr\cpe\sdmis\sim\gui\*.java src\fr\cpe\sdmis\sim\model\*.java src\fr\cpe\sdmis\sim\api\*.java src\fr\cpe\sdmis\sim\rabbitmq\*.java
 
 if %errorlevel% neq 0 (
     echo Erreur de compilation!
@@ -41,7 +62,7 @@ if %errorlevel% neq 0 (
 echo Compilation réussie!
 echo Lancement du simulateur...
 
-REM Lancement
-%JAVA_CMD% -cp build fr.cpe.sdmis.sim.App
+REM Lancement avec classpath incluant les libs
+%JAVA_CMD% -cp "build;%CLASSPATH%" fr.cpe.sdmis.sim.App
 
 pause
