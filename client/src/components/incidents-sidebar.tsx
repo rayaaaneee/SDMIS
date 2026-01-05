@@ -1,4 +1,4 @@
-import React, { type FC, useState } from "react";
+import { type FC, useState, useCallback } from "react";
 import {
     Box,
     Paper,
@@ -18,6 +18,10 @@ import CloseIcon from "@mui/icons-material/Close";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import fire from "../assets/icons/fire.svg";
 import { keyframes } from "@mui/system";
+import buildingFire from "../assets/icons/building_3433446.png";
+import { useTeams } from "./utils/useTeams";
+import { AffectTeamTable } from "./AffectTeamTable";
+
 
 export type Incident = {
     id?: number;
@@ -36,7 +40,7 @@ type Props = {
     onClose?: () => void;
 };
 
-const breathing = keyframes`
+const breathing1 = keyframes`
     0% {
         box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.6);
     }
@@ -48,13 +52,44 @@ const breathing = keyframes`
     }
 `;
 
+const breathing2 = keyframes`
+    0% {
+        box-shadow: 0 0 0 0 rgba(0, 255, 21, 1);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(244, 67, 54, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(244, 67, 54, 0);
+    }
+`;
+
+const normalize = (s?: string) => (s ?? "").toLowerCase().trim();
+
+const getIncidentIcon = (inc: Incident) => {
+    const t =
+        normalize(inc.type) ||
+        normalize(inc.typeIncident?.nom)
+
+    if (t.includes("building") || t.includes("immeuble") || t.includes("habitation")) {
+        return buildingFire;
+    }
+
+    if (t.includes("fire") || t.includes("feu") || t.includes("incendie")) {
+        return fire;
+    }
+
+    return fire; // default
+};
+
 const IncidentCard: FC<{
     inc: Incident;
     onClick: (i: Incident) => void;
     onAffect: (i: Incident) => void;
 }> = ({ inc, onClick, onAffect }) => {
     const label = inc.type || inc.typeIncident?.nom || "Inconnu";
-    const isEnCours = inc.statut === "en cours";
+    const isEnCours = (inc.statut ?? "").toUpperCase() === "EN_COURS";
+    const isNew = (inc.statut ?? "").toUpperCase() === "NEW";
 
     return (
         <Card
@@ -68,7 +103,12 @@ const IncidentCard: FC<{
                 },
                 ...(isEnCours && {
                     borderColor: "error.main",
-                    animation: `${breathing} 2s ease-out infinite`,
+                    animation: `${breathing1} 2s ease-out infinite`,
+                }),
+                ...(isNew && {
+                    borderColor: "primary.main",
+                    animation: `${breathing2} 2s ease-out infinite`,
+
                 }),
             }}
         >
@@ -85,9 +125,14 @@ const IncidentCard: FC<{
                     <Stack direction="row" spacing={1} alignItems="center">
                         <Box
                             component="img"
-                            src={fire}
+                            src={getIncidentIcon(inc)}
                             alt="Fire icon"
-                            sx={{ width: 20, height: 20 }}
+                            sx={{
+                                width: 20,
+                                height: 20,
+                                filter: isEnCours ? "drop-shadow(0 0 6px rgba(244, 67, 54, 1))" : "none",
+                            }}
+
                         />
                         <Typography variant="body2" fontWeight={500}>
                             {label}
@@ -115,7 +160,7 @@ const IncidentCard: FC<{
                         size="small"
                         variant="outlined"
                     />
-                    {inc.statut !== "done" && (
+                    {(inc.statut ?? "").toUpperCase() !== "TERMINE" && (
                         <Button
                             variant="contained"
                             color="primary"
@@ -158,12 +203,38 @@ const IncidentsSidebar: FC<Props> = ({
     const handleAffect = (inc: Incident) => {
         setIncidentToAffect(inc);
         setAffectOpen(true);
+        refetchTeams();
     };
 
     const handleCloseAffect = () => {
         setAffectOpen(false);
         setIncidentToAffect(null);
     };
+
+    const { teams, loading: teamsLoading, error: teamsError, refetch: refetchTeams } = useTeams();
+
+    const handleTeamAssign = useCallback(
+        async (selectedTeams: any[]) => {
+            if (!incidentToAffect?.id) return;
+            try {
+                const vehiculeIds = selectedTeams.map((t) => t.id).filter(Boolean);
+                await fetch("http://localhost:8081/api/interventions", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        incident_id: incidentToAffect.id,
+                        vehicule_ids: vehiculeIds,
+                        decision_auto: false,
+                    }),
+                });
+                handleCloseAffect();
+                refetchTeams();
+            } catch (e) {
+                console.error("Erreur lors de l'affectation", e);
+            }
+        },
+        [incidentToAffect?.id, refetchTeams]
+    );
 
     if (!open) {
         return (
@@ -309,12 +380,12 @@ const IncidentsSidebar: FC<Props> = ({
                 open={affectOpen}
                 onClose={handleCloseAffect}
                 fullWidth
-                maxWidth="lg" // ⬅️ was "sm"
+                maxWidth="lg"
                 PaperProps={{
                     sx: {
-                        minHeight: "60vh",   // make it taller
-                        borderRadius: 3,     // smooth rounded edges
-                        p: 2,                // inner padding
+                        minHeight: "60vh",
+                        borderRadius: 3,
+                        p: 2,
                     },
                 }}
             >
@@ -339,23 +410,16 @@ const IncidentsSidebar: FC<Props> = ({
                                     : "Non disponibles"}
                             </Typography>
 
-                            <Box
-                                sx={{
-                                    flexGrow: 1,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    border: "1px dashed",
-                                    borderColor: "divider",
-                                    borderRadius: 2,
-                                    bgcolor: "grey.50",
-                                    color: "text.secondary",
-                                    fontStyle: "italic",
-                                    p: 4,
-                                }}
-                            >
-                                Ici s’affichera la page d’affectation d’équipe (placeholder)
-                            </Box>
+                            <Typography variant="body2" fontWeight={500} sx={{ mt: 2 }}>
+                                Équipes disponibles:
+                            </Typography>
+                            <AffectTeamTable
+                                teams={teams}
+                                loading={teamsLoading}
+                                error={teamsError}
+                                onAffect={handleTeamAssign}
+                                onClose={handleCloseAffect}
+                            />
                         </>
                     ) : (
                         <Typography>Aucun incident sélectionné.</Typography>
@@ -364,9 +428,6 @@ const IncidentsSidebar: FC<Props> = ({
 
                 <DialogActions>
                     <Button onClick={handleCloseAffect}>Fermer</Button>
-                    <Button variant="contained" color="primary">
-                        Valider (futur)
-                    </Button>
                 </DialogActions>
             </Dialog>
 

@@ -9,6 +9,7 @@ import sdmis.com.web_api.repositories.*
 import java.time.LocalDateTime
 import sdmis.com.web_api.models.HistoriqueIncident
 import sdmis.com.web_api.repositories.HistoriqueIncidentRepository
+import sdmis.com.web_api.services.IncidentWsPublisher
 
 data class CreateInterventionRequest(
     val incident_id: Int,
@@ -18,12 +19,14 @@ data class CreateInterventionRequest(
 
 @RestController
 @RequestMapping("/api/interventions")
+@CrossOrigin(origins = ["http://localhost:5173", "http://localhost:3000", "http://localhost"])
 class InterventionController(
     private val intervRepo: InterventionRepository,
     private val incidentRepo: IncidentRepository,
     private val vehiculeRepo: VehiculeRepository,
     private val lienRepo: InterventionVehiculeRepository,
-    private val historiqueRepo: HistoriqueIncidentRepository
+    private val historiqueRepo: HistoriqueIncidentRepository,
+    private val incidentWsPublisher: IncidentWsPublisher
 ) {
 
     @GetMapping
@@ -59,18 +62,21 @@ class InterventionController(
             }
         }
 
-        incident.statut = "EN_COURS"
-        incidentRepo.save(incident)
-
-        if (incident.statut != "EN_COURS") {
-            historiqueRepo.save(HistoriqueIncident(
-                incidentId = incident.id!!,
-                ancienStatut = incident.statut,
-                nouveauStatut = "EN_COURS"
-            ))
-            incident.statut = "EN_COURS"
-            incidentRepo.save(incident)
+        // Update incident status to EN_COURS and track history if changed
+        val previousStatus = incident.statut
+        if (previousStatus != "EN_COURS") {
+            historiqueRepo.save(
+                HistoriqueIncident(
+                    incidentId = incident.id!!,
+                    ancienStatut = previousStatus,
+                    nouveauStatut = "EN_COURS"
+                )
+            )
         }
+        incident.statut = "EN_COURS"
+        val savedIncident = incidentRepo.save(incident)
+        // Broadcast the change so clients update in real time
+        incidentWsPublisher.publishIncidentChanged(savedIncident)
 
         return mapOf(
             "message" to "Intervention créée",

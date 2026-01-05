@@ -11,15 +11,18 @@ import java.time.LocalDateTime
 
 @RestController
 @RequestMapping("/api/vehicules")
+@CrossOrigin(origins = ["http://localhost:5173", "http://localhost:3000", "http://localhost"])
 class VehiculeController(
     private val vehiculeRepo: VehiculeRepository,
     private val posRepo: VehiculePositionRepository
 ) {
 
     @GetMapping
+    @CrossOrigin(origins = ["http://localhost:5173", "http://localhost:3000", "http://localhost"], allowCredentials = "true")
     fun getAll() = vehiculeRepo.findAll()
 
     @GetMapping("/disponibles")
+    @CrossOrigin(origins = ["http://localhost:5173", "http://localhost:3000", "http://localhost"], allowCredentials = "true")
     fun getDisponibles() = vehiculeRepo.findByDisponibilite(true)
 
     // NOUVELLE ROUTE : Créer un nouveau véhicule

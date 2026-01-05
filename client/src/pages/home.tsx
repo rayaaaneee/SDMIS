@@ -1,8 +1,8 @@
-import Map from "@/components/map";
+import MapView from "@/components/map";
 
 const Home = () => {
   return (
-    <Map />
+    <MapView />
   )
 }
 
