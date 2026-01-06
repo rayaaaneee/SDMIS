@@ -11,7 +11,7 @@ type IncidentPayload = {
     statut?: string;
 };
 
-function hasCoords(i: IncidentPayload): i is IncidentPayload & { latitude: number; longitude: number } {
+export const hasCoords = (i: IncidentPayload): i is IncidentPayload & { latitude: number; longitude: number } => {
     return i.latitude != null && i.longitude != null;
 }
 
