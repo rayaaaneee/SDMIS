@@ -1,13 +1,10 @@
+import type { User } from "@/model/user";
 import { createContext } from "react";
 
 export interface AuthContextType {
     isAuthenticated: boolean;
     isLoading: boolean;
-    user: {
-        username?: string;
-        email?: string;
-        name?: string;
-    } | null;
+    user: User | null;
     login: () => void;
     logout: () => void;
 }

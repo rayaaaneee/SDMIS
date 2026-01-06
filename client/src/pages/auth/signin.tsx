@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import keycloak from "@/auth/keycloak";
 
 const SignIn = () => {
-    const { isAuthenticated, login, logout } = useAuth();
+    const { isAuthenticated, user, login, logout } = useAuth();
     //const navigate = useNavigate();
 
     // Don't redirect here - let App.tsx handle it to avoid double redirects
@@ -69,12 +69,37 @@ const SignIn = () => {
                     </>
                 )}
 
-                {isAuthenticated && (
+                {isAuthenticated && user && (
                     <>
-                        <p style={{ marginBottom: "16px", color: "#a5b4fc" }}>
-                            Connecté en tant que{" "}
-                            <strong>{keycloak.tokenParsed?.preferred_username}</strong>
-                        </p>
+                        <div style={{ marginBottom: "24px" }}>
+                            <p style={{ marginBottom: "8px", color: "#a5b4fc", fontSize: "0.9rem" }}>
+                                Connecté en tant que
+                            </p>
+                            <div style={{ 
+                                background: "#1e293b", 
+                                padding: "16px", 
+                                borderRadius: "8px",
+                                marginBottom: "16px"
+                            }}>
+                                <p style={{ marginBottom: "4px", color: "#e2e8f0" }}>
+                                    <strong>Nom d'utilisateur:</strong> {user.username || "N/A"}
+                                </p>
+                                <p style={{ marginBottom: "4px", color: "#e2e8f0" }}>
+                                    <strong>Email:</strong> {user.email || "N/A"}
+                                </p>
+                                <p style={{ color: "#e2e8f0" }}>
+                                    <strong>Nom:</strong> {user.name || "N/A"}
+                                </p>
+                            </div>
+                            <p style={{ fontSize: "0.85rem", color: "#64748b", fontStyle: "italic" }}>
+                                💡 Ces données sont stockées dans la variable <code style={{ 
+                                    background: "#1e293b", 
+                                    padding: "2px 6px", 
+                                    borderRadius: "4px",
+                                    color: "#60a5fa"
+                                }}>user</code> via useAuth()
+                            </p>
+                        </div>
 
                         <button
                             onClick={handleLogout}

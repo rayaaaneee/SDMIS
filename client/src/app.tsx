@@ -3,6 +3,10 @@ import Router from "./router";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import NavBar from "./components/navbar";
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { Box, CircularProgress, Container } from '@mui/material';
+import theme from '@/theme';
 
 const App = () => {
 
@@ -33,24 +37,41 @@ const App = () => {
 
     if (isLoading) {
         return (
-            <div className="flex justify-center items-center h-screen">
-                <div className="loader">Loading...</div>
-            </div>
+            <ThemeProvider theme={theme}>
+                <CssBaseline />
+                <Box 
+                    sx={{ 
+                        display: 'flex', 
+                        justifyContent: 'center', 
+                        alignItems: 'center', 
+                        minHeight: '100vh',
+                        bgcolor: 'background.default'
+                    }}
+                >
+                    <Container maxWidth="sm" sx={{ textAlign: 'center' }}>
+                        <CircularProgress size={60} />
+                        <Box sx={{ mt: 3, color: 'text.secondary', fontSize: '1.125rem' }}>
+                            Loading...
+                        </Box>
+                    </Container>
+                </Box>
+            </ThemeProvider>
         );
     }
 
     return (
-        <>
+        <ThemeProvider theme={theme}>
+            <CssBaseline />
             {/* Menu uniquement si connecté ET hors /auth/* */}
             {(!isAuthRoute && isAuthenticated) ? (
-                <div className="w-full min-h-screen flex flex-row">
+                <Box sx={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
                     <NavBar/>
-                    <div className="flex-1 w-full h-full">
+                    <Box component="main" sx={{ flexGrow: 1, width: '100%', height: '100%' }}>
                         <Router />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
             ) : <Router /> }
-        </>
+        </ThemeProvider>
     );
 };
 
