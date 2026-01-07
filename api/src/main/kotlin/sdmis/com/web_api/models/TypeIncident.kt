@@ -10,11 +10,5 @@ data class TypeIncident(
     val id: Int? = null,
 
     var nom: String,
-<<<<<<< HEAD
-
-    var categorie: String? = null
-)
-=======
     var categorie: String? = null // 'INCENDIE', 'SAP', etc.
 )
->>>>>>> simulation-JAVA

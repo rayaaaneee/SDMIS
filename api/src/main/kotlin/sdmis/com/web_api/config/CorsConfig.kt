@@ -13,10 +13,9 @@ class CorsConfig {
     fun corsConfigurationSource(): CorsConfigurationSource {
         val configuration = CorsConfiguration()
         
-        // Allow specific origins
-        configuration.allowedOrigins = listOf(
-            "http://localhost:5173",
-            "http://localhost:3000",
+        // Allow origin patterns (supports wildcards)
+        configuration.allowedOriginPatterns = listOf(
+            "http://localhost:*",
             "http://localhost"
         )
         

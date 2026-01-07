@@ -2,6 +2,8 @@
 
 ## Current Focus
 
+- **Casernes on map**: Added display of all casernes from the database on the map component. Created a custom hook `useCasernes` to fetch casernes from `/api/infrastructure/casernes` endpoint and render them as markers at their database coordinates using the station icon. Each caserne marker displays the caserne name on hover.
+- **Code review notes (2026-01-06)**: Duplicate `fetchWithAuth` helpers exist (`client/src/lib/api.ts` vs `client/src/lib/fetchWithAuth.ts`) with differing header/credentials behavior; converge on one. `auth-context.tsx` runs `initKeycloak` on every render because the effect lacks a dependency array. `useCasernes`/`useTeams` hardcode `http://localhost:8081`; consider env-driven base URL and abort on unmount to avoid state updates after teardown.
 - Updated the landing NGINX CSP so `connect-src` also trusts `https://api.skulls-dev.com`, letting the client call the production API without a violation while keeping `default-src 'self'` for everything else.
 - **Basic credentials authentication**: Removed all GitHub OAuth and Keycloak infrastructure in favor of simple username/password authentication.
 - **Local dev environment via Docker Compose**: Converted the `client` service in `docker-compose.yml` to run a Vite dev server via a Node container (hot reload). The frontend is accessible at `http://localhost:5173` locally, while a temporary host mapping `http://localhost:3000` is supported for containerized nginx in production builds.

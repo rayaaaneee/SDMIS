@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Client } from "@stomp/stompjs";
+import { getWithAuth } from "@/lib/fetchWithAuth";
+import { getApiUrl } from "@/lib/apiConfig";
 import type { Incident as SidebarIncident } from "../incidents-sidebar";
 
 type IncidentPayload = {
@@ -10,10 +12,6 @@ type IncidentPayload = {
     gravite?: number;
     statut?: string;
 };
-
-function hasCoords(i: IncidentPayload): i is IncidentPayload & { latitude: number; longitude: number } {
-    return i.latitude != null && i.longitude != null;
-}
 
 export function useIncidents() {
     const [activeIncidents, setActiveIncidents] = useState<SidebarIncident[]>([]);
@@ -67,32 +65,34 @@ export function useIncidents() {
 
     // Initial load
     useEffect(() => {
-        let cancelled = false;
+        const controller = new AbortController();
 
         (async () => {
             try {
-                const res = await fetch("http://localhost:8081/api/incidents");
-                if (!res.ok) return;
+                const url = getApiUrl("/api/incidents");
+                console.debug("[Incidents] fetching from:", url);
 
-                const data: IncidentPayload[] = await res.json();
+                const data = await getWithAuth<IncidentPayload[]>(url);
+
+                if (controller.signal.aborted) return;
+
                 console.debug("[Incidents] initial load count:", Array.isArray(data) ? data.length : 0);
-                const withCoords = Array.isArray(data) ? data : [];
-
-                if (cancelled) return;
+                const incidents = Array.isArray(data) ? data : [];
 
                 setActiveIncidents(
-                    withCoords.filter((i) => !isFinished(i.statut)) as SidebarIncident[]
+                    incidents.filter((i) => !isFinished(i.statut)) as SidebarIncident[]
                 );
                 setHistoryIncidents(
-                    withCoords.filter((i) => isFinished(i.statut)) as SidebarIncident[]
+                    incidents.filter((i) => isFinished(i.statut)) as SidebarIncident[]
                 );
             } catch (e) {
-                console.error("Erreur réseau chargement incidents initiaux", e);
+                if (controller.signal.aborted) return;
+                console.error("[Incidents] Erreur chargement initial:", e);
             }
         })();
 
         return () => {
-            cancelled = true;
+            controller.abort();
         };
     }, [isFinished]);
 

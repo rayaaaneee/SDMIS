@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useRef, useState, type FC } from "react";
 import { GoogleMap, LoadScript, Marker, TrafficLayer, Autocomplete, OverlayView } from "@react-google-maps/api";
 import { IoMdClose } from "react-icons/io";
 
-import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
+import IncidentsSidebar from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -11,9 +11,12 @@ import station from "@/assets/icons/station.svg";
 import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
+import { useCasernes } from "./utils/useCasernes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 
 const containerStyle: React.CSSProperties = { width: "100%", height: "100vh" };
+// Memoize libraries array to avoid LoadScript recreation
+const mapLibraries: ("places")[] = ["places"];
 
 const MapView: FC = () => {
     const mapRef = useRef<google.maps.Map | null>(null);
@@ -35,6 +38,7 @@ const MapView: FC = () => {
     const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(null);
 
     const { activeIncidents, historyIncidents } = useIncidents();
+    const { casernes } = useCasernes();
 
     const [incidentIconMap, setIncidentIconMap] = useState<Map<string, google.maps.Icon> | null>(null);
     const [stationIcon, setStationIcon] = useState<google.maps.Icon | null>(null);
@@ -105,14 +109,14 @@ const MapView: FC = () => {
         setPlace(p);
     }, [showModal, initialCenter]);
 
-    const handleSelectIncident = useCallback((inc: Incident) => {
+    const handleSelectIncident = useCallback((inc: any) => {
         if (inc.latitude == null || inc.longitude == null) return;
         mapRef.current?.setCenter({ lat: inc.latitude, lng: inc.longitude });
         mapRef.current?.setZoom(17);
     }, []);
 
     return (
-        <LoadScript googleMapsApiKey={apiKey} libraries={["places"]}>
+        <LoadScript googleMapsApiKey={apiKey} libraries={mapLibraries}>
             <GoogleMap
                 mapContainerStyle={containerStyle}
                 center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
@@ -131,11 +135,20 @@ const MapView: FC = () => {
                     </Autocomplete>
                 </form>
 
-                {/* Station */}
-                <Marker position={initialCenter} icon={stationIcon || undefined} />
+                {/* Casernes de pompiers */}
+                {casernes.map((caserne: any) =>
+                    caserne.latitude != null && caserne.longitude != null ? (
+                        <Marker
+                            key={caserne.id ?? `${caserne.latitude}-${caserne.longitude}`}
+                            position={{ lat: caserne.latitude, lng: caserne.longitude }}
+                            icon={stationIcon || undefined}
+                            title={caserne.nom || "Caserne"}
+                        />
+                    ) : null
+                )}
 
                 {/* Active incidents */}
-                {activeIncidents.map((inc: Incident) =>
+                {activeIncidents.map((inc: any) =>
                     inc.latitude != null && inc.longitude != null ? (
                         <Marker
                             key={inc.id ?? `${inc.latitude}-${inc.longitude}`}

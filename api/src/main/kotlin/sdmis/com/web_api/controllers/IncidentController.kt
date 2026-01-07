@@ -3,34 +3,20 @@ package sdmis.com.web_api.controllers
 import org.springframework.web.bind.annotation.*
 import sdmis.com.web_api.models.*
 import sdmis.com.web_api.repositories.*
+import sdmis.com.web_api.dto.IncidentDto
+import sdmis.com.web_api.dto.TypeIncidentDto
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import sdmis.com.web_api.services.IncidentWsPublisher
 
 @RestController
 @RequestMapping("/api/incidents")
-@CrossOrigin(origins = ["*"])
+@CrossOrigin(originPatterns = ["*"], allowCredentials = "true")
 class IncidentController(
     private val repository: IncidentRepository,
     private val historiqueRepo: HistoriqueIncidentRepository,
     private val incidentWsPublisher: IncidentWsPublisher
 ) {
-
-    data class TypeIncidentDto(
-        val id: Int?,
-        val nom: String?,
-        val categorie: String?
-    )
-
-    data class IncidentDto(
-        val id: Int?,
-        val type: String?,
-        val typeIncident: TypeIncidentDto?,
-        val latitude: Double?,
-        val longitude: Double?,
-        val gravite: Int?,
-        val statut: String?
-    )
 
     private fun Incident.toDto(): IncidentDto = IncidentDto(
         id = this.id,
@@ -73,17 +59,17 @@ class IncidentController(
                 val hist = HistoriqueIncident(
                     incidentId = existingIncident.id!!,
                     ancienStatut = existingIncident.statut,
-                    nouveauStatut = newStatut
+                    nouveauStatut = incidentDetails.statut
                 )
                 historiqueRepo.save(hist)
             }
 
             val updatedIncident = existingIncident.copy(
                 type = incidentDetails.type ?: existingIncident.type,
-                latitude = incidentDetails.latitude ?: existingIncident.latitude,
-                longitude = incidentDetails.longitude ?: existingIncident.longitude,
+                latitude = incidentDetails.latitude,
+                longitude = incidentDetails.longitude,
                 gravite = incidentDetails.gravite ?: existingIncident.gravite,
-                statut = incidentDetails.statut ?: existingIncident.statut
+                statut = incidentDetails.statut
             )
             val saved = repository.save(updatedIncident)
 

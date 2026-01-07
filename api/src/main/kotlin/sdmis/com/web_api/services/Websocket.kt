@@ -3,13 +3,24 @@ package sdmis.com.web_api.services
 import org.springframework.messaging.simp.SimpMessagingTemplate
 import org.springframework.stereotype.Service
 import sdmis.com.web_api.models.Incident
+import sdmis.com.web_api.dto.IncidentDto
+import sdmis.com.web_api.dto.TypeIncidentDto
 
 @Service
 class IncidentWsPublisher(
     private val messagingTemplate: SimpMessagingTemplate
 ) {
     fun publishIncidentChanged(incident: Incident) {
-        println("🛰️ [IncidentWsPublisher] publish /topic/incidents id=${incident.id} statut=${incident.statut}")
-        messagingTemplate.convertAndSend("/topic/incidents", incident)
+        val dto = IncidentDto(
+            id = incident.id,
+            type = incident.type ?: incident.typeIncident?.nom,
+            typeIncident = incident.typeIncident?.let { TypeIncidentDto(it.id, it.nom, it.categorie) },
+            latitude = incident.latitude,
+            longitude = incident.longitude,
+            gravite = incident.gravite,
+            statut = incident.statut
+        )
+        println("🛰️ [IncidentWsPublisher] publish /topic/incidents id=${dto.id} statut=${dto.statut}")
+        messagingTemplate.convertAndSend("/topic/incidents", dto)
     }
 }

@@ -2,6 +2,8 @@
 
 ## Status Summary (2025-12-04)
 
+- 2026-01-06: Simulator now loads casernes from `/api/infrastructure/casernes` and draws them on the map using DB coordinates (with labels when zoomed), falling back to default Lyon points if the API returns none.
+
 - Player navigation now honors a 20px tile grid across the 1000×1000 map with BFS pathfinding and camera clamping.
 - Live CVE data populates the sticky search panel, enabling deployments that spawn mobs onto vacant tiles.
 - NPC proximity now surfaces dialogue overlays and grants unique items driven by the new `npcs.json` ledger.

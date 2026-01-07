@@ -27,6 +27,7 @@ class InterventionController(
     private val vehiculeRepo: VehiculeRepository,
     private val lienRepo: InterventionVehiculeRepository,
     private val historiqueRepo: HistoriqueIncidentRepository,
+    private val hopitalRepo: HopitalRepository,
     private val incidentWsPublisher: IncidentWsPublisher
 ) {
 

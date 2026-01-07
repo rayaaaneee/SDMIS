@@ -31,9 +31,10 @@ services:
       - sdmis-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U sdmis_user -d sdmis_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
 
   # -----------------------------------------------------------
   # 2. PGADMIN
@@ -64,6 +65,9 @@ services:
     environment:
       KEYCLOAK_ADMIN: root
       KEYCLOAK_ADMIN_PASSWORD: root
+      KC_HOSTNAME_URL: http://localhost:8080
+      KC_HOSTNAME_STRICT: "false"
+      KC_PROXY: edge
       
       KC_DB: postgres
       KC_DB_USERNAME: keycloak_user

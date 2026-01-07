@@ -1,4 +1,3 @@
-// src/auth/keycloak.ts
 import Keycloak from "keycloak-js";
 
 const keycloak = new Keycloak({
@@ -8,27 +7,43 @@ const keycloak = new Keycloak({
 });
 
 let initPromise: Promise<boolean> | null = null;
+let initialized = false;
 
-export const initKeycloak = async () => {
+export const initKeycloak = async (): Promise<boolean> => {
     if (!initPromise) {
-        initPromise = keycloak.init({
-            onLoad: "check-sso",
-            pkceMethod: "S256",
-            checkLoginIframe: false,
-        });
+        initPromise = keycloak
+            .init({
+                onLoad: "check-sso", // tu peux mettre "login-required" si tu veux forcer login
+                pkceMethod: "S256",
+                checkLoginIframe: false,
+            })
+            .then((authenticated) => {
+                initialized = true;
+                return authenticated;
+            })
+            .catch((err) => {
+                initialized = true;     // évite deadlocks côté UI
+                initPromise = null;     // optionnel: permet retenter si tu veux
+                throw err;
+            });
     }
     return initPromise;
-}
+};
 
-// Update token before it expires
+export const isKeycloakInitialized = () => initialized;
+
+// Update token before it expires (SAFE)
 export const updateToken = async (minValidity: number = 30) => {
     try {
-        const refreshed = await keycloak.updateToken(minValidity);
-        return refreshed;
+        // si pas initialisé ou pas authentifié, ne tente pas
+        if (!initialized) return false;
+        if (!keycloak.authenticated || !keycloak.token) return false;
+
+        return await keycloak.updateToken(minValidity);
     } catch (error) {
         console.error("Token refresh failed", error);
         return false;
     }
-}
+};
 
 export default keycloak;

@@ -18,15 +18,14 @@ data class Incident(
     @ManyToOne
     @JoinColumn(name = "type_incident_id")
     var typeIncident: TypeIncident? = null,
-    var latitude: Double? = null,
-    var longitude: Double? = null,
-    var gravite: Int? = null,
+    
     var statut: String = "SIGNALE",
-    var gravite: Int? = 1,
-
+    
     // Localisation
-    var latitude: Double,
-    var longitude: Double,
+    var latitude: Double = 0.0,
+    var longitude: Double = 0.0,
+    
+    var gravite: Int? = 1,
 
     // Besoins calculés ou saisis
     @Column(name = "besoin_eau")

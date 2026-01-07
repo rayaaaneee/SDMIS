@@ -12,7 +12,7 @@ import java.time.LocalDateTime
  */
 @RestController
 @RequestMapping("/api/java-simul")
-@CrossOrigin(origins = ["*"])
+@CrossOrigin(originPatterns = ["*"], allowCredentials = "true")
 class JavaSimulMGAController(
     private val vehiculeRepo: VehiculeRepository,
     private val posRepo: VehiculePositionRepository,
@@ -52,11 +52,10 @@ class JavaSimulMGAController(
             mapOf(
                 "incidentId" to (incident.id ?: 0),
                 "type" to (incident.typeIncident?.nom ?: "INCIDENT"),
-                "description" to (incident.description ?: ""),
-                "lat" to (incident.latitude ?: 0.0),
-                "lon" to (incident.longitude ?: 0.0),
+                "lat" to (incident.latitude),
+                "lon" to (incident.longitude),
                 "gravity" to (incident.gravite ?: 1),
-                "status" to (incident.statut ?: "")
+                "status" to (incident.statut)
             )
         }
     }

@@ -2,6 +2,7 @@ package fr.cpe.sdmis.sim.gui;
 
 import fr.cpe.sdmis.sim.model.Vehicle;
 import fr.cpe.sdmis.sim.model.GeoPoint;
+import fr.cpe.sdmis.sim.model.FireStation;
 import fr.cpe.sdmis.sim.gui.VehicleSimulation;
 
 import javax.swing.*;
@@ -123,6 +124,7 @@ public class ModernSimulatorFrame extends JFrame {
         // Charger les données depuis la BDD au démarrage
         SwingUtilities.invokeLater(() -> {
             loadDataFromDatabase();
+            loadFireStationsFromApi();
             refreshIncidentsList(null);
         });
     }
@@ -324,6 +326,17 @@ public class ModernSimulatorFrame extends JFrame {
 
         statusLabel.setText("Données chargées depuis la base");
         statusLabel.setForeground(new Color(76, 175, 80));
+    }
+
+    private void loadFireStationsFromApi() {
+        List<FireStation> stations = fr.cpe.sdmis.sim.api.ApiClient.getFireStations();
+        if (stations.isEmpty()) {
+            System.out.println("⚠️ Aucune caserne récupérée (fallback sur les positions par défaut)");
+            return;
+        }
+
+        mapPanel.setFireStations(stations);
+        System.out.println("✅ Casernes positionnées sur la carte: " + stations.size());
     }
 
     private void loadLastVehiclePositions() {
@@ -851,58 +864,85 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     private void loadIncidentsFromJson(String json) {
-        // Parsing basique pour charger les incidents existants
-        // Format API : [{"id":7,"typeIncident":{"id":3,"nom":"Accident
-        // Route"},"latitude":45.715905,"longitude":4.297847,"gravite":4,"statut":"EN_COURS"}]
+        // Supporte 2 formats :
+        // 1) API "complexe" : [{"id":7,"typeIncident":{"nom":"..."},
+        // "latitude":..,"longitude":..,"gravite":..,"statut":"..."}]
+        // 2) API "java-simul" :
+        // [{"incidentId":1,"type":"building_fire","lat":45.764,"lon":4.8357,"gravity":1,"status":"NEW"}]
 
         try {
-            // Nettoyer d'abord les incidents existants sur la carte
             mapPanel.clearIncidents();
 
-            System.out.println(
-                    "🔍 DEBUG: Parsing incidents JSON: " + json.substring(0, Math.min(200, json.length())) + "...");
+            System.out.println("🔍 DEBUG: Parsing incidents JSON: "
+                    + json.substring(0, Math.min(200, json.length())) + "...");
 
-            // Parser chaque incident individuellement
+            boolean isSimulFormat = json.contains("\"incidentId\"") || json.contains("\"lat\"")
+                    || json.contains("\"lon\"");
+
             String[] incidentParts = json.split("\\},\\{");
 
+            int added = 0;
             for (String incidentPart : incidentParts) {
-                // Nettoyer les crochets et accolades
                 incidentPart = incidentPart.replace("[{", "").replace("}]", "").replace("{", "").replace("}", "");
 
                 try {
-                    // Extraire l'ID de l'incident
-                    int id = extractIntValue(incidentPart, "\"id\":");
-                    if (id == 0)
-                        continue; // Ignorer si pas d'ID valide
+                    int id;
+                    double latitude;
+                    double longitude;
+                    int gravite;
+                    String statut;
+                    String description;
+                    String typeNom;
 
-                    System.out.println("🔍 DEBUG: Parsing incident ID " + id);
+                    if (isSimulFormat) {
+                        // Format simul
+                        id = extractIntValue(incidentPart, "\"incidentId\":");
+                        latitude = extractDoubleValue(incidentPart, "\"lat\":");
+                        longitude = extractDoubleValue(incidentPart, "\"lon\":");
+                        gravite = extractIntValue(incidentPart, "\"gravity\":");
+                        statut = extractStringValue(incidentPart, "\"status\":");
+                        typeNom = extractStringValue(incidentPart, "\"type\":");
+                        description = ""; // pas fourni dans ce format
 
-                    double latitude = extractDoubleValue(incidentPart, "\"latitude\":");
-                    double longitude = extractDoubleValue(incidentPart, "\"longitude\":");
-                    int gravite = extractIntValue(incidentPart, "\"gravite\":");
-                    String statut = extractStringValue(incidentPart, "\"statut\":");
-                    String description = extractStringValue(incidentPart, "\"description\":");
+                    } else {
+                        // Format API complet
+                        id = extractIntValue(incidentPart, "\"id\":");
+                        latitude = extractDoubleValue(incidentPart, "\"latitude\":");
+                        longitude = extractDoubleValue(incidentPart, "\"longitude\":");
+                        gravite = extractIntValue(incidentPart, "\"gravite\":");
+                        statut = extractStringValue(incidentPart, "\"statut\":");
+                        description = extractStringValue(incidentPart, "\"description\":");
 
-                    // Extraire le type d'incident si disponible
-                    String typeNom = "INCIDENT";
-                    if (incidentPart.contains("\"typeIncident\"") && incidentPart.contains("\"nom\":")) {
-                        typeNom = extractStringValue(incidentPart, "\"nom\":");
+                        typeNom = "INCIDENT";
+                        if (incidentPart.contains("\"typeIncident\"") && incidentPart.contains("\"nom\":")) {
+                            typeNom = extractStringValue(incidentPart, "\"nom\":");
+                        }
+                    }
+
+                    if (id == 0) {
+                        System.out.println("❌ Incident ignoré: id=0 (part=" + incidentPart + ")");
+                        continue;
                     }
 
                     System.out.println("🔍 DEBUG: Incident #" + id + " - lat:" + latitude + ", lon:" + longitude
-                            + ", gravité:" + gravite + ", statut:" + statut);
+                            + ", gravité:" + gravite + ", statut:" + statut + ", type:" + typeNom);
 
-                    // Vérifier que les coordonnées sont valides
+                    // Validation (gravité > 0 suffit)
                     if (latitude != 0.0 && longitude != 0.0 && gravite > 0) {
-                        // Créer l'incident sur la carte avec description
                         fr.cpe.sdmis.sim.model.Incident incident = new fr.cpe.sdmis.sim.model.Incident(
-                                id, typeNom, new fr.cpe.sdmis.sim.model.GeoPoint(longitude, latitude),
-                                gravite, statut, description);
+                                id,
+                                (typeNom == null || typeNom.isEmpty()) ? "INCIDENT" : typeNom,
+                                new fr.cpe.sdmis.sim.model.GeoPoint(longitude, latitude),
+                                gravite,
+                                (statut == null || statut.isEmpty()) ? "NEW" : statut,
+                                (description == null) ? "" : description);
 
-                        // Ajouter tous les incidents, même les traités (pour historique visuel)
                         mapPanel.addIncident(incident);
+                        added++;
 
-                        String statusEmoji = "TRAITE".equals(statut) || "TERMINE".equals(statut) ? "✓" : "🚨";
+                        String statusEmoji = "TRAITE".equalsIgnoreCase(statut) || "TERMINE".equalsIgnoreCase(statut)
+                                ? "✓"
+                                : "🚨";
                         System.out.println("✅ " + statusEmoji + " Incident #" + id + " chargé : " + typeNom + " à ("
                                 + longitude + ", " + latitude + ") gravité " + gravite + " statut " + statut);
                     } else {
@@ -910,14 +950,19 @@ public class ModernSimulatorFrame extends JFrame {
                                 + longitude + ", " + latitude + ") gravité " + gravite);
                     }
 
-                } catch (Exception e) {
-                    System.err.println("Erreur chargement incident individuel : " + e.getMessage());
-                    e.printStackTrace();
+                } catch (Exception ex) {
+                    System.err.println("Erreur chargement incident individuel : " + ex.getMessage());
+                    ex.printStackTrace();
                 }
             }
 
-            System.out.println(
-                    "🎉 Chargement incidents terminé - " + mapPanel.getIncidents().size() + " incidents sur la carte");
+            System.out.println("🎉 Chargement incidents terminé - " + added + " incidents ajoutés / "
+                    + mapPanel.getIncidents().size() + " incidents sur la carte");
+
+            mapPanel.repaint();
+
+            // Mettre à jour la liste déroulante des incidents existants
+            loadActiveIncidentsIntoCombo(json);
 
         } catch (Exception e) {
             System.err.println("Erreur générale chargement incidents : " + e.getMessage());
@@ -2152,8 +2197,6 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     private void refreshIncidentsList(ActionEvent e) {
-        existingIncidentsCombo.removeAllItems();
-
         // Récupérer les incidents depuis l'API
         String incidentsJson = fr.cpe.sdmis.sim.api.ApiClient.getAllIncidents();
         if (incidentsJson != null && !incidentsJson.equals("[]")) {
@@ -2167,77 +2210,84 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     private void loadActiveIncidentsIntoCombo(String json) {
-        // Charger TOUS les incidents (pas seulement les non traités)
         try {
-            // Utiliser un Set pour éviter les doublons
+            existingIncidentsCombo.removeAllItems();
+
+            boolean isSimulFormat = json.contains("\"incidentId\"") || json.contains("\"lat\"")
+                    || json.contains("\"lon\"");
+
             java.util.Set<Integer> processedIds = new java.util.HashSet<>();
 
-            // Parsing plus robuste : chercher les incidents au début du JSON
-            // Format: [{"id":1,...},{"id":2,...}]
-            int startIndex = 0;
-            while (true) {
-                // Chercher le prochain incident
-                int idIndex = json.indexOf("\"id\":", startIndex);
-                if (idIndex == -1)
-                    break;
+            String[] incidentParts = json.split("\\},\\{");
 
-                // Vérifier que c'est bien un ID d'incident (pas de typeIncident)
-                // Un incident commence par {"id": au début ou après },{"id":
-                String before = json.substring(Math.max(0, idIndex - 10), idIndex);
-                if (!before.contains("[{") && !before.contains(",{")) {
-                    startIndex = idIndex + 5;
-                    continue;
-                }
+            int added = 0;
 
-                try {
-                    // Extraire la section de cet incident
-                    int nextIncidentIndex = json.indexOf(",{\"id\":", idIndex + 5);
-                    int endArrayIndex = json.indexOf("}]", idIndex);
-                    int endIndex = nextIncidentIndex > 0 ? Math.min(nextIncidentIndex, endArrayIndex) : endArrayIndex;
+            for (String part : incidentParts) {
+                String incidentPart = part.replace("[{", "").replace("}]", "").replace("{", "").replace("}", "");
 
-                    if (endIndex == -1)
-                        break;
+                int id;
+                String statut;
+                int gravite;
+                String typeNom;
 
-                    String incidentData = json.substring(idIndex, endIndex + 1);
+                if (isSimulFormat) {
+                    // Format /api/java-simul/incidents
+                    id = extractIntValue(incidentPart, "\"incidentId\":");
+                    statut = extractStringValue(incidentPart, "\"status\":");
+                    gravite = extractIntValue(incidentPart, "\"gravity\":");
+                    typeNom = extractStringValue(incidentPart, "\"type\":");
 
-                    // Extraire l'ID
-                    String idStr = incidentData.substring(incidentData.indexOf("\"id\":") + 5);
-                    int id = Integer.parseInt(idStr.substring(0, idStr.indexOf(",")).trim());
+                    if (statut == null || statut.isEmpty())
+                        statut = "NEW";
+                    if (gravite == 0)
+                        gravite = 1;
+                    if (typeNom == null || typeNom.isEmpty())
+                        typeNom = "Incident";
 
-                    // Éviter les doublons
-                    if (processedIds.contains(id)) {
-                        startIndex = idIndex + 5;
-                        continue;
-                    }
-                    processedIds.add(id);
+                } else {
+                    // Ancien format API
+                    id = extractIntValue(incidentPart, "\"id\":");
+                    statut = extractStringValue(incidentPart, "\"statut\":");
+                    gravite = extractIntValue(incidentPart, "\"gravite\":");
 
-                    // Extraire les autres données
-                    String statut = extractStringValue(incidentData, "\"statut\":");
-                    if (statut.isEmpty())
+                    if (statut == null || statut.isEmpty())
                         statut = "SIGNALE";
-
-                    int gravite = extractIntValue(incidentData, "\"gravite\":");
                     if (gravite == 0)
                         gravite = 1;
 
-                    String typeNom = "Incident";
-                    if (incidentData.contains("\"typeIncident\":{") && incidentData.contains("\"nom\":")) {
-                        typeNom = extractStringValue(incidentData, "\"nom\":");
+                    typeNom = "Incident";
+                    if (incidentPart.contains("\"typeIncident\"") && incidentPart.contains("\"nom\":")) {
+                        typeNom = extractStringValue(incidentPart, "\"nom\":");
                     }
-
-                    // Ajouter TOUS les incidents (actifs et traités)
-                    String statusEmoji = "TRAITE".equals(statut) || "TERMINE".equals(statut) ? "✓" : "🚨";
-                    String displayText = statusEmoji + " Incident #" + id + " - " + typeNom + " - Gravité " + gravite
-                            + " (" + statut + ")";
-                    existingIncidentsCombo.addItem(displayText);
-
-                    startIndex = endIndex;
-
-                } catch (Exception e) {
-                    System.err.println("Erreur parsing incident : " + e.getMessage());
-                    startIndex = idIndex + 5;
                 }
+
+                if (id == 0) {
+                    System.out.println("❌ Combo: incident ignoré (id=0) part=" + incidentPart);
+                    continue;
+                }
+
+                if (processedIds.contains(id))
+                    continue;
+                processedIds.add(id);
+
+                // Emoji (gère NEW/new/EN_COURS/etc.)
+                boolean resolved = "TRAITE".equalsIgnoreCase(statut) || "TERMINE".equalsIgnoreCase(statut)
+                        || "RESOLVED".equalsIgnoreCase(statut);
+                String statusEmoji = resolved ? "✓" : "🚨";
+
+                String displayText = statusEmoji + " Incident #" + id + " - " + typeNom + " - Gravité " + gravite + " ("
+                        + statut + ")";
+                existingIncidentsCombo.addItem(displayText);
+                added++;
             }
+
+            System.out.println("✅ Combo incidents: " + added + " items ajoutés");
+
+            // Optionnel: sélectionner le premier pour déclencher l'affichage des détails
+            if (existingIncidentsCombo.getItemCount() > 0) {
+                existingIncidentsCombo.setSelectedIndex(0);
+            }
+
         } catch (Exception e) {
             System.err.println("Erreur parsing incidents pour combo : " + e.getMessage());
             e.printStackTrace();
@@ -2258,8 +2308,20 @@ public class ModernSimulatorFrame extends JFrame {
         if (incidentId == -1)
             return;
 
-        // Appeler l'API pour modifier la gravité
-        boolean success = fr.cpe.sdmis.sim.api.ApiClient.updateIncident(incidentId, newGravity, "SIGNALE");
+        // Récupérer l'incident pour conserver les coordonnées lors de la mise à jour
+        fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
+        if (incident == null) {
+            showError("Incident introuvable sur la carte");
+            return;
+        }
+
+        // Appeler l'API pour modifier la gravité (en envoyant aussi les coordonnées)
+        boolean success = fr.cpe.sdmis.sim.api.ApiClient.updateIncident(
+                incidentId,
+                newGravity,
+                "SIGNALE",
+                incident.getPosition().getLatitude(),
+                incident.getPosition().getLongitude());
 
         if (success) {
             statusLabel.setText("Gravité modifiée pour incident #" + incidentId + " → " + newGravity);
@@ -2355,8 +2417,20 @@ public class ModernSimulatorFrame extends JFrame {
         int currentGravity = getCurrentGravity(selectedIncident);
         int newGravity = Math.min(currentGravity + 1, 5); // Maximum 5
 
+        fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
+
+        if (incident == null) {
+            showError("Incident introuvable sur la carte");
+            return;
+        }
+
         // Mettre à jour l'incident avec la nouvelle gravité pour signaler l'urgence
-        boolean success = fr.cpe.sdmis.sim.api.ApiClient.updateIncident(incidentId, newGravity, "EN_COURS");
+        boolean success = fr.cpe.sdmis.sim.api.ApiClient.updateIncident(
+                incidentId,
+                newGravity,
+                "EN_COURS",
+                incident.getPosition().getLatitude(),
+                incident.getPosition().getLongitude());
 
         if (success) {
             statusLabel.setText(
@@ -2368,21 +2442,18 @@ public class ModernSimulatorFrame extends JFrame {
             updateIncidentOnMap(incidentId, newGravity, "EN_COURS");
 
             // Trouver le véhicule le plus proche pour simulation
-            fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
             String nearestVehicleInfo = "";
-            if (incident != null) {
-                Vehicle nearestVehicle = findNearestVehicleToLocation(
+            Vehicle nearestVehicle = findNearestVehicleToLocation(
+                    incident.getPosition().getLongitude(),
+                    incident.getPosition().getLatitude());
+            if (nearestVehicle != null) {
+                double distance = calculateDistance(
                         incident.getPosition().getLongitude(),
-                        incident.getPosition().getLatitude());
-                if (nearestVehicle != null) {
-                    double distance = calculateDistance(
-                            incident.getPosition().getLongitude(),
-                            incident.getPosition().getLatitude(),
-                            nearestVehicle.getPosition().getLongitude(),
-                            nearestVehicle.getPosition().getLatitude());
-                    nearestVehicleInfo = "\nVéhicule le plus proche: " + nearestVehicle.getId() +
-                            " (distance: " + String.format("%.2f km", distance) + ")";
-                }
+                        incident.getPosition().getLatitude(),
+                        nearestVehicle.getPosition().getLongitude(),
+                        nearestVehicle.getPosition().getLatitude());
+                nearestVehicleInfo = "\nVéhicule le plus proche: " + nearestVehicle.getId() +
+                        " (distance: " + String.format("%.2f km", distance) + ")";
             }
 
             JOptionPane.showMessageDialog(this,
@@ -2400,43 +2471,51 @@ public class ModernSimulatorFrame extends JFrame {
 
     private void markIncidentResolved(ActionEvent e) {
         String selectedIncident = (String) existingIncidentsCombo.getSelectedItem();
-
         if (selectedIncident == null) {
             showError("Veuillez sélectionner un incident");
             return;
         }
 
         int result = JOptionPane.showConfirmDialog(this,
-                "Êtes-vous sûr de vouloir marquer cet incident comme traité ?\n" +
-                        "Il sera retiré de la liste des incidents actifs.",
+                "Marquer cet incident comme traité ?\n(Il disparaîtra de la liste et de la carte)",
                 "Confirmer traitement",
                 JOptionPane.YES_NO_OPTION);
 
-        if (result == JOptionPane.YES_OPTION) {
-            int incidentId = extractIncidentId(selectedIncident);
-            if (incidentId == -1)
-                return;
+        if (result != JOptionPane.YES_OPTION)
+            return;
 
-            // Marquer comme traité dans l'API
-            boolean success = fr.cpe.sdmis.sim.api.ApiClient.updateIncident(incidentId,
-                    getCurrentGravity(selectedIncident), "TRAITE");
+        int incidentId = extractIncidentId(selectedIncident);
+        if (incidentId == -1)
+            return;
 
-            if (success) {
-                statusLabel.setText("Incident #" + incidentId + " marqué comme traité");
-                statusLabel.setForeground(new Color(33, 150, 243));
+        fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
+        if (incident == null) {
+            showError("Incident introuvable sur la carte");
+            return;
+        }
 
-                // Retirer de la carte et actualiser la liste
-                mapPanel.removeIncident(incidentId);
-                refreshIncidentsList(null);
+        boolean success = fr.cpe.sdmis.sim.api.ApiClient.updateIncident(
+                incidentId,
+                incident.getGravite(),
+                "TERMINE",
+                incident.getPosition().getLatitude(),
+                incident.getPosition().getLongitude());
 
-                JOptionPane.showMessageDialog(this,
-                        "Incident traité avec succès!\n" +
-                                "Incident #" + incidentId + " retiré des incidents actifs.",
-                        "Incident traité",
-                        JOptionPane.INFORMATION_MESSAGE);
-            } else {
-                showError("Erreur lors du marquage comme traité");
-            }
+        if (success) {
+            // Mettre à jour l'état local et la carte
+            incident.setStatut("TERMINE");
+            mapPanel.removeIncident(incidentId);
+
+            // Rafraîchir les données pour refléter le changement côté front
+            refreshIncidentsList(null);
+
+            // Retirer de la combo
+            existingIncidentsCombo.removeItem(selectedIncident);
+
+            statusLabel.setText("Incident #" + incidentId + " marqué traité");
+            statusLabel.setForeground(new Color(33, 150, 243));
+        } else {
+            showError("Erreur lors de la mise à jour de l'incident");
         }
     }
 

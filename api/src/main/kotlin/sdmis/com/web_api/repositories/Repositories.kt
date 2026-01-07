@@ -43,7 +43,9 @@ interface HistoriqueIncidentRepository : JpaRepository<HistoriqueIncident, Int>
 interface CaserneRepository : JpaRepository<Caserne, Int>
 
 @Repository
-interface TypeIncidentRepository : JpaRepository<TypeIncident, Int>
+interface TypeIncidentRepository : JpaRepository<TypeIncident, Int> {
+    fun findByNomIgnoreCase(nom: String): TypeIncident?
+}
 
 @Repository
 interface HopitalRepository : JpaRepository<Hopital, Int>
@@ -79,8 +81,3 @@ interface VehiculeSpecialiteRepository : JpaRepository<VehiculeSpecialite, Strin
 
 @Repository
 interface IncidentSpecialiteRepository : JpaRepository<IncidentSpecialite, String>
-
-@Repository
-interface TypeIncidentRepository : JpaRepository<TypeIncident, Int> {
-    fun findByNomIgnoreCase(nom: String): TypeIncident?
-}
