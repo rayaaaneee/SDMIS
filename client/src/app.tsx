@@ -14,6 +14,10 @@ const App = () => {
     const navigate = useNavigate();
     const { isAuthenticated, isLoading } = useAuth();
 
+    useEffect(() => {
+        document.title = "SDMIS Client Portal";
+    }, []);
+
     // Only check auth on initial mount, NOT on route changes
     useEffect(() => {
         if (isLoading) return;
@@ -34,6 +38,10 @@ const App = () => {
     }, [isAuthenticated, isLoading]);
 
     const isAuthRoute = location.pathname.startsWith("/auth");
+    const isDevelopment = import.meta.env.MODE === 'development' || import.meta.env.DEV;
+    const isDebugPage = location.pathname === '/auth/debug';
+    // Show menu on debug page in development mode
+    const shouldShowMenu = !isAuthRoute || (isDebugPage && isDevelopment);
 
     if (isLoading) {
         return (
@@ -62,8 +70,8 @@ const App = () => {
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
-            {/* Menu uniquement si connecté ET hors /auth/* */}
-            {(!isAuthRoute && isAuthenticated) ? (
+            {/* Menu uniquement si connecté ET (hors /auth/* OU page debug en dev) */}
+            {(shouldShowMenu && isAuthenticated) ? (
                 <Box sx={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
                     <NavBar/>
                     <Box component="main" sx={{ flexGrow: 1, width: '100%', height: '100%' }}>

@@ -1,16 +1,21 @@
 import { useAuth } from "@/hooks/use-auth";
-import keycloak from "@/auth/keycloak";
+import {
+    Box,
+    Paper,
+    Typography,
+    Button,
+    Stack,
+    Chip,
+    Alert,
+} from '@mui/material';
+import {
+    Login as LoginIcon,
+    Logout as LogoutIcon,
+} from '@mui/icons-material';
 
 const SignIn = () => {
+    
     const { isAuthenticated, user, login, logout } = useAuth();
-    //const navigate = useNavigate();
-
-    // Don't redirect here - let App.tsx handle it to avoid double redirects
-    // useEffect(() => {
-    //     if (isAuthenticated) {
-    //         navigate("/", { replace: true });
-    //     }
-    // }, [isAuthenticated, navigate]);
 
     const handleLogin = () => {
         login();
@@ -21,105 +26,144 @@ const SignIn = () => {
     };
 
     return (
-        <div
-            style={{
-                minHeight: "100vh",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "#0f172a",
-                color: "white",
+        <Box
+            sx={{
+                minHeight: '100vh',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                bgcolor: 'background.default',
+                py: 4,
             }}
         >
-            <div
-                style={{
-                    padding: "32px",
-                    borderRadius: "16px",
-                    background: "#020617",
-                    boxShadow: "0 20px 40px rgba(0,0,0,0.4)",
-                    maxWidth: "480px",
-                    width: "100%",
+            <Paper
+                elevation={3}
+                sx={{
+                    p: 4,
+                    borderRadius: 3,
+                    maxWidth: 480,
+                    width: '100%',
+                    mx: 2,
                 }}
             >
-                <h1 style={{ fontSize: "1.8rem", marginBottom: "8px" }}>
+                <Typography
+                    variant="h4"
+                    component="h1"
+                    gutterBottom
+                    fontWeight={700}
+                    color="primary"
+                    sx={{ mb: 1 }}
+                >
                     Connexion
-                </h1>
+                </Typography>
 
                 {!isAuthenticated && (
-                    <>
-                        <p style={{ marginBottom: "24px", color: "#cbd5f5" }}>
-                            Connecte-toi via Keycloak pour accéder à l’application.
-                        </p>
+                    <Stack spacing={3}>
+                        <Typography variant="body1" color="text.secondary">
+                            Connecte-toi via Keycloak pour accéder à l'application.
+                        </Typography>
 
-                        <button
+                        <Button
                             onClick={handleLogin}
-                            style={{
-                                width: "100%",
-                                padding: "10px 16px",
-                                borderRadius: "10px",
-                                border: "none",
-                                background: "#2563eb",
-                                color: "white",
+                            variant="contained"
+                            color="primary"
+                            size="large"
+                            fullWidth
+                            startIcon={<LoginIcon />}
+                            sx={{
+                                py: 1.5,
+                                fontSize: '1rem',
                                 fontWeight: 600,
-                                cursor: "pointer",
                             }}
                         >
                             Se connecter
-                        </button>
-                    </>
+                        </Button>
+                    </Stack>
                 )}
 
                 {isAuthenticated && user && (
-                    <>
-                        <div style={{ marginBottom: "24px" }}>
-                            <p style={{ marginBottom: "8px", color: "#a5b4fc", fontSize: "0.9rem" }}>
+                    <Stack spacing={3}>
+                        <Box>
+                            <Typography
+                                variant="body2"
+                                color="text.secondary"
+                                gutterBottom
+                                sx={{ mb: 2 }}
+                            >
                                 Connecté en tant que
-                            </p>
-                            <div style={{ 
-                                background: "#1e293b", 
-                                padding: "16px", 
-                                borderRadius: "8px",
-                                marginBottom: "16px"
-                            }}>
-                                <p style={{ marginBottom: "4px", color: "#e2e8f0" }}>
-                                    <strong>Nom d'utilisateur:</strong> {user.username || "N/A"}
-                                </p>
-                                <p style={{ marginBottom: "4px", color: "#e2e8f0" }}>
-                                    <strong>Email:</strong> {user.email || "N/A"}
-                                </p>
-                                <p style={{ color: "#e2e8f0" }}>
-                                    <strong>Nom:</strong> {user.name || "N/A"}
-                                </p>
-                            </div>
-                            <p style={{ fontSize: "0.85rem", color: "#64748b", fontStyle: "italic" }}>
-                                💡 Ces données sont stockées dans la variable <code style={{ 
-                                    background: "#1e293b", 
-                                    padding: "2px 6px", 
-                                    borderRadius: "4px",
-                                    color: "#60a5fa"
-                                }}>user</code> via useAuth()
-                            </p>
-                        </div>
+                            </Typography>
+                            
+                            <Paper
+                                elevation={0}
+                                sx={{
+                                    bgcolor: 'background.default',
+                                    p: 2,
+                                    borderRadius: 2,
+                                    mb: 2,
+                                }}
+                            >
+                                <Stack spacing={1}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <Typography variant="body2" fontWeight={600}>
+                                            Nom d'utilisateur:
+                                        </Typography>
+                                        <Typography variant="body2" color="text.secondary">
+                                            {user.username || "N/A"}
+                                        </Typography>
+                                    </Box>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <Typography variant="body2" fontWeight={600}>
+                                            Email:
+                                        </Typography>
+                                        <Typography variant="body2" color="text.secondary">
+                                            {user.email || "N/A"}
+                                        </Typography>
+                                    </Box>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <Typography variant="body2" fontWeight={600}>
+                                            Nom:
+                                        </Typography>
+                                        <Typography variant="body2" color="text.secondary">
+                                            {user.name || "N/A"}
+                                        </Typography>
+                                    </Box>
+                                </Stack>
+                            </Paper>
+                            
+                            <Alert severity="info" sx={{ fontSize: '0.875rem' }}>
+                                💡 Ces données sont stockées dans la variable{' '}
+                                <Chip
+                                    label="user"
+                                    size="small"
+                                    sx={{
+                                        fontFamily: 'monospace',
+                                        fontSize: '0.8rem',
+                                        height: 22,
+                                    }}
+                                />{' '}
+                                via useAuth()
+                            </Alert>
+                        </Box>
 
-                        <button
+                        <Button
                             onClick={handleLogout}
-                            style={{
-                                width: "100%",
-                                padding: "10px 16px",
-                                borderRadius: "10px",
-                                border: "1px solid #f97316",
-                                background: "transparent",
-                                color: "#f97316",
+                            variant="outlined"
+                            color="error"
+                            size="large"
+                            fullWidth
+                            startIcon={<LogoutIcon />}
+                            sx={{
+                                py: 1.5,
+                                fontSize: '1rem',
                                 fontWeight: 500,
-                                cursor: "pointer",
                             }}
                         >
                             Se déconnecter
-                        </button>
-                    </>
+                        </Button>
+                    </Stack>
                 )}
-            </div>
-        </div>
+            </Paper>
+        </Box>
     );
 };
 

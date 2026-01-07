@@ -1,261 +1,23 @@
-/* Custom Blue Theme for SDMIS */
+/* ==========================================================================
+   SDMIS Blue Theme - Material UI Design System
+   Custom Enhancements & Advanced Features
+   ========================================================================== */
 
-/* Background gradient bleu moderne */
+/* ==========================================================================
+   1. ANIMATIONS - Material UI Motion
+   ========================================================================== */
+
 body {
-    background: linear-gradient(135deg, #667eea 0%, #5778bf 100%);
-    min-height: 100vh;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-/* Container principal */
-#kc-header-wrapper {
-    display: none; /* Cache le header par défaut */
-}
-
-.login-pf-page {
-    padding: 0;
-    height: 100%;
-    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
+    background: #dce9ff !important;
 }
 
-/* Carte de login */
-#kc-form-wrapper,
-#kc-info-wrapper,
-.card-pf {
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-    padding: 40px;
-    border: none;
-}
-
-.card-pf {
-    width: 70%;
-}
-
-#kc-container-wrapper {
-    max-width: 450px;
-    margin: 0 auto;
-}
-
-/* Logo/Titre */
-#kc-header {
-    display: none;
-}
-
-#kc-header-wrapper #kc-header {
-    font-size: 28px;
-    font-weight: 700;
-    color: #667eea;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-/* Formulaire */
-.form-group {
-    margin-bottom: 20px;
-}
-
-.form-control {
-    height: 48px;
-    border: 2px solid #e0e7ff;
-    border-radius: 12px;
-    padding: 12px 16px;
-    font-size: 15px;
-    transition: all 0.3s ease;
-    background: #f8fafc;
-}
-
-.form-control:focus {
-    border-color: #667eea;
-    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
-    outline: none;
-    background: white;
-}
-
-/* Labels */
-label {
-    font-weight: 600;
-    color: #1e293b;
-    margin-bottom: 8px;
-    display: block;
-    font-size: 14px;
-}
-
-/* Bouton principal */
-#kc-login,
-.btn-primary,
-input[type="submit"] {
-    background: linear-gradient(135deg, #667eea 0%, #4364b5 100%);
-    border: none;
-    border-radius: 12px;
-    height: 50px;
-    font-size: 16px;
-    font-weight: 600;
-    text-transform: none;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-    width: 100%;
-    cursor: pointer;
-}
-
-#kc-login:hover,
-.btn-primary:hover,
-input[type="submit"]:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
-}
-
-#kc-login:active,
-.btn-primary:active,
-input[type="submit"]:active {
-    transform: translateY(0);
-}
-
-/* Liens */
-a {
-    color: #667eea;
-    text-decoration: none;
-    font-weight: 500;
-    transition: color 0.3s ease;
-}
-
-a:hover {
-    color: #4b4ba2;
-    text-decoration: none;
-}
-
-/* Remember me / Forgot password */
-#kc-form-options {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 16px;
-    font-size: 14px;
-}
-
-/* Checkbox personnalisé */
-input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    border: 2px solid #667eea;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-/* Messages d'erreur */
-.alert-error {
-    background: #fee;
-    border: 2px solid #fcc;
-    border-radius: 12px;
-    padding: 12px 16px;
-    color: #c33;
-    margin-bottom: 20px;
-    font-size: 14px;
-}
-
-/* Messages de succès */
-.alert-success {
-    background: #efe;
-    border: 2px solid #cfc;
-    border-radius: 12px;
-    padding: 12px 16px;
-    color: #3c3;
-    margin-bottom: 20px;
-    font-size: 14px;
-}
-
-/* Messages d'info */
-.alert-info {
-    background: #e7f3ff;
-    border: 2px solid #b3d9ff;
-    border-radius: 12px;
-    padding: 12px 16px;
-    color: #0066cc;
-    margin-bottom: 20px;
-    font-size: 14px;
-}
-
-/* Register link */
-#kc-registration {
-    text-align: center;
-    margin-top: 24px;
-    padding-top: 24px;
-    border-top: 1px solid #e2e8f0;
-}
-
-#kc-registration span {
-    color: #64748b;
-    font-size: 14px;
-}
-
-#kc-registration a {
-    font-weight: 600;
-    margin-left: 6px;
-}
-
-/* Social providers */
-#kc-social-providers {
-    margin-top: 30px;
-    padding-top: 30px;
-    border-top: 1px solid #e2e8f0;
-}
-
-#kc-social-providers ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-#kc-social-providers li {
-    margin-bottom: 12px;
-}
-
-#kc-social-providers a {
-    display: block;
-    padding: 12px;
-    border: 2px solid #e0e7ff;
-    border-radius: 12px;
-    text-align: center;
-    background: white;
-    transition: all 0.3s ease;
-}
-
-#kc-social-providers a:hover {
-    border-color: #667eea;
-    background: #f8fafc;
-}
-
-/* Info messages */
-#kc-info-message {
-    background: white;
-    border-radius: 16px;
-    padding: 24px;
-    margin-top: 20px;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-    #kc-container-wrapper {
-        max-width: 95%;
-        padding: 20px;
-    }
-    
-    #kc-form-wrapper,
-    #kc-info-wrapper,
-    .card-pf {
-        padding: 24px;
-    }
-}
-
-/* Animation d'entrée */
-@keyframes fadeInUp {
+@keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(30px);
+        transform: translateY(8px);
     }
     to {
         opacity: 1;
@@ -263,6 +25,461 @@ input[type="checkbox"] {
     }
 }
 
-#kc-container-wrapper {
-    animation: fadeInUp 0.6s ease-out;
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.card-pf {
+    animation: fadeIn 225ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.alert {
+    animation: slideIn 225ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   1.5. REGISTRATION PAGE - Two-Column Layout
+   ========================================================================== */
+
+/* Registration grid - two columns side by side */
+.registration-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.registration-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* Adjust form group margins in registration grid */
+.registration-grid .form-group {
+    margin-bottom: 24px;
+}
+
+/* Last item in column should have no margin */
+.registration-column > .form-group:last-child {
+    margin-bottom: 0;
+}
+
+/* Responsive: stack columns on mobile */
+@media (max-width: 768px) {
+    .registration-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+    
+    .registration-column > .form-group:last-child {
+        margin-bottom: 24px;
+    }
+}
+
+/* Make registration card slightly wider to accommodate two columns */
+#kc-register-form .card-pf,
+body.login-pf #kc-register .card-pf {
+    max-width: 720px;
+}
+
+@media (max-width: 768px) {
+    #kc-register-form .card-pf,
+    body.login-pf #kc-register .card-pf {
+        max-width: 480px;
+    }
+}
+
+/* Back to login link - matches MUI Link style */
+#kc-register-form #kc-form-options a {
+    color: #3b82f6;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.875rem;
+    transition: color 200ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+}
+
+#kc-register-form #kc-form-options a:hover {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   2. SOCIAL PROVIDERS - Material UI Button Outlined Style
+   ========================================================================== */
+
+#kc-social-providers {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+#kc-social-providers ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#kc-social-providers li {
+    margin: 0;
+}
+
+#kc-social-providers a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 10px 20px;
+    border: 1px solid rgba(0, 0, 0, 0.23);
+    border-radius: 8px;
+    background: #ffffff;
+    color: rgba(0, 0, 0, 0.87);
+    text-decoration: none;
+    font-family: 'Inter', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+    font-weight: 500;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    letter-spacing: 0.02857em;
+    transition: background-color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
+                border-color 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms,
+                box-shadow 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+}
+
+#kc-social-providers a:hover {
+    background: rgba(59, 130, 246, 0.04);
+    border-color: #3b82f6;
+    box-shadow: 0px 2px 4px -1px rgba(0, 0, 0, 0.2),
+                0px 4px 5px 0px rgba(0, 0, 0, 0.14),
+                0px 1px 10px 0px rgba(0, 0, 0, 0.12);
+}
+
+#kc-social-providers a:active {
+    background: rgba(59, 130, 246, 0.12);
+}
+
+/* ==========================================================================
+   3. FOCUS STATES - Material UI Ripple Effect Simulation
+   ========================================================================== */
+
+*:focus {
+    outline: none;
+}
+
+*:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+button:focus-visible,
+input[type="submit"]:focus-visible {
+    outline-offset: -2px;
+}
+
+/* ==========================================================================
+   4. FORM VALIDATION STATES
+   ========================================================================== */
+
+/* Error state - matches MUI error color */
+input.error,
+input[aria-invalid="true"],
+input:invalid:not(:focus):not(:placeholder-shown) {
+    border-color: #d32f2f !important;
+}
+
+input.error:focus,
+input[aria-invalid="true"]:focus {
+    border-color: #d32f2f !important;
+    border-width: 2px;
+}
+
+/* Success state - matches MUI success color */
+input.success,
+input[aria-invalid="false"] {
+    border-color: #2e7d32;
+}
+
+/* Error message */
+.error-message,
+.text-danger,
+.help-block.error {
+    color: #d32f2f;
+    font-size: 0.75rem;
+    line-height: 1.66;
+    letter-spacing: 0.03333em;
+    margin-top: 4px;
+    margin-left: 14px;
+}
+
+/* ==========================================================================
+   5. LOADING STATES
+   ========================================================================== */
+
+/* Loading spinner */
+.spinner,
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+button.loading,
+.btn-primary.loading {
+    position: relative;
+    color: transparent;
+}
+
+button.loading::after,
+.btn-primary.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    margin-left: -10px;
+    margin-top: -10px;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+}
+
+/* ==========================================================================
+   6. PASSWORD STRENGTH INDICATOR
+   ========================================================================== */
+
+.password-strength {
+    margin-top: 8px;
+    display: flex;
+    gap: 4px;
+    height: 4px;
+}
+
+.password-strength-bar {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.12);
+    border-radius: 2px;
+    transition: background-color 200ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+}
+
+.password-strength-bar.active-weak {
+    background: #d32f2f;
+}
+
+.password-strength-bar.active-medium {
+    background: #ed6c02;
+}
+
+.password-strength-bar.active-strong {
+    background: #2e7d32;
+}
+
+/* ==========================================================================
+   7. TOOLTIPS - Material UI Tooltip Style
+   ========================================================================== */
+
+.tooltip {
+    position: relative;
+    display: inline-block;
+}
+
+.tooltip .tooltiptext {
+    visibility: hidden;
+    background-color: rgba(97, 97, 97, 0.92);
+    color: #ffffff;
+    text-align: center;
+    border-radius: 4px;
+    padding: 6px 12px;
+    position: absolute;
+    z-index: 1500;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms;
+    font-size: 0.625rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.01071em;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.tooltip .tooltiptext::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -4px;
+    border-width: 4px;
+    border-style: solid;
+    border-color: rgba(97, 97, 97, 0.92) transparent transparent transparent;
+}
+
+.tooltip:hover .tooltiptext,
+.tooltip:focus .tooltiptext {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* ==========================================================================
+   8. DIVIDER - Material UI Divider
+   ========================================================================== */
+
+.divider,
+hr {
+    border: none;
+    height: 1px;
+    background-color: rgba(0, 0, 0, 0.12);
+    margin: 24px 0;
+}
+
+.divider-text {
+    display: flex;
+    align-items: center;
+    margin: 24px 0;
+    color: rgba(0, 0, 0, 0.6);
+    font-size: 0.875rem;
+}
+
+.divider-text::before,
+.divider-text::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+.divider-text::before {
+    margin-right: 16px;
+}
+
+.divider-text::after {
+    margin-left: 16px;
+}
+
+/* ==========================================================================
+   9. ACCESSIBILITY IMPROVEMENTS
+   ========================================================================== */
+
+.sr-only,
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
+/* Skip to main content link */
+.skip-link {
+    position: absolute;
+    top: -40px;
+    left: 0;
+    background: #3b82f6;
+    color: white;
+    padding: 8px 16px;
+    text-decoration: none;
+    border-radius: 0 0 4px 0;
+    z-index: 100;
+}
+
+.skip-link:focus {
+    top: 0;
+}
+
+/* ==========================================================================
+   10. PRINT STYLES
+   ========================================================================== */
+
+@media print {
+    body.login-pf {
+        background: white;
+    }
+
+    .card-pf {
+        box-shadow: none;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    button,
+    .btn-primary {
+        border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+}
+
+/* ==========================================================================
+   11. HIGH CONTRAST MODE
+   ========================================================================== */
+
+@media (prefers-contrast: high) {
+    body.login-pf {
+        background: white;
+    }
+
+    .card-pf {
+        border: 2px solid #000000;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"] {
+        border: 2px solid #000000;
+    }
+
+    button,
+    .btn-primary {
+        border: 2px solid #000000;
+    }
+
+    a {
+        text-decoration: underline;
+    }
+}
+
+/* ==========================================================================
+   12. REDUCED MOTION
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ==========================================================================
+   13. DARK MODE SUPPORT (Future Enhancement)
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+    /* Dark mode variables would go here */
+    /* Currently using light theme only */
 }

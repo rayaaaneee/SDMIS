@@ -1,21 +1,10 @@
-import React, {
-    useCallback,
-    useMemo,
-    useRef,
-    useState,
-    type FC,
-} from "react";
-import {
-    GoogleMap,
-    Marker,
-    TrafficLayer,
-    Autocomplete,
-    OverlayView,
-    useJsApiLoader,
-} from "@react-google-maps/api";
+import React, { useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
+import { GoogleMap, Marker, TrafficLayer, Autocomplete, OverlayView, useJsApiLoader } from "@react-google-maps/api";
 import { IoMdClose } from "react-icons/io";
+import { Paper, TextField, InputAdornment, IconButton, Box, CircularProgress, Typography, Alert, Container } from '@mui/material';
+import { Search as SearchIcon } from '@mui/icons-material';
 
-import IncidentsSidebar from "./incidents-sidebar";
+import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -24,8 +13,8 @@ import station from "@/assets/icons/station.svg";
 import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
-import { useCasernes } from "./utils/useCasernes";
-import { buildIcon, normalizeType } from "./utils/mapIcons";
+import { buildIcon } from "./utils/mapIcons";
+import { Client } from "@stomp/stompjs";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -33,6 +22,9 @@ const containerStyle: React.CSSProperties = {
 };
 
 const libraries: ("places")[] = ["places"];
+const libraries: (
+    "places" | "drawing" | "geometry" | "visualization"
+)[] = ["places"];
 
 const MapView: FC = () => {
     const mapRef = useRef<google.maps.Map | null>(null);
@@ -161,16 +153,97 @@ const MapView: FC = () => {
         mapRef.current?.setZoom(17);
     }, []);
 
-    const handleMapTypeChange = useCallback(
-        (type: "roadmap" | "satellite" | "hybrid" | "terrain") => {
-            setMapType(type);
-            mapRef.current?.setMapTypeId(type);
-        },
-        []
-    );
+    const onUnmountMap = useCallback(() => {
+        mapRef.current = null;
+    }, []);
 
-    if (loadError) return <div>Erreur de chargement Google Maps</div>;
-    if (!isLoaded) return <div>Chargement de la carte…</div>;
+        // 🧠 fonction de mise à jour centrale, utilisée par la WebSocket
+    const applyIncidentFromServer = useCallback((payload: Incident) => {
+        if (payload.latitude == null || payload.longitude == null) {
+            console.warn("[INCIDENT] Incident sans coordonnées, ignoré");
+            return;
+        }
+
+    }, []);
+
+    // STOMP : création + mise à jour temps réel
+    useEffect(() => {
+        const client = new Client({
+            brokerURL: "ws://localhost:8081/ws",
+            reconnectDelay: 5000,
+            debug: (str: string) => console.debug("[STOMP]", str),
+        });
+
+        client.onConnect = () => {
+            console.log("[STOMP] Connected");
+
+            client.subscribe("/topic/incidents", (msg) => {
+                try {
+                    const payload = JSON.parse(msg.body) as Incident;
+                    console.log("[STOMP] message reçu :", payload);
+                    applyIncidentFromServer(payload);
+                } catch (e) {
+                    console.error("Failed parsing incident message", e);
+                }
+            });
+        };
+
+        client.onStompError = (frame) => {
+            console.error(
+                "[STOMP] Broker error",
+                frame.headers["message"],
+                frame.body
+            );
+        };
+
+        client.activate();
+
+        return () => {
+            client.deactivate();
+        };
+    }, [applyIncidentFromServer]);
+
+    // ✅ gestion des états de chargement/erreur Google Maps
+    if (loadError) {
+        return (
+            <Box
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '100vh',
+                    bgcolor: 'background.default',
+                }}
+            >
+                <Container maxWidth="sm">
+                    <Alert severity="error" sx={{ fontSize: '1rem' }}>
+                        Erreur de chargement de Google Maps
+                    </Alert>
+                </Container>
+            </Box>
+        );
+    }
+
+    if (!isLoaded) {
+        return (
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '100vh',
+                    bgcolor: 'background.default',
+                    gap: 3,
+                }}
+            >
+                <CircularProgress size={60} />
+                <Typography variant="h6" color="text.secondary">
+                    Chargement de la carte...
+                </Typography>
+            </Box>
+        );
+    }
 
     return (
         <GoogleMap
@@ -180,20 +253,48 @@ const MapView: FC = () => {
             onLoad={onLoadMap}
             onUnmount={onUnmountMap}
         >
-            {/* Search */}
-            <form className="absolute top-4 left-4 z-10 w-[300px]">
-                <Autocomplete
-                    onLoad={onLoadAutocomplete}
-                    onPlaceChanged={onPlaceChanged}
-                >
-                    <input
-                        ref={autocompleteInputRef}
-                        defaultValue={markerPosition.name}
-                        className="w-full h-[40px] px-4 rounded-md bg-white shadow-md"
-                        placeholder="Rechercher un lieu…"
-                    />
-                </Autocomplete>
-            </form>
+            
+            <Paper
+                elevation={3}
+                sx={{
+                    position: 'absolute',
+                    top: 16,
+                    left: 16,
+                    zIndex: 10,
+                    width: { xs: '90%', sm: 350 },
+                    maxWidth: 400,
+                }}
+            >
+                <form onSubmit={(e) => e.preventDefault()}>
+                    <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
+                        <TextField
+                            defaultValue={markerPosition.name}
+                            inputRef={autocompleteInputRef}
+                            fullWidth
+                            placeholder="Search a place..."
+                            variant="outlined"
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon color="action" />
+                                    </InputAdornment>
+                                ),
+                                sx: {
+                                    bgcolor: 'background.paper',
+                                    '& fieldset': {
+                                        border: 'none',
+                                    },
+                                },
+                            }}
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    borderRadius: 2,
+                                },
+                            }}
+                        />
+                    </Autocomplete>
+                </form>
+            </Paper>
 
             {/* Controls */}
             <div className="absolute top-4 right-4 z-10 flex gap-2">
@@ -271,17 +372,38 @@ const MapView: FC = () => {
                 )}
 
             {place && (
-                <OverlayView
-                    position={markerPosition}
-                    mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
-                >
-                    <div className="relative bg-white p-4 rounded-lg shadow-lg">
-                        <IoMdClose
-                            className="absolute top-2 right-2 cursor-pointer"
+                <OverlayView position={markerPosition} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}>
+                    <Paper
+                        elevation={4}
+                        sx={{
+                            position: 'relative',
+                            cursor: 'auto',
+                            width: { xs: 280, sm: 320 },
+                            maxHeight: 500,
+                            overflowY: 'auto',
+                            p: 2,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 2,
+                        }}
+                    >
+                        <IconButton
                             onClick={() => setPlace(null)}
-                        />
-                        <strong>{place.name}</strong>
-                    </div>
+                            sx={{
+                                position: 'absolute',
+                                top: 8,
+                                right: 8,
+                                color: 'text.secondary',
+                                '&:hover': {
+                                    color: 'text.primary',
+                                },
+                            }}
+                            size="small"
+                        >
+                            <IoMdClose size={20} />
+                        </IconButton>
+                        {/* ...keep your existing overlay markup here... */}
+                    </Paper>
                 </OverlayView>
             )}
 

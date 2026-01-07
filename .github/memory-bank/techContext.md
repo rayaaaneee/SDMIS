@@ -1,16 +1,57 @@
 # Tech Context
 
+# Tech Context
+
+## 🎨 UI Framework & Design System
+
+### Material UI (MUI) - Framework Principal
+- **Version**: @mui/material v7.3.6, @mui/icons-material v7.3.6
+- **Styling Engine**: Emotion (@emotion/react, @emotion/styled) pour CSS-in-JS
+- **État**: Installé mais sous-utilisé (seulement Tabs/Tab/Box sur account page)
+- **Objectif**: Framework UI principal pour toute l'interface
+
+### Migration UI en Cours
+- **De**: Tailwind CSS + CSS custom (legacy)
+- **Vers**: 100% Material UI avec ThemeProvider
+- **Approche**: Migration progressive composant par composant
+- **Priorité**: Navbar → Account → Auth → Forms → Layout
+
+### CSS Legacy (À Supprimer)
+- `/client/src/assets/css/maps.css` - Styling carte (à migrer MUI)
+- `/client/src/assets/css/styles.css` - Styles globaux custom (à migrer MUI)
+- Classes Tailwind utilisées partout (flex, gap, text-*, bg-*, etc.) - à remplacer par sx prop MUI
+
+### Design System Cible
+- **Palette**: 
+  - Primary: Bleu (#3b82f6)
+  - Secondary: À définir
+  - Error, Warning, Info, Success: Palette MUI standard
+- **Typography**: Scale harmonieuse à définir (h1-h6, body, caption)
+- **Spacing**: Système basé sur 8px (theme.spacing)
+- **Breakpoints**: xs, sm, md, lg, xl (MUI defaults)
+- **Style**: Material Design 3, sobre, professionnel
+
+---
+
 ## Languages & Frameworks
 - HTML5 for structure and canvas element.
 - CSS for layout, sticky CVE panel, and retro-styled UI.
 - Vanilla JavaScript modules for game logic and state.
+- **React/TypeScript Frontend**: Client uses React 19, TypeScript, Vite for the main application.
+- **Material UI (MUI)**: Google's Material UI library (@mui/material v7.3.6, @mui/icons-material v7.3.6) used for UI components like tabs, buttons, and icons. Integrated with Emotion for styling (@emotion/react, @emotion/styled).
 
 ## Tooling Constraints
 - No external libraries for core gameplay; only native browser APIs.
 - Existing `client/` folder will host static assets, map image, and scripts.
 - Optional future Node.js/TypeScript backend (scaffold present in `server/`).
 
+## Tooling & Development
+- **Environment Variables**: Vite provides environment variables via `import.meta.env`. Common checks: `import.meta.env.DEV` (boolean, true in dev), `import.meta.env.PROD` (boolean, true in production), `import.meta.env.MODE` (string, 'development' or 'production'). Used for conditional feature rendering (e.g., debug tools only in development).
+- **Authentication Debugging Tools**: Debug page at `/auth/debug` provides real-time visibility into authentication state, user context, Keycloak token parsing, and automated issue detection. Essential for troubleshooting user data null/undefined issues. Console logging enhanced with emoji markers for visual identification of auth events. Debug link conditionally shown in navbar only during development.
+
 ## Data & Assets
+- **User Data Management**: User authentication data stored in React Context (AuthProvider) after successful Keycloak authentication. Data includes username, email, and name extracted from JWT token. Accessible via `useAuth()` hook throughout application. Data persists in memory during session and is automatically refreshed with token renewal.
+- **User Data Documentation**: Comprehensive guide at `/client/USER-DATA-STORAGE.md` covers storage mechanisms, access patterns, type definitions, examples, and best practices.
 - **Authentication System**: Basic credentials authentication using bcrypt (v5.1.1) for password hashing. User table includes username (UNIQUE), email (UNIQUE), password_hash, and created_at timestamp.
 - **Authentication Dependencies**: bcrypt for password hashing, express-session for session management, @types/bcrypt for TypeScript support. Sessions stored in MemoryStore with httpOnly cookies and 24-hour expiry.
 - **Authentication Flow**: Users register via POST `/auth/register` with username/email/password → server hashes password with bcrypt → stores user in database → creates session. Login via POST `/auth/login` compares password with hash → creates session on success.
