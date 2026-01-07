@@ -45,7 +45,6 @@ test:client:
 build:images:
   stage: build
   image: docker:27
-  privileged: true
   services:
     - name: docker:27-dind
       command: ["--tls=false"]
