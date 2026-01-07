@@ -4,7 +4,7 @@ import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 import type { Incident as SidebarIncident } from "../incidents-sidebar";
 
-type IncidentPayload = {
+export type IncidentPayload = {
     id?: number;
     type?: string;
     latitude?: number;

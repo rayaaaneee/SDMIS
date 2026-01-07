@@ -2,6 +2,13 @@
 
 ## Status Summary (2025-12-04)
 
+### Latest Updates (2026-01-07)
+
+- **Menu visibility on /auth/debug fixed**: Updated app.tsx to display navbar on `/auth/debug` page when in development mode. The conditional logic now checks `shouldShowMenu = isAuthenticated && (!isAuthRoute || (isDebugPage && isDevelopment))`, allowing developers to navigate from the debug page. Also fixed the redirect logic with exception `!(isDebugPage && isDevelopment)` to prevent authenticated users from being redirected away from debug page in development mode.
+- **Keycloak registration page styling**: Added MUI Link styling to "Back to login" link on registration page (color #3b82f6, font-weight 500, hover effects) for visual consistency with login page.
+
+### Previous Updates
+
 - 2026-01-06: Simulator now loads casernes from `/api/infrastructure/casernes` and draws them on the map using DB coordinates (with labels when zoomed), falling back to default Lyon points if the API returns none.
 
 - 2026-01-06: Simulator now loads casernes from `/api/infrastructure/casernes` and draws them on the map using DB coordinates (with labels when zoomed), falling back to default Lyon points if the API returns none.

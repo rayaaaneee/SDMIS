@@ -19,6 +19,7 @@
 - **Persistence Layer**: Future API endpoints map to the supplied schema (Users, Items, Fights, CVEs). Initial phase may stub services.
 
 ## Key Patterns
+- **Conditional Menu Display**: App.tsx uses conditional logic to show/hide the navbar based on authentication status and route. Menu displays when `shouldShowMenu = isAuthenticated && (!isAuthRoute || (isDebugPage && isDevelopment))`, ensuring the menu appears on normal routes when authenticated, hides on auth pages (signin/signup), but shows on `/auth/debug` in development mode for easier debugging navigation.
 - **Basic Credentials Authentication**: Express server implements username/password authentication using bcrypt for password hashing. Users can register with username, email, and password via POST `/auth/register` and login via POST `/auth/login`. Session-based authentication stores user data in express-session with httpOnly cookies for security.
 - **Password Security**: Bcrypt with 10 salt rounds used for password hashing. Password hashes stored in User table with username and email UNIQUE constraints to prevent duplicates.
 - **Session Management**: Express session middleware stores authenticated user data (id, username, email) in req.session.user. Session validated on protected routes via requireAuth middleware that checks for session.user existence.

@@ -19,9 +19,11 @@ const App = () => {
         if (isLoading) return;
 
         const isAuthRoute = location.pathname.startsWith("/auth");
+        const isDebugPage = location.pathname === "/auth/debug";
+        const isDevelopment = import.meta.env.DEV;
         
-        // If authenticated and on auth route, redirect to home
-        if (isAuthenticated && isAuthRoute) {
+        // If authenticated and on auth route (except debug page in dev), redirect to home
+        if (isAuthenticated && isAuthRoute && !(isDebugPage && isDevelopment)) {
             console.log("Redirecting authenticated user away from auth page");
             navigate("/", { replace: true });
         }
@@ -34,6 +36,11 @@ const App = () => {
     }, [isAuthenticated, isLoading]);
 
     const isAuthRoute = location.pathname.startsWith("/auth");
+    const isDebugPage = location.pathname === "/auth/debug";
+    const isDevelopment = import.meta.env.DEV;
+    
+    // Show menu if: authenticated AND (not on auth route OR on debug page in dev mode)
+    const shouldShowMenu = isAuthenticated && (!isAuthRoute || (isDebugPage && isDevelopment));
 
     if (isLoading) {
         return (
@@ -62,8 +69,8 @@ const App = () => {
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
-            {/* Menu uniquement si connecté ET hors /auth/* */}
-            {(!isAuthRoute && isAuthenticated) ? (
+            {/* Menu si connecté ET (hors /auth/* OU sur /auth/debug en dev) */}
+            {shouldShowMenu ? (
                 <Box sx={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
                     <NavBar/>
                     <Box component="main" sx={{ flexGrow: 1, width: '100%', height: '100%' }}>

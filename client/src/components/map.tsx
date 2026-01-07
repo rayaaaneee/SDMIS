@@ -15,7 +15,7 @@ import {
 } from "@react-google-maps/api";
 import { IoMdClose } from "react-icons/io";
 
-import IncidentsSidebar from "./incidents-sidebar";
+import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -24,15 +24,16 @@ import station from "@/assets/icons/station.svg";
 import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
-import { useCasernes } from "./utils/useCasernes";
+import { useCasernes, type Caserne } from "./utils/useCasernes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
+import { InputAdornment, Paper, TextField } from "@mui/material";
+import { Search as SearchIcon } from "@mui/icons-material";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
     height: "100vh",
 };
 
-const libraries: ("places")[] = ["places"];
 const libraries: (
     "places" | "drawing" | "geometry" | "visualization"
 )[] = ["places"];
@@ -155,7 +156,7 @@ const MapView: FC = () => {
         setPlace(p);
     }, [initialCenter, showModal]);
 
-    const handleSelectIncident = useCallback((inc: any) => {
+    const handleSelectIncident = useCallback((inc: Incident) => {
         if (inc.latitude == null || inc.longitude == null) return;
         mapRef.current?.setCenter({
             lat: inc.latitude,
@@ -264,7 +265,7 @@ const MapView: FC = () => {
 
             {/* Casernes */}
             {casernes.map(
-                (c: any) =>
+                (c: Caserne) =>
                     c.latitude != null &&
                     c.longitude != null && (
                         <Marker
@@ -282,7 +283,7 @@ const MapView: FC = () => {
             {/* Incidents */}
             {incidentIconMap &&
                 activeIncidents.map(
-                    (inc: any) =>
+                    (inc: Incident) =>
                         inc.latitude != null &&
                         inc.longitude != null && (
                             <Marker

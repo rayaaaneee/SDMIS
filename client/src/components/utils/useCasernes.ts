@@ -3,7 +3,7 @@ import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 import keycloak from "@/auth/keycloak";
 
-type Caserne = {
+export type Caserne = {
     id: number;
     nom: string;
     latitude: number;
