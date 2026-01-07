@@ -30,6 +30,10 @@
 - NPC metadata (dialogue, rewards, tile footprints) lives in `client/src/game/data/npcs.json`, allowing world regeneration to remain stateless.
 
 ## Build & Deployment
+- **CI/CD Pipeline (GitLab CI)**: Three-stage pipeline runs on every commit to any branch:
+  - **Test Stage**: Runs Gradle tests for API (JUnit reports), npm lint + TypeScript type-check for client
+  - **Build Stage**: Builds and pushes Docker images to container registry with dual tagging (commit SHA + branch name)
+  - **Deploy Stage**: Only runs on main branch, deploys to VPS using docker-compose with rsync for config files
 - Static client served via simple HTTP server or GitHub Pages during demo.
 - Backend services (if implemented) hosted separately; API contract must respect provided schema.
 - Root `index.html` now operates as a landing page that links to `game/index.html`, which hosts the playable canvas experience.

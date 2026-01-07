@@ -184,7 +184,7 @@ const MapView: FC = () => {
             onLoad={onLoadMap}
             onUnmount={onUnmountMap}
         >
-            
+
             <Paper
                 elevation={3}
                 sx={{

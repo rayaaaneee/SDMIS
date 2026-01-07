@@ -65,8 +65,6 @@ services:
     environment:
       KEYCLOAK_ADMIN: root
       KEYCLOAK_ADMIN_PASSWORD: root
-      KC_HOSTNAME_URL: http://localhost:8080
-      KC_HOSTNAME_STRICT: "false"
       KC_PROXY: edge
       
       KC_DB: postgres
@@ -76,6 +74,12 @@ services:
       KC_DB_URL_PORT: 5432
       KC_DB_URL_DATABASE: keycloak_db
       KC_DB_SCHEMA: public
+      keycloak:
+
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME_URL: https://179.61.190.68
+      KC_HOSTNAME_STRICT: "false"
+
     ports:
       - "8080:8080"
     volumes:

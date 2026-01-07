@@ -1,18 +1,8 @@
 # Progress Log
 
-## Status Summary (2025-12-04)
+## Status Summary (2025-01-07)
 
-### Latest Updates (2026-01-07)
-
-- **Menu visibility on /auth/debug fixed**: Updated app.tsx to display navbar on `/auth/debug` page when in development mode. The conditional logic now checks `shouldShowMenu = isAuthenticated && (!isAuthRoute || (isDebugPage && isDevelopment))`, allowing developers to navigate from the debug page. Also fixed the redirect logic with exception `!(isDebugPage && isDevelopment)` to prevent authenticated users from being redirected away from debug page in development mode.
-- **Keycloak registration page styling**: Added MUI Link styling to "Back to login" link on registration page (color #3b82f6, font-weight 500, hover effects) for visual consistency with login page.
-
-### Previous Updates
-
-- 2026-01-06: Simulator now loads casernes from `/api/infrastructure/casernes` and draws them on the map using DB coordinates (with labels when zoomed), falling back to default Lyon points if the API returns none.
-
-- 2026-01-06: Simulator now loads casernes from `/api/infrastructure/casernes` and draws them on the map using DB coordinates (with labels when zoomed), falling back to default Lyon points if the API returns none.
-
+- **CI/CD Pipeline**: Configured GitLab CI to run on every commit with three stages: test, build, and deploy. Test stage validates API (Gradle tests) and client (linting + TypeScript checks). Build stage creates Docker images tagged with commit SHA and branch name for all services. Deploy stage remains restricted to main branch only.
 - Player navigation now honors a 20px tile grid across the 1000×1000 map with BFS pathfinding and camera clamping.
 - Live CVE data populates the sticky search panel, enabling deployments that spawn mobs onto vacant tiles.
 - NPC proximity now surfaces dialogue overlays and grants unique items driven by the new `npcs.json` ledger.
