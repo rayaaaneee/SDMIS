@@ -118,13 +118,7 @@ EOF"
         set -e
         cd $DEPLOY_PATH
 
-        if [ -n "$REGISTRY_USER" ]; then
-          echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-        else
-          echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-        fi
-
-        docker compose pull
-        docker compose up -d
+        if [ -n "\$REGISTRY_USER" ]; then
+          echo "\$REGISTRY_PASSWORD" | docker login -u "\$REGISTRY_USER" --password-stdin "$CI_REGISTRY"
         docker image prune -f
       "
