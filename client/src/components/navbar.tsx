@@ -1,10 +1,31 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import type { ChildrenProps } from "@/types/children";
-import type { OptionalClassNameInterface } from "@/types/classname";
-import { cn } from "@/lib/utils";
-
+import { Link, useLocation } from "react-router-dom";
+import {
+    AppBar,
+    Box,
+    Drawer,
+    IconButton,
+    List,
+    ListItem,
+    ListItemButton,
+    ListItemIcon,
+    ListItemText,
+    Toolbar,
+    Typography,
+    Button,
+    useTheme,
+    useMediaQuery,
+} from "@mui/material";
+import {
+    Menu as MenuIcon,
+    Home as HomeIcon,
+    AccountCircle as AccountIcon,
+    BugReport as DebugIcon,
+    Logout as LogoutIcon,
+} from "@mui/icons-material";
 import keycloak from "@/auth/keycloak";
+
+const DRAWER_WIDTH = 260;
 
 const handleLogout = () => {
     console.log("CLICK LOGOUT", {
@@ -17,94 +38,163 @@ const handleLogout = () => {
     });
 };
 
-const NavBar = () => {
-    const [isOpen, setIsOpen] = React.useState(false);
+interface NavBarProps {}
 
-    const toggle = () => setIsOpen(!isOpen);
+const NavBar: React.FC<NavBarProps> = () => {
+    const [mobileOpen, setMobileOpen] = React.useState(false);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+    const location = useLocation();
+    const isDevelopment = import.meta.env.MODE === 'development' || import.meta.env.DEV;
 
-    return (
-        <NavBarContainer className="!bg-blue-200">
-            {/* <Logo /> */}
-            <MenuToggle toggle={toggle} isOpen={isOpen} />
-            <MenuLinks isOpen={isOpen} />
-        </NavBarContainer>
-    );
-};
+    const handleDrawerToggle = () => {
+        setMobileOpen(!mobileOpen);
+    };
 
-const CloseIcon = () => (
-    <svg width="24" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
-        <title>Close</title>
-        <path
-            fill="white"
-            d="M9.00023 7.58599L13.9502 2.63599L15.3642 4.04999L10.4142 8.99999L15.3642 13.95L13.9502 15.364L9.00023 10.414L4.05023 15.364L2.63623 13.95L7.58623 8.99999L2.63623 4.04999L4.05023 2.63599L9.00023 7.58599Z"
-        />
-    </svg>
-);
+    const menuItems = [
+        { text: 'Home', icon: <HomeIcon />, path: '/' },
+        { text: 'Account', icon: <AccountIcon />, path: '/account' },
+        ...(isDevelopment ? [{ text: 'Debug', icon: <DebugIcon />, path: '/auth/debug' }] : []),
+    ];
 
-const MenuIcon = () => (
-    <svg
-        width="24px"
-        viewBox="0 0 20 20"
-        xmlns="http://www.w3.org/2000/svg"
-        fill="white"
-    >
-        <title>Menu</title>
-        <path d="M0 3h20v2H0V3zm0 6h20v2H0V9zm0 6h20v2H0v-2z" />
-    </svg>
-);
+    const drawer = (
+        <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {/* Logo/Title Section */}
+            <Box
+                sx={{
+                    p: 3,
+                    borderBottom: 1,
+                    borderColor: 'divider',
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                }}
+            >
+                <Typography variant="h5" fontWeight={700}>
+                    SDMIS
+                </Typography>
+                <Typography variant="caption" sx={{ opacity: 0.9 }}>
+                    Smart Data Management
+                </Typography>
+            </Box>
 
-const MenuToggle = ({ toggle, isOpen }: { toggle: () => void; isOpen: boolean }) => {
-    return (
-        <div className="block md:hidden cursor-pointer" onClick={toggle}>
-            {isOpen ? <CloseIcon /> : <MenuIcon />}
-        </div>
-    );
-};
+            {/* Navigation Menu */}
+            <List sx={{ flexGrow: 1, pt: 2 }}>
+                {menuItems.map((item) => {
+                    const isActive = location.pathname === item.path;
+                    return (
+                        <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
+                            <ListItemButton
+                                component={Link}
+                                to={item.path}
+                                onClick={isMobile ? handleDrawerToggle : undefined}
+                                selected={isActive}
+                                sx={{
+                                    mx: 1,
+                                    borderRadius: 1.5,
+                                    '&.Mui-selected': {
+                                        bgcolor: 'primary.main',
+                                        color: 'primary.contrastText',
+                                        '&:hover': {
+                                            bgcolor: 'primary.dark',
+                                        },
+                                        '& .MuiListItemIcon-root': {
+                                            color: 'primary.contrastText',
+                                        },
+                                    },
+                                    '&:hover': {
+                                        bgcolor: 'action.hover',
+                                    },
+                                }}
+                            >
+                                <ListItemIcon
+                                    sx={{
+                                        color: isActive ? 'primary.contrastText' : 'text.secondary',
+                                        minWidth: 40,
+                                    }}
+                                >
+                                    {item.icon}
+                                </ListItemIcon>
+                                <ListItemText
+                                    primary={item.text}
+                                    primaryTypographyProps={{
+                                        fontWeight: isActive ? 600 : 400,
+                                    }}
+                                />
+                            </ListItemButton>
+                        </ListItem>
+                    );
+                })}
+            </List>
 
-const MenuItem = ({ children, to = "/" }: ChildrenProps & { to?: string }) => {
-    if (!to) {
-        // Pas de lien si "to" n'est pas fourni
-        return (
-            <span className="block text-white">
-                {children}
-            </span>
-        );
-    }
-
-    return (
-        <Link to={to} className="block text-white hover:text-gray-200 transition-colors">
-            {children}
-        </Link>
-    );
-};
-
-const MenuLinks = ({ isOpen }: { isOpen: boolean; isLast?: boolean }) => {
-    return (
-        <div className={`${isOpen ? "block" : "hidden"} md:block w-full md:w-auto`}>
-            <div className="flex flex-col gap-8 items-stretch justify-start pt-4 md:pt-0">
-                <MenuItem to="/">Home</MenuItem>
-                <MenuItem to="/account">Account</MenuItem>
-                <button
+            {/* Logout Button */}
+            <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+                <Button
+                    fullWidth
+                    variant="outlined"
+                    color="error"
+                    startIcon={<LogoutIcon />}
                     onClick={handleLogout}
-                    className="px-4 py-2 text-sm rounded-md bg-white text-blue-500 hover:bg-blue-100 transition-colors"
+                    sx={{
+                        borderRadius: 1.5,
+                        textTransform: 'none',
+                        fontWeight: 500,
+                    }}
                 >
                     Logout
-                </button>
-            </div>
-        </div>
+                </Button>
+            </Box>
+        </Box>
     );
-};
 
-const NavBarContainer = ({ className, children }: ChildrenProps & OptionalClassNameInterface) => {
     return (
-        <nav
-            className={cn(
-                "flex flex-col items-start justify-start w-full md:w-[250px] min-h-screen p-8 bg-blue-500 text-white",
-                className
+        <>
+            {/* AppBar for Mobile */}
+            {isMobile && (
+                <AppBar
+                    position="fixed"
+                    sx={{
+                        zIndex: (theme) => theme.zIndex.drawer + 1,
+                    }}
+                >
+                    <Toolbar>
+                        <IconButton
+                            color="inherit"
+                            edge="start"
+                            onClick={handleDrawerToggle}
+                            sx={{ mr: 2 }}
+                        >
+                            <MenuIcon />
+                        </IconButton>
+                        <Typography variant="h6" noWrap component="div">
+                            SDMIS
+                        </Typography>
+                    </Toolbar>
+                </AppBar>
             )}
-        >
-            {children}
-        </nav>
+
+            {/* Drawer - Permanent on desktop, temporary on mobile */}
+            <Drawer
+                variant={isMobile ? 'temporary' : 'permanent'}
+                open={isMobile ? mobileOpen : true}
+                onClose={handleDrawerToggle}
+                ModalProps={{
+                    keepMounted: true, // Better mobile performance
+                }}
+                sx={{
+                    width: DRAWER_WIDTH,
+                    flexShrink: 0,
+                    '& .MuiDrawer-paper': {
+                        width: DRAWER_WIDTH,
+                        boxSizing: 'border-box',
+                        ...(isMobile && {
+                            mt: '64px', // Height of AppBar
+                        }),
+                    },
+                }}
+            >
+                {drawer}
+            </Drawer>
+        </>
     );
 };
 

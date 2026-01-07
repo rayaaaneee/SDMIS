@@ -13,6 +13,10 @@ type IncidentPayload = {
     statut?: string;
 };
 
+export const hasCoords = (i: IncidentPayload): i is IncidentPayload & { latitude: number; longitude: number } => {
+    return i.latitude != null && i.longitude != null;
+}
+
 export function useIncidents() {
     const [activeIncidents, setActiveIncidents] = useState<SidebarIncident[]>([]);
     const [historyIncidents, setHistoryIncidents] = useState<SidebarIncident[]>([]);

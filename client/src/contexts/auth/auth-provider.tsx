@@ -39,9 +39,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
                 setIsAuthenticated(authenticated);
 
-                if (authenticated) {
+                console.log("🔍 Auth Debug - Authenticated:", authenticated);
+                console.log("🔍 Auth Debug - Keycloak instance:", keycloak);
+                console.log("🔍 Auth Debug - Token parsed:", keycloak.tokenParsed);
+
+                if (authenticated && keycloak.tokenParsed) {
                     syncUserFromToken();
+                    const userData = {
+                        username: keycloak.tokenParsed.preferred_username,
+                        email: keycloak.tokenParsed.email,
+                        name: keycloak.tokenParsed.name,
+                    };
+                    console.log("🔍 Auth Debug - Setting user data:", userData);
+                    setUser(userData);
                 } else {
+                    console.warn("⚠️ Auth Debug - Not authenticated or token not parsed");
+                    console.log("⚠️ Auth Debug - Authenticated:", authenticated);
+                    console.log("⚠️ Auth Debug - Token parsed exists:", !!keycloak.tokenParsed);
                     setToken(null);
                     setUser(null);
                 }

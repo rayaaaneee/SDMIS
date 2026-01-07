@@ -2,6 +2,30 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useModal } from "@/hooks/use-modal";
 import keycloak from "@/auth/keycloak";
+import {
+    Container,
+    Box,
+    Typography,
+    Tabs,
+    Tab,
+    Card,
+    CardContent,
+    TextField,
+    Button,
+    Avatar,
+    Divider,
+    CircularProgress,
+    Alert,
+    Paper,
+    Stack,
+} from "@mui/material";
+import {
+    Edit as EditIcon,
+    Save as SaveIcon,
+    Cancel as CancelIcon,
+    Lock as LockIcon,
+    Security as SecurityIcon,
+} from "@mui/icons-material";
 
 interface UserProfile {
     username: string;
@@ -12,11 +36,13 @@ interface UserProfile {
 }
 
 const Account = () => {
-    const { user } = useAuth();
+
+    const { user, isLoading } = useAuth();
+
     const { showModal } = useModal();
     
+    const [activeTab, setActiveTab] = useState(0);
     const [isEditing, setIsEditing] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [formData, setFormData] = useState({
         username: "",
@@ -26,36 +52,42 @@ const Account = () => {
 
     // Fetch user profile on mount
     useEffect(() => {
-        const fetchProfile = async () => {
+        console.log("🔍 Account Page Debug - isLoading:", isLoading);
+        console.log("🔍 Account Page Debug - user from context:", user);
+        
+        if (isLoading) {
+            console.log("⏳ Account Page - Still loading, waiting...");
+            return;
+        }
+        
+        (async () => {
             try {
-                const token = keycloak.token;
-                const response = await fetch("http://localhost:8081/api/user/profile", {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-
-                if (!response.ok) {
-                    throw new Error("Failed to fetch profile");
+                console.log("✅ Account Page - Setting profile from user context:", user);
+                
+                if (!user) {
+                    console.error("❌ Account Page - User is null or undefined!");
+                    console.log("❌ Account Page - Keycloak authenticated:", keycloak.authenticated);
+                    console.log("❌ Account Page - Keycloak token parsed:", keycloak.tokenParsed);
+                    return;
                 }
-
-                const data: UserProfile = await response.json();
-                setProfile(data);
+                
+                setProfile({
+                    username: user?.username || "",
+                    email: user?.email || null,
+                    name: user?.name || null,
+                    firstName: null,
+                    lastName: null,
+                });
                 setFormData({
-                    username: data.username,
-                    email: data.email || "",
-                    name: data.name || "",
+                    username: user?.username || "",
+                    email: user?.email || "",
+                    name: user?.name || "",
                 });
             } catch (error) {
                 console.error("Error fetching profile:", error);
-                showModal("Erreur", "Impossible de charger les informations du profil.");
-            } finally {
-                setIsLoading(false);
             }
-        };
-
-        fetchProfile();
-    }, [showModal]);
+        }) ();
+    }, [showModal, isLoading, user]);
 
     const handleEdit = () => {
         setIsEditing(true);
@@ -124,172 +156,309 @@ const Account = () => {
 
     if (isLoading) {
         return (
-            <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
-                <div className="text-xl text-blue-600">Chargement...</div>
-            </div>
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '100vh',
+                    bgcolor: 'background.default',
+                }}
+            >
+                <CircularProgress size={60} />
+                <Typography variant="h6" color="text.secondary" sx={{ mt: 3 }}>
+                    Chargement...
+                </Typography>
+            </Box>
         );
     }
 
     if (!profile) {
         return (
-            <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
-                <div className="text-xl text-red-600">Erreur lors du chargement du profil</div>
-            </div>
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '100vh',
+                    bgcolor: 'background.default',
+                }}
+            >
+                <Alert severity="error" sx={{ mb: 2 }}>
+                    Erreur lors du chargement du profil
+                </Alert>
+            </Box>
         );
     }
 
     return (
-        <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 py-8">
-            <div className="max-w-4xl mx-auto px-4">
-                <div className="flex flex-col gap-6">
+        <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', py: 4 }}>
+            <Container maxWidth="lg">
+                <Stack spacing={4}>
                     {/* Header */}
-                    <div className="text-center mb-4">
-                        <h1 className="text-5xl font-bold bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent mb-2">
+                    <Box sx={{ textAlign: 'center', mb: 2 }}>
+                        <Typography
+                            variant="h3"
+                            component="h1"
+                            gutterBottom
+                            sx={{
+                                fontWeight: 700,
+                                background: (theme) =>
+                                    `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+                                backgroundClip: 'text',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                            }}
+                        >
                             Mon Compte
-                        </h1>
-                        <p className="text-gray-600 text-lg">
+                        </Typography>
+                        <Typography variant="h6" color="text.secondary">
                             Gérez vos informations personnelles
-                        </p>
-                    </div>
+                        </Typography>
+                    </Box>
 
-                    {/* Profile Card */}
-                    <div className="bg-white rounded-2xl border-2 border-blue-200 p-8">
-                        <div className="flex flex-col gap-6">
-                            {/* Avatar Section */}
-                            <div className="flex justify-center mb-4">
-                                <div className="w-[120px] h-[120px] rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-4xl font-bold">
-                                    {profile.username?.charAt(0).toUpperCase() || "U"}
-                                </div>
-                                {/* ) : (
-                                    <p className="text-lg text-gray-800">
-                                        {profile.username || "Non défini"}
-                                    </p>
-                                )} */}
-                            </div>
+                    {/* Main Card with Tabs */}
+                    <Paper elevation={2} sx={{ borderRadius: 3, overflow: 'hidden' }}>
+                        <Tabs
+                            value={activeTab}
+                            onChange={(_, newValue) => setActiveTab(newValue)}
+                            aria-label="profile tabs"
+                            sx={{
+                                borderBottom: 1,
+                                borderColor: 'divider',
+                                bgcolor: 'background.paper',
+                            }}
+                        >
+                            <Tab label="Profile" />
+                            <Tab label="Admin" />
+                        </Tabs>
 
-                            {/* Email Field */}
-                            <div>
-                                <label className="block text-sm font-semibold text-blue-700 mb-2">
-                                    Email
-                                </label>
-                                {isEditing ? (
-                                    <input
-                                        type="email"
-                                        value={formData.email}
-                                        onChange={(e) => handleChange("email", e.target.value)}
-                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
-                                    />
-                                ) : (
-                                    <p className="text-lg text-gray-800">
-                                        {profile.email || "Non défini"}
-                                    </p>
-                                )}
-                            </div>
+                        <Box sx={{ p: 4 }}>
+                            {activeTab === 0 && (
+                                <ProfileTab
+                                    profile={profile}
+                                    formData={formData}
+                                    isEditing={isEditing}
+                                    handleChange={handleChange}
+                                    handleEdit={handleEdit}
+                                    handleSave={handleSave}
+                                    handleCancel={handleCancel}
+                                    showModal={showModal}
+                                />
+                            )}
+                            {activeTab === 1 && <AdminTab />}
+                        </Box>
+                    </Paper>
+                </Stack>
+            </Container>
+        </Box>
+    );
+}
 
-                            {/* Name Field */}
-                            <div>
-                                <label className="block text-sm font-semibold text-blue-700 mb-2">
-                                    Nom complet
-                                </label>
-                                {isEditing ? (
-                                    <input
-                                        type="text"
-                                        value={formData.name}
-                                        onChange={(e) => handleChange("name", e.target.value)}
-                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
-                                    />
-                                ) : (
-                                    <p className="text-lg text-gray-800">
-                                        {profile.name || "Non défini"}
-                                    </p>
-                                )}
+interface ProfileTabProps {
+    profile: UserProfile;
+    formData: {
+        username: string;
+        email: string;
+        name: string;
+    };
+    isEditing: boolean;
+    handleChange: (field: string, value: string) => void;
+    handleEdit: () => void;
+    handleSave: () => void;
+    handleCancel: () => void;
+    showModal: (title: string, message: string, options?: object) => void;
+} 
 
-                            {/* Name Field */}
-                            <div>
-                                <label className="block text-sm font-semibold text-blue-700 mb-2">
-                                    Nom complet
-                                </label>
-                                {isEditing ? (
-                                    <input
-                                        type="text"
-                                        value={formData.name}
-                                        onChange={(e) => handleChange("name", e.target.value)}
-                                        className="w-full px-4 py-3 text-lg border-2 border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 hover:border-blue-400 transition-colors"
-                                    />
-                                ) : (
-                                    <p className="text-lg text-gray-800">
-                                        {user?.name || "Non défini"}
-                                    </p>
-                                )}
-                            </div>
+// Profile Tab Component
+const ProfileTab = ({ profile, formData, isEditing, handleChange, handleEdit, handleSave, handleCancel, showModal }: ProfileTabProps) => {
+    return (
+        <Stack spacing={4}>
+            {/* Profile Section */}
+            <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
+                <CardContent>
+                    <Stack spacing={3}>
+                        {/* Avatar Section */}
+                        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                            <Avatar
+                                sx={{
+                                    width: 120,
+                                    height: 120,
+                                    bgcolor: 'primary.main',
+                                    fontSize: '3rem',
+                                    fontWeight: 700,
+                                }}
+                            >
+                                {profile.username?.charAt(0).toUpperCase() || "U"}
+                            </Avatar>
+                        </Box>
 
-                            <hr className="border-gray-200" />
+                        {/* Username Field (Read-only) */}
+                        <Box>
+                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                Nom d'utilisateur
+                            </Typography>
+                            <Typography variant="body1" color="text.primary">
+                                {profile.username || "Non défini"}
+                            </Typography>
+                        </Box>
 
-                            {/* Action Buttons */}
-                            <div className="flex gap-3 justify-end">
-                                {isEditing ? (
-                                    <>
-                                        <button
-                                            onClick={handleCancel}
-                                            className="px-6 py-3 text-lg border-2 border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
-                                        >
-                                            Annuler
-                                        </button>
-                                        <button
-                                            onClick={handleSave}
-                                            className="px-6 py-3 text-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-md hover:from-blue-600 hover:to-blue-700 hover:-translate-y-0.5 transition-all"
-                                        >
-                                            Enregistrer
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button
-                                        onClick={handleEdit}
-                                        className="px-10 py-3 text-lg bg-blue-500 text-white rounded-md hover:bg-blue-600 hover:-translate-y-0.5 transition-all"
+                        {/* Email Field */}
+                        <Box>
+                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                Email
+                            </Typography>
+                            {isEditing ? (
+                                <TextField
+                                    fullWidth
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={(e) => handleChange("email", e.target.value)}
+                                    variant="outlined"
+                                />
+                            ) : (
+                                <Typography variant="body1" color="text.primary">
+                                    {profile.email || "Non défini"}
+                                </Typography>
+                            )}
+                        </Box>
+
+                        {/* Name Field */}
+                        <Box>
+                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                Nom complet
+                            </Typography>
+                            {isEditing ? (
+                                <TextField
+                                    fullWidth
+                                    type="text"
+                                    value={formData.name}
+                                    onChange={(e) => handleChange("name", e.target.value)}
+                                    variant="outlined"
+                                />
+                            ) : (
+                                <Typography variant="body1" color="text.primary">
+                                    {profile.name || "Non défini"}
+                                </Typography>
+                            )}
+                        </Box>
+
+                        <Divider sx={{ my: 2 }} />
+
+                        {/* Action Buttons */}
+                        <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
+                            {isEditing ? (
+                                <>
+                                    <Button
+                                        variant="outlined"
+                                        color="inherit"
+                                        startIcon={<CancelIcon />}
+                                        onClick={handleCancel}
                                     >
-                                        Modifier
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Security Card */}
-                    <div className="bg-white rounded-2xl border-2 border-blue-200 p-6">
-                        <h2 className="text-2xl font-bold text-blue-700 mb-4">
-                            Sécurité
-                        </h2>
-                        <div className="flex flex-col gap-3">
-                            <div className="flex justify-between items-center">
-                                <span className="text-gray-700">Mot de passe</span>
-                                <button
-                                    onClick={() => showModal(
-                                        "Changer le mot de passe",
-                                        "Cette fonctionnalité est gérée par Keycloak. Vous serez redirigé vers la page de gestion de compte."
-                                    )}
-                                    className="px-4 py-2 text-sm border-2 border-blue-500 text-blue-500 rounded-md hover:bg-blue-50 transition-colors"
+                                        Annuler
+                                    </Button>
+                                    <Button
+                                        variant="contained"
+                                        color="primary"
+                                        startIcon={<SaveIcon />}
+                                        onClick={handleSave}
+                                    >
+                                        Enregistrer
+                                    </Button>
+                                </>
+                            ) : (
+                                <Button
+                                    variant="contained"
+                                    color="primary"
+                                    startIcon={<EditIcon />}
+                                    onClick={handleEdit}
                                 >
                                     Modifier
-                                </button>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span className="text-gray-700">Authentification à deux facteurs</span>
-                                <button
-                                    onClick={() => showModal(
-                                        "2FA",
-                                        "L'authentification à deux facteurs peut être configurée dans Keycloak."
-                                    )}
-                                    className="px-4 py-2 text-sm border-2 border-blue-500 text-blue-500 rounded-md hover:bg-blue-50 transition-colors"
-                                >
-                                    Configurer
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+                                </Button>
+                            )}
+                        </Box>
+                    </Stack>
+                </CardContent>
+            </Card>
+
+            {/* Security Card */}
+            <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
+                <CardContent>
+                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+                        <SecurityIcon color="primary" sx={{ mr: 1 }} />
+                        <Typography variant="h6" fontWeight={600} color="primary">
+                            Sécurité
+                        </Typography>
+                    </Box>
+                    <Stack spacing={2}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <LockIcon fontSize="small" color="action" />
+                                <Typography variant="body1">Mot de passe</Typography>
+                            </Box>
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                onClick={() => showModal(
+                                    "Changer le mot de passe",
+                                    "Cette fonctionnalité est gérée par Keycloak. Vous serez redirigé vers la page de gestion de compte."
+                                )}
+                            >
+                                Modifier
+                            </Button>
+                        </Box>
+                        <Divider />
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <SecurityIcon fontSize="small" color="action" />
+                                <Typography variant="body1">Authentification à deux facteurs</Typography>
+                            </Box>
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                onClick={() => showModal(
+                                    "2FA",
+                                    "L'authentification à deux facteurs peut être configurée dans Keycloak."
+                                )}
+                            >
+                                Configurer
+                            </Button>
+                        </Box>
+                    </Stack>
+                </CardContent>
+            </Card>
+        </Stack>
+    );
+}
+
+// Admin Tab Component
+const AdminTab = () => {
+    return (
+        <Box sx={{ textAlign: 'center', py: 8 }}>
+            <Typography variant="h4" fontWeight={600} color="primary" gutterBottom>
+                Panneau d'Administration
+            </Typography>
+            <Typography variant="h6" color="text.secondary" sx={{ mb: 4 }}>
+                Contenu à venir...
+            </Typography>
+            <Paper
+                elevation={0}
+                sx={{
+                    mt: 4,
+                    p: 4,
+                    bgcolor: 'primary.light',
+                    borderRadius: 2,
+                    border: 2,
+                    borderColor: 'primary.main',
+                }}
+            >
+                <Typography variant="body1" color="text.secondary">
+                    Cette section contiendra les outils d'administration du système.
+                </Typography>
+            </Paper>
+        </Box>
     );
 }
 
