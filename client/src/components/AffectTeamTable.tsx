@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, forwardRef, useImperativeHandle } from "react";
 import {
     Box,
     Table,
@@ -24,17 +24,27 @@ interface AffectTeamTableProps {
     onClose: () => void;
 }
 
-export const AffectTeamTable: React.FC<AffectTeamTableProps> = ({
+export type AffectTeamTableHandle = {
+    affect: () => void;
+    getSelected: () => TeamMember[];
+    clearSelection: () => void;
+};
+
+export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTableProps>(({
     teams,
     loading,
     error,
     onAffect,
     onClose,
-}) => {
+}, ref) => {
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+
+    const isSelectable = (t: TeamMember) => t.disponibilite === true;
 
     const handleToggleSelect = (id?: number) => {
         if (!id) return;
+        const team = teams.find((t) => t.id === id);
+        if (!team || !isSelectable(team)) return;
         const newSet = new Set(selectedIds);
         if (newSet.has(id)) {
             newSet.delete(id);
@@ -45,10 +55,11 @@ export const AffectTeamTable: React.FC<AffectTeamTableProps> = ({
     };
 
     const handleSelectAll = () => {
-        if (selectedIds.size === teams.length) {
+        const selectableIds = teams.filter(isSelectable).map((t) => t.id).filter(Boolean) as number[];
+        if (selectedIds.size === selectableIds.length) {
             setSelectedIds(new Set());
         } else {
-            setSelectedIds(new Set(teams.map((t) => t.id).filter(Boolean) as number[]));
+            setSelectedIds(new Set(selectableIds));
         }
     };
 
@@ -56,6 +67,16 @@ export const AffectTeamTable: React.FC<AffectTeamTableProps> = ({
         const selected = teams.filter((t) => t.id && selectedIds.has(t.id));
         onAffect(selected);
     };
+
+    useImperativeHandle(
+        ref,
+        () => ({
+            affect: handleAffect,
+            getSelected: () => teams.filter((t) => t.id && selectedIds.has(t.id)) as TeamMember[],
+            clearSelection: () => setSelectedIds(new Set()),
+        }),
+        [selectedIds, teams]
+    );
 
     if (loading) {
         return (
@@ -92,14 +113,14 @@ export const AffectTeamTable: React.FC<AffectTeamTableProps> = ({
                             <TableCell padding="checkbox">
                                 <Checkbox
                                     indeterminate={
-                                        selectedIds.size > 0 && selectedIds.size < teams.length
+                                        selectedIds.size > 0 && selectedIds.size < teams.filter(isSelectable).length
                                     }
-                                    checked={selectedIds.size === teams.length}
+                                    checked={selectedIds.size > 0 && selectedIds.size === teams.filter(isSelectable).length}
                                     onChange={handleSelectAll}
                                 />
                             </TableCell>
                             <TableCell>ID</TableCell>
-                            <TableCell>Type</TableCell>
+                            <TableCell>Nom radio</TableCell>
                             <TableCell>Statut</TableCell>
                             <TableCell>Disponibilité</TableCell>
                         </TableRow>
@@ -111,16 +132,19 @@ export const AffectTeamTable: React.FC<AffectTeamTableProps> = ({
                                 hover
                                 sx={{
                                     bgcolor: team.id && selectedIds.has(team.id) ? "action.selected" : undefined,
+                                    opacity: isSelectable(team) ? 1 : 0.6,
                                 }}
                             >
                                 <TableCell padding="checkbox">
                                     <Checkbox
                                         checked={team.id ? selectedIds.has(team.id) : false}
                                         onChange={() => handleToggleSelect(team.id)}
+                                        disabled={!isSelectable(team)}
+                                        inputProps={{ 'aria-label': isSelectable(team) ? 'sélectionner' : 'indisponible' }}
                                     />
                                 </TableCell>
                                 <TableCell>{team.id}</TableCell>
-                                <TableCell>{team.type || "—"}</TableCell>
+                                <TableCell>{team.nomRadio || team.type || "—"}</TableCell>
                                 <TableCell>{team.statut || "—"}</TableCell>
                                 <TableCell>
                                     {team.disponibilite ? (
@@ -140,4 +164,7 @@ export const AffectTeamTable: React.FC<AffectTeamTableProps> = ({
             </TableContainer>
         </Box>
     );
-};
+});
+
+// Optional: set a display name for better React DevTools
+AffectTeamTable.displayName = "AffectTeamTable";

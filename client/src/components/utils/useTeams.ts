@@ -5,11 +5,12 @@ import { getApiUrl } from "@/lib/apiConfig";
 export type TeamMember = {
     id?: number;
     type?: string;
+    nomRadio?: string;
     disponibilite?: boolean;
     statut?: string;
 };
 
-export function useTeams() {
+export function useTeams(options?: { includeBusy?: boolean }) {
     const [teams, setTeams] = useState<TeamMember[]>([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -19,14 +20,21 @@ export function useTeams() {
         setError(null);
 
         try {
-            const url = getApiUrl("/api/vehicules/disponibles");
+            const path = options?.includeBusy ? "/api/vehicules" : "/api/vehicules/disponibles";
+            const url = getApiUrl(path);
             console.debug("[Teams] fetching from:", url);
 
             const data = await getWithAuth<TeamMember[]>(url);
 
             if (signal?.aborted) return;
 
-            setTeams(data);
+            // Map backend nomRadio to frontend 'type' for display
+            const mapped = (Array.isArray(data) ? data : []).map((v) => ({
+                ...v,
+                type: v.nomRadio ?? v.type,
+            }));
+
+            setTeams(mapped);
             console.debug("[Teams] loaded:", data.length);
         } catch (e) {
             if (signal?.aborted) return;
@@ -38,7 +46,7 @@ export function useTeams() {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [options?.includeBusy]);
 
     useEffect(() => {
         const controller = new AbortController();

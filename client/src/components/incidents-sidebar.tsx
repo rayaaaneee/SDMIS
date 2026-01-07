@@ -20,8 +20,9 @@ import fire from "../assets/icons/fire.svg";
 import { keyframes } from "@mui/system";
 import buildingFire from "../assets/icons/building_3433446.png";
 import { useTeams } from "./utils/useTeams";
-import { AffectTeamTable } from "./AffectTeamTable";
+import { AffectTeamTable, type AffectTeamTableHandle } from "./AffectTeamTable";
 import { postWithAuth } from "@/lib/fetchWithAuth";
+import React from "react";
 
 
 export type Incident = {
@@ -196,6 +197,7 @@ const IncidentsSidebar: FC<Props> = ({
     onClose,
 }) => {
     const [open, setOpen] = useState(true);
+    const affectRef = React.useRef<AffectTeamTableHandle | null>(null);
 
     // popup "affect team"
     const [affectOpen, setAffectOpen] = useState(false);
@@ -212,7 +214,7 @@ const IncidentsSidebar: FC<Props> = ({
         setIncidentToAffect(null);
     };
 
-    const { teams, loading: teamsLoading, error: teamsError, refetch: refetchTeams } = useTeams();
+    const { teams, loading: teamsLoading, error: teamsError, refetch: refetchTeams } = useTeams({ includeBusy: true });
 
     const handleTeamAssign = useCallback(
         async (selectedTeams: any[]) => {
@@ -416,6 +418,7 @@ const IncidentsSidebar: FC<Props> = ({
                                 Équipes disponibles:
                             </Typography>
                             <AffectTeamTable
+                                ref={affectRef}
                                 teams={teams}
                                 loading={teamsLoading}
                                 error={teamsError}
@@ -429,7 +432,9 @@ const IncidentsSidebar: FC<Props> = ({
                 </DialogContent>
 
                 <DialogActions>
-                    <Button onClick={handleAffect}>Affecter</Button>
+                    <Button onClick={() => affectRef.current?.affect()} disabled={teamsLoading}>
+                        Affecter
+                    </Button>
                     <Button onClick={handleCloseAffect}>Fermer</Button>
                 </DialogActions>
             </Dialog>
