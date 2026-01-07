@@ -138,19 +138,6 @@ export const AffectTeamTable: React.FC<AffectTeamTableProps> = ({
                     </TableBody>
                 </Table>
             </TableContainer>
-
-            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
-                <Button onClick={onClose} variant="outlined">
-                    Annuler
-                </Button>
-                <Button
-                    onClick={handleAffect}
-                    variant="contained"
-                    disabled={selectedIds.size === 0}
-                >
-                    Affecter ({selectedIds.size})
-                </Button>
-            </Box>
         </Box>
     );
 };

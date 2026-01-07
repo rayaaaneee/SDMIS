@@ -42,6 +42,8 @@ const MapView: FC = () => {
 
     const [incidentIconMap, setIncidentIconMap] = useState<Map<string, google.maps.Icon> | null>(null);
     const [stationIcon, setStationIcon] = useState<google.maps.Icon | null>(null);
+    const [showTraffic, setShowTraffic] = useState(false);
+    const [mapType, setMapType] = useState<"roadmap" | "satellite" | "hybrid" | "terrain">("terrain");
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
 
@@ -52,6 +54,8 @@ const MapView: FC = () => {
         map.setOptions({
             mapTypeControl: false,
             streetViewControl: true,
+            zoomControl: true,
+            fullscreenControl: true,
             styles: [
                 { featureType: "poi", elementType: "all", stylers: [{ visibility: "off" }] },
                 { featureType: "transit", elementType: "all", stylers: [{ visibility: "off" }] },
@@ -115,6 +119,11 @@ const MapView: FC = () => {
         mapRef.current?.setZoom(17);
     }, []);
 
+    const handleMapTypeChange = useCallback((type: "roadmap" | "satellite" | "hybrid" | "terrain") => {
+        setMapType(type);
+        mapRef.current?.setMapTypeId(type);
+    }, []);
+
     return (
         <LoadScript googleMapsApiKey={apiKey} libraries={mapLibraries}>
             <GoogleMap
@@ -134,6 +143,51 @@ const MapView: FC = () => {
                         />
                     </Autocomplete>
                 </form>
+
+                {/* Map Controls - Row with Map Type and Traffic */}
+                <div className="absolute top-4 right-[10px] z-10 flex gap-2">
+                    {/* Map Type Selector */}
+                    <div className="flex bg-white rounded-md shadow-md border border-gray-300 overflow-hidden">
+                        <button
+                            onClick={() => handleMapTypeChange("roadmap")}
+                            className={`px-3 py-1.5 text-sm font-medium transition-all duration-200 ${mapType === "roadmap"
+                                ? "bg-blue-500 text-white"
+                                : "bg-white text-gray-700 hover:bg-gray-100"
+                                }`}
+                        >
+                            🗺️ Plan
+                        </button>
+                        <button
+                            onClick={() => handleMapTypeChange("hybrid")}
+                            className={`px-3 py-1.5 text-sm font-medium transition-all duration-200 border-l border-gray-300 ${mapType === "hybrid"
+                                ? "bg-blue-500 text-white"
+                                : "bg-white text-gray-700 hover:bg-gray-100"
+                                }`}
+                        >
+                            🛰️ Satellite
+                        </button>
+                        <button
+                            onClick={() => handleMapTypeChange("terrain")}
+                            className={`px-3 py-1.5 text-sm font-medium transition-all duration-200 border-l border-gray-300 ${mapType === "terrain"
+                                ? "bg-blue-500 text-white"
+                                : "bg-white text-gray-700 hover:bg-gray-100"
+                                }`}
+                        >
+                            ⛰️ Relief
+                        </button>
+                    </div>
+
+                    {/* Traffic Toggle Button */}
+                    <button
+                        onClick={() => setShowTraffic(!showTraffic)}
+                        className={`px-3 py-1.5 rounded-md shadow-md text-sm font-medium transition-all duration-200 ${showTraffic
+                            ? "bg-red-500 hover:bg-red-600 text-white"
+                            : "bg-white hover:bg-gray-100 text-gray-700 border border-gray-300"
+                            }`}
+                    >
+                        {showTraffic ? "🚦 Trafic" : "🚗 Trafic"}
+                    </button>
+                </div>
 
                 {/* Casernes de pompiers */}
                 {casernes.map((caserne: any) =>
@@ -171,7 +225,7 @@ const MapView: FC = () => {
                     </OverlayView>
                 )}
 
-                <TrafficLayer />
+                {showTraffic && <TrafficLayer />}
 
                 <IncidentsSidebar
                     activeIncidents={activeIncidents}

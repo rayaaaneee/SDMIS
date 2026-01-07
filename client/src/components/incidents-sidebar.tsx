@@ -21,6 +21,7 @@ import { keyframes } from "@mui/system";
 import buildingFire from "../assets/icons/building_3433446.png";
 import { useTeams } from "./utils/useTeams";
 import { AffectTeamTable } from "./AffectTeamTable";
+import { postWithAuth } from "@/lib/fetchWithAuth";
 
 
 export type Incident = {
@@ -40,9 +41,9 @@ type Props = {
     onClose?: () => void;
 };
 
-const breathing1 = keyframes`
+const breathing_en_cours = keyframes`
     0% {
-        box-shadow: 0 0 0 0 rgba(244, 67, 54, 0.6);
+        box-shadow: 0 0 0 0 rgba(0, 55, 255, 0.6);
     }
     70% {
         box-shadow: 0 0 0 10px rgba(244, 67, 54, 0);
@@ -52,9 +53,9 @@ const breathing1 = keyframes`
     }
 `;
 
-const breathing2 = keyframes`
+const breathing_new = keyframes`
     0% {
-        box-shadow: 0 0 0 0 rgba(0, 255, 21, 1);
+        box-shadow: 0 0 0 0 rgba(255, 0, 0, 1);
     }
     70% {
         box-shadow: 0 0 0 10px rgba(244, 67, 54, 0);
@@ -102,12 +103,12 @@ const IncidentCard: FC<{
                     backgroundColor: "grey.50",
                 },
                 ...(isEnCours && {
-                    borderColor: "error.main",
-                    animation: `${breathing1} 2s ease-out infinite`,
+                    borderColor: "bleu.primary",
+                    animation: `${breathing_en_cours} 2s ease-out infinite`,
                 }),
                 ...(isNew && {
-                    borderColor: "primary.main",
-                    animation: `${breathing2} 2s ease-out infinite`,
+                    borderColor: "red.primary",
+                    animation: `${breathing_new} 2s ease-out infinite`,
 
                 }),
             }}
@@ -216,17 +217,17 @@ const IncidentsSidebar: FC<Props> = ({
     const handleTeamAssign = useCallback(
         async (selectedTeams: any[]) => {
             if (!incidentToAffect?.id) return;
+
             try {
                 const vehiculeIds = selectedTeams.map((t) => t.id).filter(Boolean);
-                await fetch("http://localhost:8081/api/interventions", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        incident_id: incidentToAffect.id,
-                        vehicule_ids: vehiculeIds,
-                        decision_auto: false,
-                    }),
+
+                // POST avec token Keycloak
+                await postWithAuth<void>("http://localhost:8081/api/interventions", {
+                    incident_id: incidentToAffect.id,
+                    vehicule_ids: vehiculeIds,
+                    decision_auto: false,
                 });
+
                 handleCloseAffect();
                 refetchTeams();
             } catch (e) {
@@ -235,6 +236,7 @@ const IncidentsSidebar: FC<Props> = ({
         },
         [incidentToAffect?.id, refetchTeams]
     );
+
 
     if (!open) {
         return (
@@ -375,7 +377,7 @@ const IncidentsSidebar: FC<Props> = ({
                 </Box>
             </Paper>
 
-            {/* 🔔 Affect team popup (placeholder) */}
+            {/* Affect team popup (placeholder) */}
             <Dialog
                 open={affectOpen}
                 onClose={handleCloseAffect}
@@ -427,6 +429,7 @@ const IncidentsSidebar: FC<Props> = ({
                 </DialogContent>
 
                 <DialogActions>
+                    <Button onClick={handleAffect}>Affecter</Button>
                     <Button onClick={handleCloseAffect}>Fermer</Button>
                 </DialogActions>
             </Dialog>
