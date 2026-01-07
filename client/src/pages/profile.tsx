@@ -2,6 +2,17 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useModal } from "@/hooks/use-modal";
 import keycloak from "@/auth/keycloak";
+import { 
+    getUserProfile, 
+    updateUserProfile, 
+    changePassword,
+    enable2FA,
+    verify2FA,
+    disable2FA,
+    get2FAStatus,
+    type UserProfile as ApiUserProfile,
+    type Enable2FAResponse
+} from "@/lib/userApi";
 import {
     Container,
     Box,
@@ -16,6 +27,14 @@ import {
     Alert,
     Paper,
     Stack,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    Chip,
+    Snackbar,
+    InputAdornment,
+    IconButton,
 } from "@mui/material";
 import {
     Edit as EditIcon,
@@ -23,66 +42,108 @@ import {
     Cancel as CancelIcon,
     Lock as LockIcon,
     Security as SecurityIcon,
+    CheckCircle as CheckCircleIcon,
+    Warning as WarningIcon,
+    Visibility as VisibilityIcon,
+    VisibilityOff as VisibilityOffIcon,
 } from "@mui/icons-material";
-
-interface UserProfile {
-    username: string;
-    email: string | null;
-    name: string | null;
-    firstName: string | null;
-    lastName: string | null;
-}
 
 const Profile = () => {
     const { user, isLoading } = useAuth();
     const { showModal } = useModal();
     
     const [isEditing, setIsEditing] = useState(false);
-    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [profile, setProfile] = useState<ApiUserProfile | null>(null);
+    const [loading, setProfileLoading] = useState(true);
     const [formData, setFormData] = useState({
         username: "",
         email: "",
         name: "",
     });
 
+    // Snackbar state for notifications
+    const [snackbar, setSnackbar] = useState<{
+        open: boolean;
+        message: string;
+        severity: 'success' | 'error' | 'info' | 'warning';
+    }>({ open: false, message: "", severity: "info" });
+
+    // Password change dialog state
+    const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+    const [passwordForm, setPasswordForm] = useState({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+    });
+    const [passwordError, setPasswordError] = useState<string | null>(null);
+    const [passwordLoading, setPasswordLoading] = useState(false);
+    const [showPasswords, setShowPasswords] = useState({
+        current: false,
+        new: false,
+        confirm: false,
+    });
+
+    // 2FA dialog state
+    const [twoFADialogOpen, setTwoFADialogOpen] = useState(false);
+    const [twoFAEnabled, setTwoFAEnabled] = useState(false);
+    const [twoFAData, setTwoFAData] = useState<Enable2FAResponse | null>(null);
+    const [twoFACode, setTwoFACode] = useState("");
+    const [twoFAError, setTwoFAError] = useState<string | null>(null);
+    const [twoFALoading, setTwoFALoading] = useState(false);
+    const [twoFAStep, setTwoFAStep] = useState<"initial" | "setup" | "verify">("initial");
+
+    // Snackbar helper functions
+    const showSuccess = (message: string) => {
+        setSnackbar({ open: true, message, severity: "success" });
+    };
+
+    const showError = (message: string) => {
+        setSnackbar({ open: true, message, severity: "error" });
+    };
+
+    const handleCloseSnackbar = () => {
+        setSnackbar(prev => ({ ...prev, open: false }));
+    };
+
     // Fetch user profile on mount
     useEffect(() => {
-        console.log("🔍 Profile Page Debug - isLoading:", isLoading);
-        console.log("🔍 Profile Page Debug - user from context:", user);
-        
         if (isLoading) {
-            console.log("⏳ Profile Page - Still loading, waiting...");
             return;
         }
         
-        (async () => {
+        const fetchProfile = async () => {
+            setProfileLoading(true);
+            
             try {
-                console.log("✅ Profile Page - Setting profile from user context:", user);
-                
-                if (!user) {
-                    console.error("❌ Profile Page - User is null or undefined!");
-                    console.log("❌ Profile Page - Keycloak authenticated:", keycloak.authenticated);
-                    console.log("❌ Profile Page - Keycloak token parsed:", keycloak.tokenParsed);
-                    return;
-                }
-                
+                const profileData = await getUserProfile();
+                setProfile(profileData);
+                setFormData({
+                    username: profileData.username,
+                    email: profileData.email || "",
+                    name: profileData.name || "",
+                });
+
+                // Fetch 2FA status
+                const twoFAStatus = await get2FAStatus();
+                setTwoFAEnabled(twoFAStatus.enabled);
+            } catch (err) {
+                console.error("Error fetching profile:", err);
+                showError("Erreur lors du chargement du profil. Veuillez réessayer.");
+                // Set empty profile to allow page to display
                 setProfile({
-                    username: user?.username || "",
-                    email: user?.email || null,
-                    name: user?.name || null,
+                    username: "",
+                    email: null,
+                    name: null,
                     firstName: null,
                     lastName: null,
                 });
-                setFormData({
-                    username: user?.username || "",
-                    email: user?.email || "",
-                    name: user?.name || "",
-                });
-            } catch (error) {
-                console.error("Error fetching profile:", error);
+            } finally {
+                setProfileLoading(false);
             }
-        })();
-    }, [showModal, isLoading, user]);
+        };
+        
+        fetchProfile();
+    }, [isLoading]);
 
     const handleEdit = () => {
         setIsEditing(true);
@@ -108,22 +169,10 @@ const Profile = () => {
                 cancelText: "Annuler",
                 onConfirm: async () => {
                     try {
-                        const token = keycloak.token;
-                        const response = await fetch("http://localhost:8081/api/user/profile", {
-                            method: "PUT",
-                            headers: {
-                                "Content-Type": "application/json",
-                                Authorization: `Bearer ${token}`,
-                            },
-                            body: JSON.stringify({
-                                name: formData.name,
-                                email: formData.email,
-                            }),
+                        const result = await updateUserProfile({
+                            name: formData.name || undefined,
+                            email: formData.email || undefined,
                         });
-
-                        if (!response.ok) {
-                            throw new Error("Failed to update profile");
-                        }
 
                         // Update local profile state
                         if (profile) {
@@ -135,10 +184,10 @@ const Profile = () => {
                         }
 
                         setIsEditing(false);
-                        showModal("Succès", "Vos informations ont été mises à jour !");
+                        showSuccess(result.message || "Vos informations ont été mises à jour !");
                     } catch (error) {
                         console.error("Error updating profile:", error);
-                        showModal("Erreur", "Impossible de sauvegarder les modifications.");
+                        showError("Impossible de sauvegarder les modifications.");
                     }
                 },
             }
@@ -149,6 +198,125 @@ const Profile = () => {
         setFormData(prev => ({ ...prev, [field]: value }));
     };
 
+    // Password change handlers
+    const handlePasswordDialogOpen = () => {
+        setPasswordDialogOpen(true);
+        setPasswordError(null);
+        setPasswordForm({
+            currentPassword: "",
+            newPassword: "",
+            confirmPassword: "",
+        });
+    };
+
+    const handlePasswordDialogClose = () => {
+        setPasswordDialogOpen(false);
+        setPasswordError(null);
+    };
+
+    const handlePasswordChange = async () => {
+        setPasswordError(null);
+
+        // Validation
+        if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
+            setPasswordError("Veuillez remplir tous les champs");
+            return;
+        }
+
+        if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+            setPasswordError("Les mots de passe ne correspondent pas");
+            return;
+        }
+
+        if (passwordForm.newPassword.length < 8) {
+            setPasswordError("Le nouveau mot de passe doit contenir au moins 8 caractères");
+            return;
+        }
+
+        setPasswordLoading(true);
+        try {
+            const result = await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
+            setPasswordDialogOpen(false);
+            showSuccess(result.message || "Votre mot de passe a été modifié avec succès !");
+        } catch (error) {
+            console.error("Error changing password:", error);
+            setPasswordError("Erreur lors du changement de mot de passe. Vérifiez votre mot de passe actuel.");
+        } finally {
+            setPasswordLoading(false);
+        }
+    };
+
+    // 2FA handlers
+    const handle2FADialogOpen = async () => {
+        setTwoFADialogOpen(true);
+        setTwoFAError(null);
+        setTwoFACode("");
+
+        if (twoFAEnabled) {
+            setTwoFAStep("initial");
+        } else {
+            setTwoFAStep("setup");
+            setTwoFALoading(true);
+            try {
+                const data = await enable2FA();
+                setTwoFAData(data);
+            } catch (error) {
+                console.error("Error enabling 2FA:", error);
+                setTwoFAError("Erreur lors de l'activation de 2FA");
+            } finally {
+                setTwoFALoading(false);
+            }
+        }
+    };
+
+    const handle2FADialogClose = () => {
+        setTwoFADialogOpen(false);
+        setTwoFAError(null);
+        setTwoFAStep("initial");
+    };
+
+    const handleVerify2FA = async () => {
+        setTwoFAError(null);
+
+        if (!twoFACode || twoFACode.length !== 6) {
+            setTwoFAError("Veuillez entrer un code à 6 chiffres");
+            return;
+        }
+
+        setTwoFALoading(true);
+        try {
+            const result = await verify2FA(twoFACode);
+            if (result.success === "true") {
+                setTwoFAEnabled(true);
+                setTwoFADialogOpen(false);
+                showSuccess(result.message || "Authentification à deux facteurs activée avec succès !");
+            } else {
+                setTwoFAError(result.message || "Code invalide. Veuillez réessayer.");
+            }
+        } catch (error) {
+            console.error("Error verifying 2FA:", error);
+            setTwoFAError("Erreur lors de la vérification du code");
+        } finally {
+            setTwoFALoading(false);
+        }
+    };
+
+    const handleDisable2FA = async () => {
+        setTwoFALoading(true);
+        try {
+            const result = await disable2FA();
+            setTwoFAEnabled(false);
+            setTwoFADialogOpen(false);
+            showSuccess(result.message || "Authentification à deux facteurs désactivée !");
+        } catch (error) {
+            console.error("Error disabling 2FA:", error);
+            setTwoFAError("Erreur lors de la désactivation de 2FA");
+        } finally {
+            setTwoFALoading(false);
+        }
+    };
+
+    // Show loading state only during initial load
     if (isLoading) {
         return (
             <Box
@@ -169,25 +337,7 @@ const Profile = () => {
         );
     }
 
-    if (!profile) {
-        return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: '100vh',
-                    bgcolor: 'background.default',
-                }}
-            >
-                <Alert severity="error" sx={{ mb: 2 }}>
-                    Erreur lors du chargement du profil
-                </Alert>
-            </Box>
-        );
-    }
-
+    // Always show the page, even if profile failed to load
     return (
         <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', py: 4 }}>
             <Container maxWidth="lg">
@@ -218,6 +368,16 @@ const Profile = () => {
                     <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
                         <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
                             <CardContent>
+                                {loading ? (
+                                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+                                        <Stack spacing={2} alignItems="center">
+                                            <CircularProgress />
+                                            <Typography variant="body2" color="text.secondary">
+                                                Chargement du profil...
+                                            </Typography>
+                                        </Stack>
+                                    </Box>
+                                ) : (
                                 <Stack spacing={3}>
                                     {/* Avatar Section */}
                                     <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
@@ -319,6 +479,7 @@ const Profile = () => {
                                         )}
                                     </Box>
                                 </Stack>
+                                )}
                             </CardContent>
                         </Card>
                     </Paper>
@@ -342,10 +503,7 @@ const Profile = () => {
                                         <Button
                                             variant="outlined"
                                             size="small"
-                                            onClick={() => showModal(
-                                                "Changer le mot de passe",
-                                                "Cette fonctionnalité est gérée par Keycloak. Vous serez redirigé vers la page de gestion de compte."
-                                            )}
+                                            onClick={handlePasswordDialogOpen}
                                         >
                                             Modifier
                                         </Button>
@@ -355,22 +513,233 @@ const Profile = () => {
                                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                             <SecurityIcon fontSize="small" color="action" />
                                             <Typography variant="body1">Authentification à deux facteurs</Typography>
+                                            {twoFAEnabled ? (
+                                                <Chip
+                                                    label="Activé"
+                                                    color="success"
+                                                    size="small"
+                                                    icon={<CheckCircleIcon />}
+                                                />
+                                            ) : (
+                                                <Chip
+                                                    label="Désactivé"
+                                                    color="warning"
+                                                    size="small"
+                                                    icon={<WarningIcon />}
+                                                />
+                                            )}
                                         </Box>
                                         <Button
                                             variant="outlined"
                                             size="small"
-                                            onClick={() => showModal(
-                                                "2FA",
-                                                "L'authentification à deux facteurs peut être configurée dans Keycloak."
-                                            )}
+                                            onClick={handle2FADialogOpen}
                                         >
-                                            Configurer
+                                            {twoFAEnabled ? "Gérer" : "Activer"}
                                         </Button>
                                     </Box>
                                 </Stack>
                             </CardContent>
                         </Card>
                     </Paper>
+
+                    {/* Password Change Dialog */}
+                    <Dialog open={passwordDialogOpen} onClose={handlePasswordDialogClose} maxWidth="sm" fullWidth>
+                        <DialogTitle>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <LockIcon color="primary" />
+                                <Typography variant="h6">Changer le mot de passe</Typography>
+                            </Box>
+                        </DialogTitle>
+                        <DialogContent>
+                            <Stack spacing={3} sx={{ mt: 2 }}>
+                                {passwordError && (
+                                    <Alert severity="error">{passwordError}</Alert>
+                                )}
+                                <TextField
+                                    label="Mot de passe actuel"
+                                    type={showPasswords.current ? "text" : "password"}
+                                    fullWidth
+                                    value={passwordForm.currentPassword}
+                                    onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                                    required
+                                    InputProps={{
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton
+                                                    onClick={() => setShowPasswords(prev => ({ ...prev, current: !prev.current }))}
+                                                    edge="end"
+                                                >
+                                                    {showPasswords.current ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                                </IconButton>
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                />
+                                <TextField
+                                    label="Nouveau mot de passe"
+                                    type={showPasswords.new ? "text" : "password"}
+                                    fullWidth
+                                    value={passwordForm.newPassword}
+                                    onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                                    required
+                                    helperText="Au moins 8 caractères"
+                                    InputProps={{
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton
+                                                    onClick={() => setShowPasswords(prev => ({ ...prev, new: !prev.new }))}
+                                                    edge="end"
+                                                >
+                                                    {showPasswords.new ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                                </IconButton>
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                />
+                                <TextField
+                                    label="Confirmer le nouveau mot de passe"
+                                    type={showPasswords.confirm ? "text" : "password"}
+                                    fullWidth
+                                    value={passwordForm.confirmPassword}
+                                    onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                                    required
+                                    InputProps={{
+                                        endAdornment: (
+                                            <InputAdornment position="end">
+                                                <IconButton
+                                                    onClick={() => setShowPasswords(prev => ({ ...prev, confirm: !prev.confirm }))}
+                                                    edge="end"
+                                                >
+                                                    {showPasswords.confirm ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                                                </IconButton>
+                                            </InputAdornment>
+                                        ),
+                                    }}
+                                />
+                            </Stack>
+                        </DialogContent>
+                        <DialogActions sx={{ p: 3 }}>
+                            <Button onClick={handlePasswordDialogClose} disabled={passwordLoading}>
+                                Annuler
+                            </Button>
+                            <Button
+                                onClick={handlePasswordChange}
+                                variant="contained"
+                                disabled={passwordLoading}
+                                startIcon={passwordLoading ? <CircularProgress size={20} /> : <SaveIcon />}
+                            >
+                                Enregistrer
+                            </Button>
+                        </DialogActions>
+                    </Dialog>
+
+                    {/* 2FA Dialog */}
+                    <Dialog open={twoFADialogOpen} onClose={handle2FADialogClose} maxWidth="sm" fullWidth>
+                        <DialogTitle>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <SecurityIcon color="primary" />
+                                <Typography variant="h6">
+                                    Authentification à deux facteurs
+                                </Typography>
+                            </Box>
+                        </DialogTitle>
+                        <DialogContent>
+                            {twoFAStep === "initial" && twoFAEnabled && (
+                                <Stack spacing={3} sx={{ mt: 2 }}>
+                                    <Alert severity="success">
+                                        L'authentification à deux facteurs est actuellement activée sur votre compte.
+                                    </Alert>
+                                    <Typography variant="body2" color="text.secondary">
+                                        Vous pouvez désactiver l'authentification à deux facteurs si vous ne souhaitez plus l'utiliser.
+                                    </Typography>
+                                </Stack>
+                            )}
+                            {twoFAStep === "setup" && !twoFAEnabled && (
+                                <Stack spacing={3} sx={{ mt: 2 }}>
+                                    {twoFAError && (
+                                        <Alert severity="error">{twoFAError}</Alert>
+                                    )}
+                                    {twoFALoading ? (
+                                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                            <CircularProgress />
+                                        </Box>
+                                    ) : twoFAData ? (
+                                        <>
+                                            <Alert severity="info">
+                                                Scannez ce QR code avec votre application d'authentification (Google Authenticator, Authy, etc.)
+                                            </Alert>
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                                                <img 
+                                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(twoFAData.qrCode)}`}
+                                                    alt="QR Code"
+                                                    style={{ maxWidth: '200px' }}
+                                                />
+                                            </Box>
+                                            <Paper sx={{ p: 2, bgcolor: 'grey.100' }}>
+                                                <Typography variant="caption" color="text.secondary">
+                                                    Secret manuel (si vous ne pouvez pas scanner le QR code) :
+                                                </Typography>
+                                                <Typography variant="body2" fontFamily="monospace" sx={{ mt: 1, wordBreak: 'break-all' }}>
+                                                    {twoFAData.secret}
+                                                </Typography>
+                                            </Paper>
+                                            <TextField
+                                                label="Code de vérification"
+                                                fullWidth
+                                                value={twoFACode}
+                                                onChange={(e) => setTwoFACode(e.target.value)}
+                                                helperText="Entrez le code à 6 chiffres de votre application"
+                                                inputProps={{ maxLength: 6 }}
+                                            />
+                                        </>
+                                    ) : null}
+                                </Stack>
+                            )}
+                        </DialogContent>
+                        <DialogActions sx={{ p: 3 }}>
+                            <Button onClick={handle2FADialogClose} disabled={twoFALoading}>
+                                Annuler
+                            </Button>
+                            {twoFAStep === "initial" && twoFAEnabled && (
+                                <Button
+                                    onClick={handleDisable2FA}
+                                    variant="contained"
+                                    color="error"
+                                    disabled={twoFALoading}
+                                    startIcon={twoFALoading ? <CircularProgress size={20} /> : null}
+                                >
+                                    Désactiver
+                                </Button>
+                            )}
+                            {twoFAStep === "setup" && !twoFAEnabled && twoFAData && (
+                                <Button
+                                    onClick={handleVerify2FA}
+                                    variant="contained"
+                                    disabled={twoFALoading || !twoFACode}
+                                    startIcon={twoFALoading ? <CircularProgress size={20} /> : <CheckCircleIcon />}
+                                >
+                                    Vérifier et Activer
+                                </Button>
+                            )}
+                        </DialogActions>
+                    </Dialog>
+
+                    {/* Snackbar for notifications */}
+                    <Snackbar
+                        open={snackbar.open}
+                        autoHideDuration={5000}
+                        onClose={handleCloseSnackbar}
+                        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                    >
+                        <Alert
+                            onClose={handleCloseSnackbar}
+                            severity={snackbar.severity}
+                            variant="filled"
+                            sx={{ width: '100%' }}
+                        >
+                            {snackbar.message}
+                        </Alert>
+                    </Snackbar>
                 </Stack>
             </Container>
         </Box>

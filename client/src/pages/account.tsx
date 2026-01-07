@@ -436,14 +436,14 @@ const ProfileTab = ({ profile, formData, isEditing, handleChange, handleEdit, ha
 // Admin Tab Component
 const AdminTab = () => {
     const [vehicleForm, setVehicleForm] = useState({
-        disponibilite: '',
-        statut: '',
-        type: '',
+        availability: '',
+        status: '',
+        licensePlate: '',
     });
 
     const [barracksForm, setBarracksForm] = useState({
-        nom: '',
-        capacite_parking: '',
+        name: '',
+        parkingCapacity: '',
         latitude: '',
         longitude: '',
     });
@@ -458,16 +458,16 @@ const AdminTab = () => {
         e.preventDefault();
         console.log('Vehicle added:', vehicleForm);
         // TODO: Connect to backend
-        alert('Véhicule ajouté (non connecté au backend)');
-        setVehicleForm({ disponibilite: '', statut: '', type: '' });
+        alert('Vehicle added (not connected to backend)');
+        setVehicleForm({ availability: '', status: '', licensePlate: '' });
     };
 
     const handleBarracksSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         console.log('Barracks added:', barracksForm);
         // TODO: Connect to backend
-        alert('Caserne ajoutée (non connecté au backend)');
-        setBarracksForm({ nom: '', capacite_parking: '', latitude: '', longitude: '' });
+        alert('Barracks added (not connected to backend)');
+        setBarracksForm({ name: '', parkingCapacity: '', latitude: '', longitude: '' });
     };
 
     const handleFirefighterSubmit = (e: React.FormEvent) => {
@@ -499,27 +499,27 @@ const AdminTab = () => {
                         <Stack spacing={3}>
                             <TextField
                                 fullWidth
-                                label="Disponibilité"
-                                value={vehicleForm.disponibilite}
-                                onChange={(e) => setVehicleForm({ ...vehicleForm, disponibilite: e.target.value })}
+                                label="Availability"
+                                value={vehicleForm.availability}
+                                onChange={(e) => setVehicleForm({ ...vehicleForm, availability: e.target.value })}
                                 required
-                                placeholder="ex: disponible, en maintenance"
+                                placeholder="e.g. available, in maintenance"
                             />
                             <TextField
                                 fullWidth
-                                label="Statut"
-                                value={vehicleForm.statut}
-                                onChange={(e) => setVehicleForm({ ...vehicleForm, statut: e.target.value })}
+                                label="Status"
+                                value={vehicleForm.status}
+                                onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value })}
                                 required
-                                placeholder="ex: actif, inactif"
+                                placeholder="e.g. active, inactive"
                             />
                             <TextField
                                 fullWidth
-                                label="Type"
-                                value={vehicleForm.type}
-                                onChange={(e) => setVehicleForm({ ...vehicleForm, type: e.target.value })}
+                                label="License Plate"
+                                value={vehicleForm.licensePlate}
+                                onChange={(e) => setVehicleForm({ ...vehicleForm, licensePlate: e.target.value })}
                                 required
-                                placeholder="ex: camion, ambulance"
+                                placeholder="e.g. ABC-123"
                             />
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                                 <Button
@@ -546,20 +546,20 @@ const AdminTab = () => {
                         <Stack spacing={3}>
                             <TextField
                                 fullWidth
-                                label="Nom"
-                                value={barracksForm.nom}
-                                onChange={(e) => setBarracksForm({ ...barracksForm, nom: e.target.value })}
+                                label="Name"
+                                value={barracksForm.name}
+                                onChange={(e) => setBarracksForm({ ...barracksForm, name: e.target.value })}
                                 required
-                                placeholder="ex: Caserne Lyon Centre"
+                                placeholder="e.g. Lyon Center Station"
                             />
                             <TextField
                                 fullWidth
                                 type="number"
-                                label="Capacité Parking"
-                                value={barracksForm.capacite_parking}
-                                onChange={(e) => setBarracksForm({ ...barracksForm, capacite_parking: e.target.value })}
+                                label="Parking Capacity"
+                                value={barracksForm.parkingCapacity}
+                                onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
                                 required
-                                placeholder="ex: 15"
+                                placeholder="e.g. 15"
                             />
                             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
                                 <TextField

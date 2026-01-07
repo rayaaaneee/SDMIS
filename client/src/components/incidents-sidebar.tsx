@@ -28,11 +28,11 @@ import React from "react";
 export type Incident = {
     id?: number;
     type?: string;
-    typeIncident?: { id?: number; nom?: string; categorie?: string | null };
+    typeIncident?: { id?: number; name?: string; category?: string | null };
     latitude?: number;
     longitude?: number;
-    gravite?: number;
-    statut?: string;
+    severity?: number;
+    status?: string;
 };
 
 type Props = {
@@ -71,7 +71,7 @@ const normalize = (s?: string) => (s ?? "").toLowerCase().trim();
 const getIncidentIcon = (inc: Incident) => {
     const t =
         normalize(inc.type) ||
-        normalize(inc.typeIncident?.nom)
+        normalize(inc.typeIncident?.name)
 
     if (t.includes("building") || t.includes("immeuble") || t.includes("habitation")) {
         return buildingFire;
@@ -89,9 +89,9 @@ const IncidentCard: FC<{
     onClick: (i: Incident) => void;
     onAffect: (i: Incident) => void;
 }> = ({ inc, onClick, onAffect }) => {
-    const label = inc.type || inc.typeIncident?.nom || "Inconnu";
-    const isEnCours = (inc.statut ?? "").toUpperCase() === "EN_COURS";
-    const isNew = (inc.statut ?? "").toUpperCase() === "NEW";
+    const label = inc.type || inc.typeIncident?.name || "Unknown";
+    const isEnCours = (inc.status ?? "").toUpperCase() === "EN_COURS";
+    const isNew = (inc.status ?? "").toUpperCase() === "NEW";
 
     return (
         <Card
@@ -153,16 +153,16 @@ const IncidentCard: FC<{
 
                 <Stack direction="row" spacing={1} mt={0.5}>
                     <Chip
-                        label={`Gravité: ${inc.gravite ?? "-"}`}
+                        label={`Severity: ${inc.severity ?? "-"}`}
                         size="small"
                         variant="outlined"
                     />
                     <Chip
-                        label={`Statut: ${inc.statut ?? "-"}`}
+                        label={`Status: ${inc.status ?? "-"}`}
                         size="small"
                         variant="outlined"
                     />
-                    {(inc.statut ?? "").toUpperCase() !== "TERMINE" && (
+                    {(inc.status ?? "").toUpperCase() !== "TERMINE" && (
                         <Button
                             variant="contained"
                             color="primary"
@@ -403,8 +403,8 @@ const IncidentsSidebar: FC<Props> = ({
                             <Typography variant="subtitle1" fontWeight={500}>
                                 Incident #{incidentToAffect.id ?? "?"} —{" "}
                                 {incidentToAffect.type ||
-                                    incidentToAffect.typeIncident?.nom ||
-                                    "Inconnu"}
+                                    incidentToAffect.typeIncident?.name ||
+                                    "Unknown"}
                             </Typography>
 
                             <Typography variant="body2" color="text.secondary">

@@ -5,13 +5,13 @@ import java.time.LocalDateTime
 
 @Entity
 @Table(name = "vehicule_position")
-data class VehiculePosition(
+data class VehiclePosition(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "pos_id")
     val id: Int? = null,
 
     @Column(name = "vehicule_id")
-    val vehiculeId: Int,
+    val vehicleId: Int,
 
     var latitude: Double,
     var longitude: Double,

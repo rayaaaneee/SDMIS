@@ -1,21 +1,24 @@
 export interface Vehicle {
     id: number;
-    disponibilite: string;
-    statut: string;
-    type: string;
+    availability: string; // "available" | "unavailable"
+    status: string; // "BARRACKS" | "EN_ROUTE" | "ON_SITE" | etc.
+    licensePlate: string; // Vehicle license plate
+    barracks?: Barracks;
+    latitude?: number;
+    longitude?: number;
 }
 
-export interface Barrack {
+export interface Barracks {
     id: number;
-    nom: string;
-    capacite_parking: number;
+    name: string;
+    parkingCapacity: number;
     latitude: number;
     longitude: number;
 }
 
 export interface Firefighter {
     id: number;
-    name: string;
+    firstName: string;
     surname: string;
-    barrack: string;
+    barracks: Barracks;
 }

@@ -14,6 +14,13 @@ import {
     DialogTitle,
     DialogContent,
     DialogActions,
+    Alert,
+    CircularProgress,
+    Select,
+    MenuItem,
+    FormControl,
+    InputLabel,
+    Snackbar,
 } from "@mui/material";
 import {
     Edit as EditIcon,
@@ -22,13 +29,37 @@ import {
     Cancel as CancelIcon,
     Add as AddIcon,
 } from "@mui/icons-material";
-import type { Vehicle, Barrack, Firefighter } from "@/model/database";
+import type { Vehicle, Barracks, Firefighter } from "@/model/database";
+import {
+    getAllVehicles,
+    createVehicle,
+    updateVehicle,
+    deleteVehicle,
+    getAllBarracks,
+    createBarracks,
+    updateBarracks,
+    deleteBarracks,
+    getAllFirefighters,
+    createFirefighter,
+    updateFirefighter,
+    deleteFirefighter,
+} from "@/lib/adminApi";
 
 const Admin = () => {
-    // Mock data - Replace with actual API calls
+    // Data states
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-    const [barracks, setBarracks] = useState<Barrack[]>([]);
+    const [barracks, setBarracks] = useState<Barracks[]>([]);
     const [firefighters, setFirefighters] = useState<Firefighter[]>([]);
+
+    // Loading and error states
+    const [loading, setLoading] = useState(true);
+    
+    // Snackbar state
+    const [snackbar, setSnackbar] = useState<{
+        open: boolean;
+        message: string;
+        severity: 'success' | 'error' | 'info' | 'warning';
+    }>({ open: false, message: '', severity: 'info' });
 
     // Edit states
     const [editingVehicle, setEditingVehicle] = useState<number | null>(null);
@@ -36,7 +67,7 @@ const Admin = () => {
     const [editingFirefighter, setEditingFirefighter] = useState<number | null>(null);
 
     const [editVehicleData, setEditVehicleData] = useState<Vehicle | null>(null);
-    const [editBarrackData, setEditBarrackData] = useState<Barrack | null>(null);
+    const [editBarrackData, setEditBarrackData] = useState<Barracks | null>(null);
     const [editFirefighterData, setEditFirefighterData] = useState<Firefighter | null>(null);
 
     // Add modal states
@@ -48,16 +79,29 @@ const Admin = () => {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<{ type: 'vehicle' | 'barrack' | 'firefighter'; id: number; name: string } | null>(null);
 
+    // Helper functions for snackbar
+    const showSuccess = (message: string) => {
+        setSnackbar({ open: true, message, severity: 'success' });
+    };
+
+    const showError = (message: string) => {
+        setSnackbar({ open: true, message, severity: 'error' });
+    };
+
+    const handleCloseSnackbar = () => {
+        setSnackbar({ ...snackbar, open: false });
+    };
+
     // Form states for adding new entries
     const [vehicleForm, setVehicleForm] = useState({
-        disponibilite: '',
-        statut: '',
-        type: '',
+        availability: 'available',
+        status: 'CASERNE',
+        licensePlate: '',
     });
 
     const [barracksForm, setBarracksForm] = useState({
-        nom: '',
-        capacite_parking: '',
+        name: '',
+        parkingCapacity: '',
         latitude: '',
         longitude: '',
     });
@@ -65,26 +109,36 @@ const Admin = () => {
     const [firefighterForm, setFirefighterForm] = useState({
         name: '',
         surname: '',
-        barrack: '',
+        caserneId: '',
     });
 
     // Fetch data on component mount
     useEffect(() => {
-        // TODO: Replace with actual API calls
-        // Mock data for demonstration
-        setVehicles([
-            { id: 1, disponibilite: 'disponible', statut: 'actif', type: 'camion' },
-            { id: 2, disponibilite: 'en maintenance', statut: 'inactif', type: 'ambulance' },
-        ]);
-        setBarracks([
-            { id: 1, nom: 'Caserne Centre', capacite_parking: 15, latitude: 45.764043, longitude: 4.835659 },
-            { id: 2, nom: 'Caserne Nord', capacite_parking: 20, latitude: 45.780043, longitude: 4.850659 },
-        ]);
-        setFirefighters([
-            { id: 1, name: 'Jean', surname: 'Dupont', barrack: 'Caserne Centre' },
-            { id: 2, name: 'Marie', surname: 'Martin', barrack: 'Caserne Nord' },
-        ]);
+        fetchAllData();
     }, []);
+
+    const fetchAllData = async () => {
+        setLoading(true);
+        
+        try {
+            const [vehiclesData, barracksData, firefightersData] = await Promise.all([
+                getAllVehicles(),
+                getAllBarracks(),
+                getAllFirefighters(),
+            ]);
+            
+            setVehicles(vehiclesData);
+            setBarracks(barracksData);
+            setFirefighters(firefightersData);
+        } catch (err) {
+            console.error("Error fetching data:", err);
+            showError("Erreur lors du chargement des données. Veuillez réessayer.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+
 
     // Edit handlers
     const handleEditVehicle = (vehicle: Vehicle) => {
@@ -92,28 +146,41 @@ const Admin = () => {
         setEditVehicleData({ ...vehicle });
     };
 
-    const handleSaveVehicle = () => {
+    const handleSaveVehicle = async () => {
         if (editVehicleData && editingVehicle) {
-            setVehicles(vehicles.map(v => v.id === editingVehicle ? editVehicleData : v));
-            // TODO: API call to save changes
-            console.log('Saving vehicle:', editVehicleData);
-            setEditingVehicle(null);
-            setEditVehicleData(null);
+            try {
+                const updated = await updateVehicle(editingVehicle, {
+                    status: editVehicleData.status,
+                    availability: editVehicleData.availability,
+                });
+                setVehicles(vehicles.map(v => v.id === editingVehicle ? updated : v));
+                setEditingVehicle(null);
+                setEditVehicleData(null);
+                showSuccess("Véhicule mis à jour avec succès");
+            } catch (err) {
+                console.error("Error updating vehicle:", err);
+                showError("Erreur lors de la mise à jour du véhicule");
+            }
         }
     };
 
-    const handleEditBarrack = (barrack: Barrack) => {
+    const handleEditBarrack = (barrack: Barracks) => {
         setEditingBarrack(barrack.id);
         setEditBarrackData({ ...barrack });
     };
 
-    const handleSaveBarrack = () => {
+    const handleSaveBarrack = async () => {
         if (editBarrackData && editingBarrack) {
-            setBarracks(barracks.map(b => b.id === editingBarrack ? editBarrackData : b));
-            // TODO: API call to save changes
-            console.log('Saving barrack:', editBarrackData);
-            setEditingBarrack(null);
-            setEditBarrackData(null);
+            try {
+                const updated = await updateBarracks(editingBarrack, editBarrackData);
+                setBarracks(barracks.map(b => b.id === editingBarrack ? updated : b));
+                setEditingBarrack(null);
+                setEditBarrackData(null);
+                showSuccess("Caserne mise à jour avec succès");
+            } catch (err) {
+                console.error("Error updating barrack:", err);
+                showError("Erreur lors de la mise à jour de la caserne");
+            }
         }
     };
 
@@ -122,13 +189,22 @@ const Admin = () => {
         setEditFirefighterData({ ...firefighter });
     };
 
-    const handleSaveFirefighter = () => {
+    const handleSaveFirefighter = async () => {
         if (editFirefighterData && editingFirefighter) {
-            setFirefighters(firefighters.map(f => f.id === editingFirefighter ? editFirefighterData : f));
-            // TODO: API call to save changes
-            console.log('Saving firefighter:', editFirefighterData);
-            setEditingFirefighter(null);
-            setEditFirefighterData(null);
+            try {
+                const updated = await updateFirefighter(editingFirefighter, {
+                    firstName: editFirefighterData.firstName,
+                    surname: editFirefighterData.surname,
+                    barracks: editFirefighterData.barracks,
+                });
+                setFirefighters(firefighters.map(f => f.id === editingFirefighter ? updated : f));
+                setEditingFirefighter(null);
+                setEditFirefighterData(null);
+                showSuccess("Pompier mis à jour avec succès");
+            } catch (err) {
+                console.error("Error updating firefighter:", err);
+                showError("Erreur lors de la mise à jour du pompier");
+            }
         }
     };
 
@@ -138,63 +214,105 @@ const Admin = () => {
         setDeleteModalOpen(true);
     };
 
-    const handleConfirmDelete = () => {
+    const handleConfirmDelete = async () => {
         if (!deleteTarget) return;
 
-        switch (deleteTarget.type) {
-            case 'vehicle':
-                setVehicles(vehicles.filter(v => v.id !== deleteTarget.id));
-                console.log('Deleting vehicle:', deleteTarget.id);
-                break;
-            case 'barrack':
-                setBarracks(barracks.filter(b => b.id !== deleteTarget.id));
-                console.log('Deleting barrack:', deleteTarget.id);
-                break;
-            case 'firefighter':
-                setFirefighters(firefighters.filter(f => f.id !== deleteTarget.id));
-                console.log('Deleting firefighter:', deleteTarget.id);
-                break;
+        try {
+            switch (deleteTarget.type) {
+                case 'vehicle':
+                    await deleteVehicle(deleteTarget.id);
+                    setVehicles(vehicles.filter(v => v.id !== deleteTarget.id));
+                    showSuccess("Véhicule supprimé avec succès");
+                    break;
+                case 'barrack':
+                    await deleteBarracks(deleteTarget.id);
+                    setBarracks(barracks.filter(b => b.id !== deleteTarget.id));
+                    showSuccess("Caserne supprimée avec succès");
+                    break;
+                case 'firefighter':
+                    await deleteFirefighter(deleteTarget.id);
+                    setFirefighters(firefighters.filter(f => f.id !== deleteTarget.id));
+                    showSuccess("Pompier supprimé avec succès");
+                    break;
+            }
+        } catch (err) {
+            console.error("Error deleting:", err);
+            showError("Erreur lors de la suppression");
+        } finally {
+            setDeleteModalOpen(false);
+            setDeleteTarget(null);
         }
-
-        setDeleteModalOpen(false);
-        setDeleteTarget(null);
     };
 
     // Add handlers
-    const handleAddVehicle = () => {
-        const newVehicle: Vehicle = {
-            id: Math.max(...vehicles.map(v => v.id), 0) + 1,
-            ...vehicleForm,
-        };
-        setVehicles([...vehicles, newVehicle]);
-        console.log('Adding vehicle:', newVehicle);
-        setVehicleForm({ disponibilite: '', statut: '', type: '' });
-        setAddVehicleOpen(false);
+    const handleAddVehicle = async () => {
+        if (!vehicleForm.licensePlate.trim()) {
+            showError("Veuillez remplir tous les champs obligatoires");
+            return;
+        }
+
+        try {
+            const newVehicle = await createVehicle({
+                licensePlate: vehicleForm.licensePlate,
+                availability: vehicleForm.availability,
+                status: vehicleForm.status,
+            });
+            setVehicles([...vehicles, newVehicle]);
+            setVehicleForm({ availability: 'available', status: 'CASERNE', licensePlate: '' });
+            setAddVehicleOpen(false);
+            showSuccess("Véhicule ajouté avec succès");
+        } catch (err) {
+            console.error("Error adding vehicle:", err);
+            showError("Erreur lors de l'ajout du véhicule");
+        }
     };
 
-    const handleAddBarrack = () => {
-        const newBarrack: Barrack = {
-            id: Math.max(...barracks.map(b => b.id), 0) + 1,
-            nom: barracksForm.nom,
-            capacite_parking: Number(barracksForm.capacite_parking),
-            latitude: Number(barracksForm.latitude),
-            longitude: Number(barracksForm.longitude),
-        };
-        setBarracks([...barracks, newBarrack]);
-        console.log('Adding barrack:', newBarrack);
-        setBarracksForm({ nom: '', capacite_parking: '', latitude: '', longitude: '' });
-        setAddBarrackOpen(false);
+    const handleAddBarrack = async () => {
+        if (!barracksForm.name.trim() || !barracksForm.parkingCapacity || !barracksForm.latitude || !barracksForm.longitude) {
+            showError("Veuillez remplir tous les champs");
+            return;
+        }
+
+        try {
+            const newBarrack = await createBarracks({
+                name: barracksForm.name,
+                parkingCapacity: Number(barracksForm.parkingCapacity),
+                latitude: Number(barracksForm.latitude),
+                longitude: Number(barracksForm.longitude),
+            });
+            setBarracks([...barracks, newBarrack]);
+            setBarracksForm({ name: '', parkingCapacity: '', latitude: '', longitude: '' });
+            setAddBarrackOpen(false);
+            showSuccess("Caserne ajoutée avec succès");
+        } catch (err) {
+            console.error("Error adding barrack:", err);
+            showError("Erreur lors de l'ajout de la caserne");
+        }
     };
 
-    const handleAddFirefighter = () => {
-        const newFirefighter: Firefighter = {
-            id: Math.max(...firefighters.map(f => f.id), 0) + 1,
-            ...firefighterForm,
-        };
-        setFirefighters([...firefighters, newFirefighter]);
-        console.log('Adding firefighter:', newFirefighter);
-        setFirefighterForm({ name: '', surname: '', barrack: '' });
-        setAddFirefighterOpen(false);
+    const handleAddFirefighter = async () => {
+        if (!firefighterForm.name.trim() || !firefighterForm.surname.trim() || !firefighterForm.caserneId) {
+            showError("Veuillez remplir tous les champs obligatoires");
+            return;
+        }
+
+        try {
+            const caserneId = Number(firefighterForm.caserneId);
+            const selectedBarrack = barracks.find(b => b.id === caserneId);
+            
+            const newFirefighter = await createFirefighter({
+                firstName: firefighterForm.name,
+                surname: firefighterForm.surname,
+                barracks: selectedBarrack || {} as Barracks,
+            });
+            setFirefighters([...firefighters, newFirefighter]);
+            setFirefighterForm({ name: '', surname: '', caserneId: '' });
+            setAddFirefighterOpen(false);
+            showSuccess("Pompier ajouté avec succès");
+        } catch (err) {
+            console.error("Error adding firefighter:", err);
+            showError("Erreur lors de l'ajout du pompier");
+        }
     };
 
     return (
@@ -223,6 +341,31 @@ const Admin = () => {
                         </Typography>
                     </Box>
 
+                    {/* Snackbar for notifications */}
+                    <Snackbar
+                        open={snackbar.open}
+                        autoHideDuration={3000}
+                        onClose={handleCloseSnackbar}
+                        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                    >
+                        <Alert
+                            onClose={handleCloseSnackbar}
+                            severity={snackbar.severity}
+                            variant="filled"
+                            sx={{ width: '100%' }}
+                        >
+                            {snackbar.message}
+                        </Alert>
+                    </Snackbar>
+
+                    {/* Loading State */}
+                    {loading ? (
+                        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
+                            <CircularProgress />
+                        </Box>
+                    ) : (
+                        <>
+
                     {/* Vehicles Grid */}
                     <Box>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
@@ -239,21 +382,21 @@ const Admin = () => {
                                                 <Stack spacing={2}>
                                                     <TextField
                                                         size="small"
-                                                        label="Disponibilité"
-                                                        value={editVehicleData?.disponibilite || ''}
-                                                        onChange={(e) => setEditVehicleData({ ...editVehicleData!, disponibilite: e.target.value })}
+                                                        label="Availability"
+                                                        value={editVehicleData?.availability || ''}
+                                                        onChange={(e) => setEditVehicleData({ ...editVehicleData!, availability: e.target.value })}
                                                     />
                                                     <TextField
                                                         size="small"
-                                                        label="Statut"
-                                                        value={editVehicleData?.statut || ''}
-                                                        onChange={(e) => setEditVehicleData({ ...editVehicleData!, statut: e.target.value })}
+                                                        label="Status"
+                                                        value={editVehicleData?.status || ''}
+                                                        onChange={(e) => setEditVehicleData({ ...editVehicleData!, status: e.target.value })}
                                                     />
                                                     <TextField
                                                         size="small"
-                                                        label="Type"
-                                                        value={editVehicleData?.type || ''}
-                                                        onChange={(e) => setEditVehicleData({ ...editVehicleData!, type: e.target.value })}
+                                                        label="License Plate"
+                                                        value={editVehicleData?.licensePlate || ''}
+                                                        onChange={(e) => setEditVehicleData({ ...editVehicleData!, licensePlate: e.target.value })}
                                                     />
                                                     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
                                                         <IconButton size="small" color="primary" onClick={handleSaveVehicle}>
@@ -267,22 +410,22 @@ const Admin = () => {
                                             ) : (
                                                 <>
                                                     <Typography variant="subtitle2" color="text.secondary">
-                                                        Type
+                                                        License Plate
                                                     </Typography>
                                                     <Typography variant="h6" gutterBottom>
-                                                        {vehicle.type}
+                                                        {vehicle.licensePlate}
                                                     </Typography>
                                                     <Typography variant="body2" color="text.secondary">
-                                                        <strong>Disponibilité:</strong> {vehicle.disponibilite}
+                                                        <strong>Availability:</strong> {vehicle.availability}
                                                     </Typography>
                                                     <Typography variant="body2" color="text.secondary" gutterBottom>
-                                                        <strong>Statut:</strong> {vehicle.statut}
+                                                        <strong>Status:</strong> {vehicle.status}
                                                     </Typography>
                                                     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 2 }}>
                                                         <IconButton size="small" color="primary" onClick={() => handleEditVehicle(vehicle)}>
                                                             <EditIcon />
                                                         </IconButton>
-                                                        <IconButton size="small" color="error" onClick={() => openDeleteModal('vehicle', vehicle.id, vehicle.type)}>
+                                                        <IconButton size="small" color="error" onClick={() => openDeleteModal('vehicle', vehicle.id, vehicle.licensePlate)}>
                                                             <DeleteIcon />
                                                         </IconButton>
                                                     </Box>
@@ -343,16 +486,16 @@ const Admin = () => {
                                                 <Stack spacing={2}>
                                                     <TextField
                                                         size="small"
-                                                        label="Nom"
-                                                        value={editBarrackData?.nom || ''}
-                                                        onChange={(e) => setEditBarrackData({ ...editBarrackData!, nom: e.target.value })}
+                                                        label="Name"
+                                                        value={editBarrackData?.name || ''}
+                                                        onChange={(e) => setEditBarrackData({ ...editBarrackData!, name: e.target.value })}
                                                     />
                                                     <TextField
                                                         size="small"
                                                         type="number"
-                                                        label="Capacité"
-                                                        value={editBarrackData?.capacite_parking || ''}
-                                                        onChange={(e) => setEditBarrackData({ ...editBarrackData!, capacite_parking: Number(e.target.value) })}
+                                                        label="Parking Capacity"
+                                                        value={editBarrackData?.parkingCapacity || ''}
+                                                        onChange={(e) => setEditBarrackData({ ...editBarrackData!, parkingCapacity: Number(e.target.value) })}
                                                     />
                                                     <TextField
                                                         size="small"
@@ -382,10 +525,10 @@ const Admin = () => {
                                             ) : (
                                                 <>
                                                     <Typography variant="h6" gutterBottom>
-                                                        {barrack.nom}
+                                                        {barrack.name}
                                                     </Typography>
                                                     <Typography variant="body2" color="text.secondary">
-                                                        <strong>Capacité:</strong> {barrack.capacite_parking}
+                                                        <strong>Parking Capacity:</strong> {barrack.parkingCapacity}
                                                     </Typography>
                                                     <Typography variant="body2" color="text.secondary">
                                                         <strong>Latitude:</strong> {barrack.latitude}
@@ -397,7 +540,7 @@ const Admin = () => {
                                                         <IconButton size="small" color="primary" onClick={() => handleEditBarrack(barrack)}>
                                                             <EditIcon />
                                                         </IconButton>
-                                                        <IconButton size="small" color="error" onClick={() => openDeleteModal('barrack', barrack.id, barrack.nom)}>
+                                                        <IconButton size="small" color="error" onClick={() => openDeleteModal('barrack', barrack.id, barrack.name)}>
                                                             <DeleteIcon />
                                                         </IconButton>
                                                     </Box>
@@ -459,7 +602,7 @@ const Admin = () => {
                                                     <TextField
                                                         size="small"
                                                         label="Prénom"
-                                                        value={editFirefighterData?.name || ''}
+                                                        value={editFirefighterData?.firstName || ''}
                                                         onChange={(e) => setEditFirefighterData({ ...editFirefighterData!, name: e.target.value })}
                                                     />
                                                     <TextField
@@ -470,9 +613,15 @@ const Admin = () => {
                                                     />
                                                     <TextField
                                                         size="small"
-                                                        label="Caserne"
-                                                        value={editFirefighterData?.barrack || ''}
-                                                        onChange={(e) => setEditFirefighterData({ ...editFirefighterData!, barrack: e.target.value })}
+                                                        label="Barracks ID"
+                                                        value={editFirefighterData?.barracks?.id || ''}
+                                                        onChange={(e) => {
+                                                            const barracksId = Number(e.target.value);
+                                                            setEditFirefighterData({ 
+                                                                ...editFirefighterData!, 
+                                                                barracks: { ...editFirefighterData!.barracks, id: barracksId } 
+                                                            });
+                                                        }}
                                                     />
                                                     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
                                                         <IconButton size="small" color="primary" onClick={handleSaveFirefighter}>
@@ -486,16 +635,16 @@ const Admin = () => {
                                             ) : (
                                                 <>
                                                     <Typography variant="h6" gutterBottom>
-                                                        {firefighter.name} {firefighter.surname}
+                                                        {firefighter.firstName} {firefighter.surname}
                                                     </Typography>
                                                     <Typography variant="body2" color="text.secondary" gutterBottom>
-                                                        <strong>Caserne:</strong> {firefighter.barrack}
+                                                        <strong>Barracks:</strong> {firefighter.barracks?.name || 'N/A'}
                                                     </Typography>
                                                     <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 2 }}>
                                                         <IconButton size="small" color="primary" onClick={() => handleEditFirefighter(firefighter)}>
                                                             <EditIcon />
                                                         </IconButton>
-                                                        <IconButton size="small" color="error" onClick={() => openDeleteModal('firefighter', firefighter.id, `${firefighter.name} ${firefighter.surname}`)}>
+                                                        <IconButton size="small" color="error" onClick={() => openDeleteModal('firefighter', firefighter.id, `${firefighter.firstName} ${firefighter.surname}`)}>
                                                             <DeleteIcon />
                                                         </IconButton>
                                                     </Box>
@@ -547,25 +696,36 @@ const Admin = () => {
                             <Stack spacing={3} sx={{ mt: 2 }}>
                                 <TextField
                                     fullWidth
-                                    label="Disponibilité"
-                                    value={vehicleForm.disponibilite}
-                                    onChange={(e) => setVehicleForm({ ...vehicleForm, disponibilite: e.target.value })}
-                                    placeholder="ex: disponible, en maintenance"
+                                    label="License Plate"
+                                    value={vehicleForm.licensePlate}
+                                    onChange={(e) => setVehicleForm({ ...vehicleForm, licensePlate: e.target.value })}
+                                    placeholder="e.g. ABC-123"
+                                    required
                                 />
-                                <TextField
-                                    fullWidth
-                                    label="Statut"
-                                    value={vehicleForm.statut}
-                                    onChange={(e) => setVehicleForm({ ...vehicleForm, statut: e.target.value })}
-                                    placeholder="ex: actif, inactif"
-                                />
-                                <TextField
-                                    fullWidth
-                                    label="Type"
-                                    value={vehicleForm.type}
-                                    onChange={(e) => setVehicleForm({ ...vehicleForm, type: e.target.value })}
-                                    placeholder="ex: camion, ambulance"
-                                />
+                                <FormControl fullWidth>
+                                    <InputLabel>Availability</InputLabel>
+                                    <Select
+                                        value={vehicleForm.availability}
+                                        onChange={(e) => setVehicleForm({ ...vehicleForm, availability: e.target.value })}
+                                        label="Availability"
+                                    >
+                                        <MenuItem value="available">Available</MenuItem>
+                                        <MenuItem value="unavailable">Unavailable</MenuItem>
+                                    </Select>
+                                </FormControl>
+                                <FormControl fullWidth>
+                                    <InputLabel>Status</InputLabel>
+                                    <Select
+                                        value={vehicleForm.status}
+                                        onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value })}
+                                        label="Status"
+                                    >
+                                        <MenuItem value="CASERNE">Caserne</MenuItem>
+                                        <MenuItem value="EN_ROUTE">En route</MenuItem>
+                                        <MenuItem value="SUR_SITE">Sur site</MenuItem>
+                                        <MenuItem value="MAINTENANCE">Maintenance</MenuItem>
+                                    </Select>
+                                </FormControl>
                             </Stack>
                         </DialogContent>
                         <DialogActions>
@@ -583,18 +743,18 @@ const Admin = () => {
                             <Stack spacing={3} sx={{ mt: 2 }}>
                                 <TextField
                                     fullWidth
-                                    label="Nom"
-                                    value={barracksForm.nom}
-                                    onChange={(e) => setBarracksForm({ ...barracksForm, nom: e.target.value })}
-                                    placeholder="ex: Caserne Lyon Centre"
+                                    label="Name"
+                                    value={barracksForm.name}
+                                    onChange={(e) => setBarracksForm({ ...barracksForm, name: e.target.value })}
+                                    placeholder="e.g. Lyon Center Station"
                                 />
                                 <TextField
                                     fullWidth
                                     type="number"
-                                    label="Capacité Parking"
-                                    value={barracksForm.capacite_parking}
-                                    onChange={(e) => setBarracksForm({ ...barracksForm, capacite_parking: e.target.value })}
-                                    placeholder="ex: 15"
+                                    label="Parking Capacity"
+                                    value={barracksForm.parkingCapacity}
+                                    onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
+                                    placeholder="e.g. 15"
                                 />
                                 <TextField
                                     fullWidth
@@ -635,6 +795,7 @@ const Admin = () => {
                                     value={firefighterForm.name}
                                     onChange={(e) => setFirefighterForm({ ...firefighterForm, name: e.target.value })}
                                     placeholder="ex: Jean"
+                                    required
                                 />
                                 <TextField
                                     fullWidth
@@ -642,14 +803,22 @@ const Admin = () => {
                                     value={firefighterForm.surname}
                                     onChange={(e) => setFirefighterForm({ ...firefighterForm, surname: e.target.value })}
                                     placeholder="ex: Dupont"
+                                    required
                                 />
-                                <TextField
-                                    fullWidth
-                                    label="Caserne"
-                                    value={firefighterForm.barrack}
-                                    onChange={(e) => setFirefighterForm({ ...firefighterForm, barrack: e.target.value })}
-                                    placeholder="ex: Caserne Lyon Centre"
-                                />
+                                <FormControl fullWidth required>
+                                    <InputLabel>Caserne</InputLabel>
+                                    <Select
+                                        value={firefighterForm.caserneId}
+                                        onChange={(e) => setFirefighterForm({ ...firefighterForm, caserneId: e.target.value })}
+                                        label="Caserne"
+                                    >
+                                        {barracks.map((barrack) => (
+                                            <MenuItem key={barrack.id} value={barrack.id}>
+                                                {barrack.name}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
                             </Stack>
                         </DialogContent>
                         <DialogActions>
@@ -678,6 +847,8 @@ const Admin = () => {
                             </Button>
                         </DialogActions>
                     </Dialog>
+                    </>
+                    )}
                 </Stack>
             </Container>
         </Box>

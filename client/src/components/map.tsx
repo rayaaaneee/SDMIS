@@ -275,7 +275,7 @@ const MapView: FC = () => {
                                 lng: c.longitude,
                             }}
                             icon={stationIcon ?? undefined}
-                            title={c.nom}
+                            title={c.name}
                         />
                     )
             )}

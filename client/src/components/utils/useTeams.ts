@@ -4,10 +4,10 @@ import { getApiUrl } from "@/lib/apiConfig";
 
 export type TeamMember = {
     id?: number;
-    type?: string;
-    nomRadio?: string;
-    disponibilite?: boolean;
-    statut?: string;
+    licensePlate?: string;
+    radioName?: string;
+    availability?: boolean;
+    status?: string;
 };
 
 export function useTeams(options?: { includeBusy?: boolean }) {
