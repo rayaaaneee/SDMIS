@@ -55,3 +55,8 @@ allOpen {
 	annotation("jakarta.persistence.MappedSuperclass")
 	annotation("jakarta.persistence.Embeddable")
 }
+
+tasks.test {
+    useJUnitPlatform()
+    failOnNoDiscoveredTests = false
+}
