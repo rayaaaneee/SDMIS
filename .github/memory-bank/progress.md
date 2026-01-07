@@ -4,6 +4,19 @@
 
 ### Latest Updates (2026-01-07)
 
+- **Keycloak signup page CSS completely fixed**: Resolved CSS conflicts and properly implemented two-column registration layout. Fixed issues: removed duplicate CSS rules, added !important flags to override login.css defaults, increased container from 900px to 1000px for better spacing, proper card elevation shadow (matches Material UI elevation 8), fixed button height to 56px (matches login button), improved hover transform to translateY(-2px), added title styling (2rem font-size), consolidated all registration CSS into single section. Registration page now displays properly with side-by-side columns, centered layout, no scrolling issues, and consistent Material UI design with login page.
+- **Keycloak signup page redesigned**: Improved registration page UI with proper two-column layout, better centering, and enhanced button styling. Features: 900px max-width container (properly centered), 32px gap between columns (left: firstName/lastName/email, right: username/password/passwordConfirm), 48px padding in card, responsive breakpoint at 992px (stacks to single column on tablets/mobile), Material UI gradient button (linear-gradient from #3b82f6 to #2563eb), elevated hover effects with transform, back-to-login link with arrow icon (←), proper viewport padding to eliminate scrolling issues. Registration form now matches signin page quality with modern Material UI design patterns.
+- **Modernized signin page with Material UI**: Complete redesign of /auth/signin using Material UI components for consistency with rest of app. Features: gradient background with primary theme colors, Card elevation 8 with rounded corners, blue header with SDMIS branding, icon-adorned buttons (LoginIcon, LogoutIcon), user info displayed in outlined Card with icons (BadgeIcon, EmailIcon, PersonIcon), Divider with Chip label, responsive Container maxWidth="sm", pink logout button matching navbar (#ec4899). Removed all inline styles. Typography variants: h3 for title, h5 for section headers, body1/body2 for text, caption for hints.
+- **Fixed /auth/debug authentication requirement**: Corrected security vulnerability where debug page was accessible without login in dev mode. Added explicit early check in app.tsx useEffect: `if (isDebugPage && !isAuthenticated)` redirect to signin. Debug page now always requires authentication, menu still shows when authenticated in dev.
+- **Profile and Admin pages separated**: Split account.tsx into two distinct components:
+  - **profile.tsx** (`/profile`): User profile with personal info editing and security settings
+  - **admin.tsx** (`/admin`): Administration panel with three forms (vehicles, barracks, firefighters)
+  Updated router.tsx with two routes and navbar.tsx with separate menu items. Icon AdminPanelSettings used for admin menu.
+- **Admin forms added to account page**: Created three administration forms in the Admin tab:
+  - **Vehicle form**: disponibilite, statut, type fields
+  - **Barracks form**: nom, capacite_parking, latitude, longitude fields
+  - **Firefighter form**: name (prénom), surname (nom), barrack fields
+  All forms use MUI components (TextField, Button, Card, Stack) with proper validation. Not connected to backend yet (console.log + alert feedback).
 - **Menu visibility on /auth/debug fixed**: Updated app.tsx to display navbar on `/auth/debug` page when in development mode. The conditional logic now checks `shouldShowMenu = isAuthenticated && (!isAuthRoute || (isDebugPage && isDevelopment))`, allowing developers to navigate from the debug page. Also fixed the redirect logic with exception `!(isDebugPage && isDevelopment)` to prevent authenticated users from being redirected away from debug page in development mode.
 - **Keycloak registration page styling**: Added MUI Link styling to "Back to login" link on registration page (color #3b82f6, font-weight 500, hover effects) for visual consistency with login page.
 

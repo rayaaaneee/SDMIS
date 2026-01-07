@@ -1,7 +1,8 @@
 import { Routes, Route } from "react-router-dom";
 
 import Home from "./pages/home";
-import Account from "./pages/account";
+import Profile from "./pages/profile";
+import Admin from "./pages/admin";
 import NotFound from "./pages/not-found";
 import SignUp from "./pages/auth/signup";
 import SignIn from "./pages/auth/signin";
@@ -11,7 +12,8 @@ const Router = () => {
     return (
         <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/account" element={<Account />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/admin" element={<Admin />} />
 
             <Route path="/auth/signup" element={<SignUp />} />
             <Route path="/auth/signin" element={<SignIn />} />

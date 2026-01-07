@@ -8,7 +8,7 @@ const AuthDebug = () => {
     const { user, isAuthenticated, isLoading } = useAuth();
 
     const refreshData = () => {
-        //window.location.reload();
+        window.location.reload();
     };
 
     return (

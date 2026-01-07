@@ -5,7 +5,10 @@ services:
     environment:
       KEYCLOAK_ADMIN: root
       KEYCLOAK_ADMIN_PASSWORD: root
-    command: start-dev --import-realm
+    command: 
+      - start-dev --import-realm
+      - --spi-theme-cache-themes=false
+      - --spi-theme-cache-templates=false
     ports:
       - "8080:8080"
     volumes:
