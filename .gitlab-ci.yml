@@ -1,10 +1,9 @@
 stages:
   - test
   - build
-  - deploy
 
 variables:
-  DOCKER_TLS_CERTDIR: ""      # important for docker:dind
+  DOCKER_TLS_CERTDIR: ""
   DOCKER_HOST: tcp://docker:2375
   DOCKER_DRIVER: overlay2
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
@@ -38,7 +37,7 @@ test:client:
     - npm run lint
     - npm run type-check
   cache:
-    key: ${CI_COMMIT_REF_SLUG}
+    key: "${CI_COMMIT_REF_SLUG}"
     paths:
       - client/node_modules/
 
@@ -46,79 +45,30 @@ test:client:
 build:images:
   stage: build
   image: docker:27
+  privileged: true
   services:
     - name: docker:27-dind
       command: ["--tls=false"]
-      privileged: true
   rules:
     - if: '$CI_COMMIT_BRANCH'
   script:
     - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
 
-    # Login registry
-    - |
-      if [ -n "$REGISTRY_USER" ]; then
-        echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-      else
-        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-      fi
-
-    # Build & push API
+    # API
     - docker build -t "$CI_REGISTRY_IMAGE/api:$APP_TAG" -f api/Dockerfile ./api
     - docker push "$CI_REGISTRY_IMAGE/api:$APP_TAG"
     - docker tag "$CI_REGISTRY_IMAGE/api:$APP_TAG" "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
     - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
 
-    # Build & push Keycloak
+    # Keycloak
     - docker build -t "$CI_REGISTRY_IMAGE/keycloak:$APP_TAG" -f keycloak/Dockerfile ./keycloak
     - docker push "$CI_REGISTRY_IMAGE/keycloak:$APP_TAG"
     - docker tag "$CI_REGISTRY_IMAGE/keycloak:$APP_TAG" "$CI_REGISTRY_IMAGE/keycloak:$CI_COMMIT_REF_SLUG"
     - docker push "$CI_REGISTRY_IMAGE/keycloak:$CI_COMMIT_REF_SLUG"
 
-    # Build & push Client (prod)
+    # Client
     - docker build -t "$CI_REGISTRY_IMAGE/client:$APP_TAG" -f client/Dockerfile ./client
     - docker push "$CI_REGISTRY_IMAGE/client:$APP_TAG"
     - docker tag "$CI_REGISTRY_IMAGE/client:$APP_TAG" "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
     - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
-  artifacts:
-    reports:
-      dotenv: build.env
-
-# ---------- DEPLOY ----------
-deploy:prod:
-  stage: deploy
-  image: alpine:3.20
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-  before_script:
-    - apk add --no-cache openssh-client rsync
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - echo "$VPS_SSH_KEY" > ~/.ssh/id_rsa
-    - chmod 600 ~/.ssh/id_rsa
-    - ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts
-  script:
-    # Prepare deploy folder
-    - ssh "$VPS_USER@$VPS_HOST" "mkdir -p $DEPLOY_PATH"
-
-    # Copy compose + nginx
-    - rsync -avz deploy/docker-compose.prod.yml "$VPS_USER@$VPS_HOST:$DEPLOY_PATH/docker-compose.yml"
-    - rsync -avz deploy/nginx.conf "$VPS_USER@$VPS_HOST:$DEPLOY_PATH/nginx.conf"
-
-    # Create .env on VPS (contains tag + registry image path)
-    - |
-      ssh "$VPS_USER@$VPS_HOST" "cat > $DEPLOY_PATH/.env << 'EOF'
-CI_REGISTRY_IMAGE=$CI_REGISTRY_IMAGE
-APP_TAG=$APP_TAG
-EOF"
-
-    # Login registry on VPS + pull + up
-    - |
-      ssh "$VPS_USER@$VPS_HOST" "
-        set -e
-        cd $DEPLOY_PATH
-
-        if [ -n "\$REGISTRY_USER" ]; then
-          echo "\$REGISTRY_PASSWORD" | docker login -u "\$REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-        docker image prune -f
-      "
