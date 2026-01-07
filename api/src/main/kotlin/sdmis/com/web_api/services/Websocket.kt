@@ -7,7 +7,7 @@ import sdmis.com.web_api.dto.IncidentDto
 import sdmis.com.web_api.dto.TypeIncidentDto
 
 @Service
-class IncidentWsPublisher(
+class IncidentWebSocketPublisher(
     private val messagingTemplate: SimpMessagingTemplate
 ) {
     fun publishIncidentChanged(incident: Incident) {
