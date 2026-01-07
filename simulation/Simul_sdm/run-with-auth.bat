@@ -38,7 +38,7 @@ if not exist "libs\slf4j-simple-1.7.36.jar" (
     powershell -Command "Invoke-WebRequest -Uri 'https://repo1.maven.org/maven2/org/slf4j/slf4j-simple/1.7.36/slf4j-simple-1.7.36.jar' -OutFile 'libs\slf4j-simple-1.7.36.jar'"
 )
 
-set CLASSPATH=libs\amqp-client-5.20.0.jar;libs\gson-2.10.1.jar;libs\slf4j-api-1.7.36.jar;libs\slf4j-simple-1.7.36.jar
+set CLASSPATH=libs\amqp-client-5.20.0.jar;libs\gson-2.10.1.jar;libs\slf4j-api-1.7.36.jar;libs\slf4j-simple-1.7.36.jar;libs\josm-tested.jar;libs\jSerialComm-2.11.0.jar
 
 REM Détection automatique de Java
 set JAVA_CMD=java
@@ -66,7 +66,7 @@ if %errorlevel% equ 0 (
 
 REM Compilation
 echo Compilation avec %JAVAC_CMD%...
-%JAVAC_CMD% -encoding UTF-8 -cp "%CLASSPATH%" -d build src\fr\cpe\sdmis\sim\*.java src\fr\cpe\sdmis\sim\gui\*.java src\fr\cpe\sdmis\sim\model\*.java src\fr\cpe\sdmis\sim\api\*.java src\fr\cpe\sdmis\sim\auth\*.java src\fr\cpe\sdmis\sim\rabbitmq\*.java
+%JAVAC_CMD% -encoding UTF-8 -cp "%CLASSPATH%" -d build src\fr\cpe\sdmis\sim\*.java src\fr\cpe\sdmis\sim\gui\*.java src\fr\cpe\sdmis\sim\model\*.java src\fr\cpe\sdmis\sim\api\*.java src\fr\cpe\sdmis\sim\auth\*.java src\fr\cpe\sdmis\sim\rabbitmq\*.java src\fr\cpe\sdmis\sim\utils\*.java src-maven\fr\cpe\sdmis\sim\gui\*.java 
 
 if %errorlevel% neq 0 (
     echo Erreur de compilation!

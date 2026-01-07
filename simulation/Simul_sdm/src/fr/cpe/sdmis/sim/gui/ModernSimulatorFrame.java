@@ -103,6 +103,10 @@ public class ModernSimulatorFrame extends JFrame {
     // Simulation de véhicules
     private VehicleSimulation vehicleSimulation;
 
+    // Ajouter tout en haut avec les autres variables
+    private fr.cpe.sdmis.sim.utils.MicrobitLink microbitLink;
+    private String selectedComPort = null;
+
     public ModernSimulatorFrame() {
         super("SDMIS - Simulateur de Camions");
 
@@ -227,12 +231,95 @@ public class ModernSimulatorFrame extends JFrame {
         vehicleMenu.add(centerVehicle1Item);
         vehicleMenu.add(centerVehicle2Item);
 
-        // Ajouter les menus à la barre
+        JMenu configMenu = new JMenu("Configuration IoT");
+        JMenu portMenu = new JMenu("Port Micro:bit");
+        portMenu.setIcon(null); // Optionnel
+
+        // Lister les ports COM disponibles
+        com.fazecast.jSerialComm.SerialPort[] ports = com.fazecast.jSerialComm.SerialPort.getCommPorts();
+
+        // Groupe pour que les boutons radio soient exclusifs (un seul sélectionné)
+        javax.swing.ButtonGroup group = new javax.swing.ButtonGroup();
+
+        // Option "Aucun / Déconnecter"
+        javax.swing.JRadioButtonMenuItem noPortItem = new javax.swing.JRadioButtonMenuItem("Aucun (Simulation RabbitMQ)");
+        noPortItem.setSelected(true);
+        noPortItem.addActionListener(e -> {
+            if (microbitLink != null) {
+                microbitLink.close();
+            }
+            microbitLink = null;
+            selectedComPort = null;
+            statusLabel.setText("Mode Simulation");
+            statusLabel.setForeground(SECONDARY_COLOR);
+        });
+        group.add(noPortItem);
+        portMenu.add(noPortItem);
+        portMenu.addSeparator();
+
+        if (ports.length == 0) {
+            JMenuItem emptyItem = new JMenuItem("(Aucun port détecté)");
+            emptyItem.setEnabled(false);
+            portMenu.add(emptyItem);
+        } else {
+            for (com.fazecast.jSerialComm.SerialPort p : ports) {
+                javax.swing.JRadioButtonMenuItem portItem = new javax.swing.JRadioButtonMenuItem(p.getSystemPortName() + " - " + p.getDescriptivePortName());
+                group.add(portItem);
+                portItem.addActionListener(e -> {
+                    // Connexion au nouveau port
+                    if (microbitLink != null) {
+                        microbitLink.close();
+                    }
+                    selectedComPort = p.getSystemPortName();
+                    microbitLink = new fr.cpe.sdmis.sim.utils.MicrobitLink(selectedComPort);
+
+                    if (microbitLink.isConnected()) {
+                        statusLabel.setText("Connecté au Micro:bit sur " + selectedComPort);
+                        statusLabel.setForeground(SUCCESS_COLOR);
+                    } else {
+                        statusLabel.setText("Erreur connexion " + selectedComPort);
+                        statusLabel.setForeground(DANGER_COLOR);
+                        // Revenir à "Aucun"
+                        noPortItem.setSelected(true);
+                        microbitLink = null;
+                    }
+                });
+                portMenu.add(portItem);
+            }
+        }
+
+        configMenu.add(portMenu);
+
+        // Ajouter un bouton pour rafraîchir la liste (pratique si on branche l'USB après)
+        JMenuItem refreshItem = new JMenuItem("Rafraîchir la liste");
+        refreshItem.addActionListener(e -> {
+            // Astuce : recréer la barre de menu pour rafraîchir
+            setJMenuBar(createMenuBar());
+            revalidate();
+        });
+        configMenu.addSeparator();
+        configMenu.add(refreshItem);
+
+        // Ajouter les menus à la barre (dans l'ordre)
         menuBar.add(viewMenu);
         menuBar.add(incidentMenu);
         menuBar.add(vehicleMenu);
+        menuBar.add(configMenu);
 
         return menuBar;
+    }
+
+    // --- AJOUTER CETTE MÉTHODE PUBLIQUE POUR LA TABLETTE ---
+    public void sendMessageToMicrobit(String message) {
+        if (microbitLink != null && microbitLink.isConnected()) {
+            microbitLink.sendMessage(message);
+        } else {
+            System.out.println("⚠️ Pas de Micro:bit connecté, message ignoré par le hardware.");
+        }
+    }
+
+    public boolean isMicrobitConnected() {
+        return microbitLink != null && microbitLink.isConnected();
     }
 
     private void setupKeyboardShortcuts() {

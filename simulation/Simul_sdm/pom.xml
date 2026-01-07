@@ -15,34 +15,44 @@
         <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+
+    <repositories>
+        <repository>
+            <id>josm-public</id>
+            <name>JOSM Public Repository</name>
+            <url>https://josm.openstreetmap.de/nexus/content/repositories/releases/</url>
+        </repository>
+    </repositories>
     
     <dependencies>
-        <!-- JMapViewer pour les cartes OpenStreetMap -->
         <dependency>
             <groupId>org.openstreetmap.jmapviewer</groupId>
             <artifactId>jmapviewer</artifactId>
             <version>2.16</version>
         </dependency>
         
-        <!-- RabbitMQ Java Client -->
         <dependency>
             <groupId>com.rabbitmq</groupId>
             <artifactId>amqp-client</artifactId>
             <version>5.20.0</version>
         </dependency>
         
-        <!-- Gson pour la sérialisation JSON -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>2.10.1</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.fazecast</groupId>
+            <artifactId>jSerialComm</artifactId>
+            <version>2.11.0</version>
         </dependency>
     </dependencies>
     
     <build>
         <sourceDirectory>src</sourceDirectory>
         <plugins>
-            <!-- Plugin pour ajouter le répertoire source Maven -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
@@ -70,37 +80,13 @@
                     <target>8</target>
                 </configuration>
             </plugin>
-            
-            <!-- Plugin pour exécuter l'application -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>fr.cpe.sdmis.sim.Main</mainClass>
+                    <mainClass>fr.cpe.sdmis.sim.App</mainClass>
                 </configuration>
-            </plugin>
-            
-            <!-- Plugin pour créer un JAR exécutable -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <version>3.2.4</version>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
-                        <configuration>
-                            <transformers>
-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>fr.cpe.sdmis.sim.Main</mainClass>
-                                </transformer>
-                            </transformers>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>
