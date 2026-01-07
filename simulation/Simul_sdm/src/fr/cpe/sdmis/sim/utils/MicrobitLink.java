@@ -1,6 +1,8 @@
 package fr.cpe.sdmis.sim.utils;
 
-import java.io.PrintWriter;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder; // Ajout
+import java.nio.charset.StandardCharsets; // Ajout
 
 import com.fazecast.jSerialComm.SerialPort;
 
@@ -9,44 +11,31 @@ public class MicrobitLink {
     private SerialPort serialPort;
     private boolean isConnected = false;
 
-    public MicrobitLink(String portDescriptor) {
+    public MicrobitLink(String portName) {
+        connect(portName);
+    }
+
+    private void connect(String portName) {
         try {
-            serialPort = SerialPort.getCommPort(portDescriptor);
-            serialPort.setBaudRate(115200); // Vitesse standard Micro:bit
-            serialPort.setNumDataBits(8);
-            serialPort.setNumStopBits(1);
-            serialPort.setParity(SerialPort.NO_PARITY);
+            serialPort = SerialPort.getCommPort(portName);
+            serialPort.setBaudRate(115200);
+
+            // Timeout important pour éviter les blocages
+            serialPort.setComPortTimeouts(SerialPort.TIMEOUT_WRITE_BLOCKING, 0, 0);
 
             if (serialPort.openPort()) {
-                System.out.println("Micro:bit connecté sur " + portDescriptor);
+                System.out.println("Micro:bit connecté sur " + portName);
                 isConnected = true;
-                // Laisser le temps au port de s'initialiser (DTR)
+                // Petit délai pour laisser le port s'ouvrir
                 try {
-                    Thread.sleep(2000);
+                    Thread.sleep(100);
                 } catch (Exception e) {
                 }
             } else {
-                System.err.println("Échec connexion Micro:bit sur " + portDescriptor);
+                System.err.println("Échec ouverture port " + portName);
             }
         } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    public void sendMessage(String message) {
-        if (isConnected && serialPort != null) {
-            try {
-                PrintWriter output = new PrintWriter(serialPort.getOutputStream());
-                output.print(message + "\n"); // Important: \n pour valider l'envoi
-                output.flush();
-                System.out.println("[Micro:bit] Envoyé : " + message);
-            } catch (Exception e) {
-                System.err.println("Erreur envoi Micro:bit : " + e.getMessage());
-                isConnected = false;
-                serialPort.closePort();
-            }
-        } else {
-            System.err.println("Tentative d'envoi sans connexion Micro:bit");
+            System.err.println("Erreur connexion Micro:bit: " + e.getMessage());
         }
     }
 
@@ -55,14 +44,53 @@ public class MicrobitLink {
             serialPort.closePort();
         }
         isConnected = false;
+        System.out.println("Micro:bit déconnecté");
     }
 
     public boolean isConnected() {
-        return isConnected;
+        return isConnected && serialPort != null && serialPort.isOpen();
     }
 
-    // Récupérer la liste des ports dispo pour le menu
-    public static SerialPort[] getAvailablePorts() {
-        return SerialPort.getCommPorts();
+    /**
+     * Envoie un message texte (ex: pour la tablette "OPCODE|ID|...")
+     */
+    public void sendMessage(String message) {
+        if (!isConnected()) {
+            return;
+        }
+        try {
+            // Ajouter un saut de ligne pour délimiter
+            String payload = message + "\n";
+            byte[] data = payload.getBytes(StandardCharsets.UTF_8);
+            serialPort.writeBytes(data, data.length);
+            System.out.println("[Radio TX] " + message);
+        } catch (Exception e) {
+            System.err.println("Erreur envoi message: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Envoie des coordonnées GPS en format binaire (8 bytes), inspiré de
+     * TestGPS.java.
+     */
+    public void sendGpsBinary(double latitude, double longitude) {
+        if (!isConnected()) {
+            return;
+        }
+        try {
+            // Format binaire: 4 bytes float (lat) + 4 bytes float (lon) = 8 bytes
+            ByteBuffer buffer = ByteBuffer.allocate(8);
+            buffer.order(ByteOrder.LITTLE_ENDIAN); // micro:bit est little-endian
+            buffer.putFloat((float) latitude);
+            buffer.putFloat((float) longitude);
+            byte[] binaryData = buffer.array();
+
+            serialPort.writeBytes(binaryData, binaryData.length);
+
+            // Log moins verbeux (un point par envoi) pour ne pas spammer la console
+            System.out.print(".");
+        } catch (Exception e) {
+            System.err.println("\nErreur envoi GPS: " + e.getMessage());
+        }
     }
 }

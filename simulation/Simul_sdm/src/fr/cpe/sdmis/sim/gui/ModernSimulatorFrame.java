@@ -31,6 +31,7 @@ import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
+import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
@@ -446,7 +447,7 @@ public class ModernSimulatorFrame extends JFrame {
 
     private void loadFireStationsFromApi() {
         System.out.println("🏢 Chargement des casernes depuis la base de données...");
-        
+
         // Méthode simple comme pour les incidents
         String casernesJson = fr.cpe.sdmis.sim.api.ApiClient.getAllCasernes();
         if (casernesJson != null && !casernesJson.equals("[]")) {
@@ -459,7 +460,7 @@ public class ModernSimulatorFrame extends JFrame {
                 e.printStackTrace();
             }
         }
-        
+
         // Fallback vers l'ancienne méthode si la nouvelle échoue
         List<FireStation> stations = fr.cpe.sdmis.sim.api.ApiClient.getFireStations();
         if (stations.isEmpty()) {
@@ -472,11 +473,12 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     /**
-     * Charge les casernes depuis le JSON de l'API (format complet infrastructure)
+     * Charge les casernes depuis le JSON de l'API (format complet
+     * infrastructure)
      */
     private void loadCasernesFromJson(String json) {
         List<FireStation> stations = new ArrayList<>();
-        
+
         try {
             // Parser le JSON pour extraire chaque caserne (format complet)
             String[] caserneParts = json.split("\\},\\{");
@@ -491,7 +493,7 @@ public class ModernSimulatorFrame extends JFrame {
                     if (id == 0) {
                         continue; // Ignorer si pas d'ID valide
                     }
-                    
+
                     String nom = extractStringValue(casernePart, "\"nom\":");
                     double latitude = extractDoubleValue(casernePart, "\"latitude\":");
                     double longitude = extractDoubleValue(casernePart, "\"longitude\":");
@@ -607,7 +609,8 @@ public class ModernSimulatorFrame extends JFrame {
 
     /**
      * Charge les véhicules complets avec toutes leurs informations depuis l'API
-     * Format simplifié: [{"vehicleId":1,"name":"FPT-CONF","lat":45.74,"lon":4.819,...}]
+     * Format simplifié:
+     * [{"vehicleId":1,"name":"FPT-CONF","lat":45.74,"lon":4.819,...}]
      */
     private void loadCompleteVehiclesFromAPI(String json) {
         System.out.println("🚛 Chargement des véhicules complets depuis l'API...");
@@ -631,7 +634,7 @@ public class ModernSimulatorFrame extends JFrame {
                     if (id == 0) {
                         continue; // Ignorer si pas d'ID valide
                     }
-                    
+
                     String name = extractStringValue(vehiclePart, "\"name\":");
                     String immatriculation = extractStringValue(vehiclePart, "\"immatriculation\":");
                     String nomRadio = extractStringValue(vehiclePart, "\"nomRadio\":");
@@ -1288,13 +1291,28 @@ public class ModernSimulatorFrame extends JFrame {
         // Panel principal avec la carte
         add(mapPanel.getComponent(), BorderLayout.CENTER);
 
-        // Panel de contrôle à droite avec onglets
+        // --- MENU DE DROITE AVEC SCROLLBAR FINE ---
+        // 1. Créer le panneau d'onglets (NE PAS L'AJOUTER ENCORE)
         JTabbedPane tabbedPane = createTabbedControlPanel();
-        tabbedPane.setPreferredSize(new Dimension(300, 0));
         tabbedPane.setBackground(Color.WHITE);
-        add(tabbedPane, BorderLayout.EAST);
 
-        // Barre de statut en bas - design moderne
+        // 2. L'envelopper dans un JScrollPane
+        JScrollPane scrollPane = new JScrollPane(tabbedPane);
+        scrollPane.setBorder(null); // Pas de bordure
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER); // Pas de scroll horizontal
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16); // Scroll fluide
+
+        // On force la largeur de la barre verticale à 10 pixels
+        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
+        // -----------------------------------------
+
+        // 3. Définir la largeur totale du menu
+        scrollPane.setPreferredSize(new Dimension(500, 0));
+
+        // 4. Ajouter UNIQUEMENT le ScrollPane à la fenêtre
+        add(scrollPane, BorderLayout.EAST);
+
+        // Barre de statut en bas
         JPanel statusPanel = createModernStatusBar();
         add(statusPanel, BorderLayout.SOUTH);
     }
@@ -2007,12 +2025,12 @@ public class ModernSimulatorFrame extends JFrame {
         panel.add(Box.createVerticalStrut(15));
 
         // Boutons d'action avec design moderne
-        JButton refreshBtn = createSecondaryButton("🔄 Actualiser");
+        JButton refreshBtn = createSecondaryButton("Actualiser");
         refreshBtn.addActionListener(this::refreshIncidentsList);
         panel.add(refreshBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton clearMapBtn = createDangerButton("🧹 Vider la carte");
+        JButton clearMapBtn = createDangerButton("Vider la carte");
         clearMapBtn.addActionListener(e -> {
             mapPanel.clearIncidents();
             existingIncidentsCombo.removeAllItems();
@@ -2023,43 +2041,43 @@ public class ModernSimulatorFrame extends JFrame {
         panel.add(clearMapBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton centerIncidentBtn = createPrimaryButton("🎯 Centrer sur incident");
+        JButton centerIncidentBtn = createPrimaryButton("Centrer sur incident");
         centerIncidentBtn.addActionListener(this::centerOnSelectedIncident);
         panel.add(centerIncidentBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton sendVehicleBtn = createWarningButton("🚨 Envoyer véhicule");
+        JButton sendVehicleBtn = createWarningButton("Envoyer véhicule");
         sendVehicleBtn.addActionListener(this::sendVehicleToSelectedIncident);
         panel.add(sendVehicleBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton vehicleBtn = createWarningButton("🚛 Véhicule proche");
+        JButton vehicleBtn = createWarningButton("Véhicule proche");
         vehicleBtn.addActionListener(this::findNearestVehicleForSelectedIncident);
         panel.add(vehicleBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton gravityBtn = createSecondaryButton("📊 Modifier gravité");
+        JButton gravityBtn = createSecondaryButton("Modifier gravité");
         gravityBtn.addActionListener(this::updateIncidentGravity);
         panel.add(gravityBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton positionBtn = createSecondaryButton("📍 Modifier position");
+        JButton positionBtn = createSecondaryButton("Modifier position");
         positionBtn.setBackground(new Color(156, 39, 176));
         positionBtn.addActionListener(this::updateIncidentPosition);
         panel.add(positionBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton reinforcementsBtn = createSuccessButton("🆘 Appeler renforts");
+        JButton reinforcementsBtn = createSuccessButton("Appeler renforts");
         reinforcementsBtn.addActionListener(this::callReinforcements);
         panel.add(reinforcementsBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton resolvedBtn = createPrimaryButton("✓ Marquer traité");
+        JButton resolvedBtn = createPrimaryButton("Marquer traité");
         resolvedBtn.addActionListener(this::markIncidentResolved);
         panel.add(resolvedBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton deleteBtn = createDangerButton("🗑 Supprimer");
+        JButton deleteBtn = createDangerButton("Supprimer");
         deleteBtn.addActionListener(this::deleteIncident);
         panel.add(deleteBtn);
 

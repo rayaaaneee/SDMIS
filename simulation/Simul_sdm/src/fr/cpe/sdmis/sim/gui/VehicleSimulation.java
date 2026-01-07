@@ -43,7 +43,7 @@ public class VehicleSimulation {
             return;
         }
         
-        System.out.println("🚛 Démarrage de la simulation de véhicules (1 minute)");
+        System.out.println("Démarrage de la simulation de véhicules (1 minute)");
         isRunning = true;
         
         // Initialiser l'état de chaque véhicule
@@ -68,7 +68,7 @@ public class VehicleSimulation {
     public void stopSimulation() {
         if (!isRunning) return;
         
-        System.out.println("🏁 Fin de simulation - Envoi des positions finales à l'API");
+        System.out.println("Fin de simulation - Envoi des positions finales à l'API");
         isRunning = false;
         
         if (simulationTimer != null) {
