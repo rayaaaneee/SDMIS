@@ -38,7 +38,7 @@ const handleLogout = () => {
     });
 };
 
-interface NavBarProps {}
+type NavBarProps = Record<string, never>;
 
 const NavBar: React.FC<NavBarProps> = () => {
     const [mobileOpen, setMobileOpen] = React.useState(false);

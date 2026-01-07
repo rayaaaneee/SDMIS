@@ -19,7 +19,7 @@ import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import fire from "../assets/icons/fire.svg";
 import { keyframes } from "@mui/system";
 import buildingFire from "../assets/icons/building_3433446.png";
-import { useTeams } from "./utils/useTeams";
+import { useTeams, type TeamMember } from "./utils/useTeams";
 import { AffectTeamTable, type AffectTeamTableHandle } from "./AffectTeamTable";
 import { postWithAuth } from "@/lib/fetchWithAuth";
 import React from "react";
@@ -209,15 +209,15 @@ const IncidentsSidebar: FC<Props> = ({
         refetchTeams();
     };
 
-    const handleCloseAffect = () => {
+    const handleCloseAffect = useCallback(() => {
         setAffectOpen(false);
         setIncidentToAffect(null);
-    };
+    }, []);
 
     const { teams, loading: teamsLoading, error: teamsError, refetch: refetchTeams } = useTeams({ includeBusy: true });
 
     const handleTeamAssign = useCallback(
-        async (selectedTeams: any[]) => {
+        async (selectedTeams: TeamMember[]) => {
             if (!incidentToAffect?.id) return;
 
             try {
@@ -236,7 +236,7 @@ const IncidentsSidebar: FC<Props> = ({
                 console.error("Erreur lors de l'affectation", e);
             }
         },
-        [incidentToAffect?.id, refetchTeams]
+        [incidentToAffect, refetchTeams, handleCloseAffect]
     );
 
 

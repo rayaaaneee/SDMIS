@@ -1,14 +1,32 @@
 declare module '@stomp/stompjs' {
-    export class Client {
-        constructor(options?: any);
-        activate(): void;
-        deactivate(): void;
-        subscribe(destination: string, callback: (message: any) => void): any;
-        onConnect?: (frame?: any) => void;
-        onStompError?: (frame?: any) => void;
-        publish?(opts: any): void;
+    export interface StompFrame {
+        command: string;
+        headers: Record<string, string>;
+        body: string;
     }
 
-    export type Frame = any;
-    export type Message = { body: string; headers?: any; command?: any; };
+    export interface StompMessage {
+        body: string;
+        headers?: Record<string, string>;
+        command?: string;
+    }
+
+    export interface StompClientOptions {
+        brokerURL?: string;
+        connectHeaders?: Record<string, string>;
+        reconnectDelay?: number;
+    }
+
+    export class Client {
+        constructor(options?: StompClientOptions);
+        activate(): void;
+        deactivate(): void;
+        subscribe(destination: string, callback: (message: StompMessage) => void): { id: string; unsubscribe: () => void };
+        onConnect?: (frame?: StompFrame) => void;
+        onStompError?: (frame?: StompFrame) => void;
+        publish?(opts: { destination: string; body?: string; headers?: Record<string, string> }): void;
+    }
+
+    export type Frame = StompFrame;
+    export type Message = StompMessage;
 }

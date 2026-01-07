@@ -17,7 +17,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         let tokenRefreshInterval: number | undefined;
 
         const syncUserFromToken = () => {
-            const parsed = keycloak.tokenParsed as any | undefined;
+            const parsed = keycloak.tokenParsed as { preferred_username?: string; email?: string; name?: string } | undefined;
             setToken(keycloak.token ?? null);
 
             if (!parsed) {

@@ -1,5 +1,4 @@
 import { useAuth } from "@/hooks/use-auth";
-import keycloak from "@/auth/keycloak";
 
 const SignIn = () => {
     const { isAuthenticated, user, login, logout } = useAuth();
@@ -75,9 +74,9 @@ const SignIn = () => {
                             <p style={{ marginBottom: "8px", color: "#a5b4fc", fontSize: "0.9rem" }}>
                                 Connecté en tant que
                             </p>
-                            <div style={{ 
-                                background: "#1e293b", 
-                                padding: "16px", 
+                            <div style={{
+                                background: "#1e293b",
+                                padding: "16px",
                                 borderRadius: "8px",
                                 marginBottom: "16px"
                             }}>
@@ -92,9 +91,9 @@ const SignIn = () => {
                                 </p>
                             </div>
                             <p style={{ fontSize: "0.85rem", color: "#64748b", fontStyle: "italic" }}>
-                                💡 Ces données sont stockées dans la variable <code style={{ 
-                                    background: "#1e293b", 
-                                    padding: "2px 6px", 
+                                💡 Ces données sont stockées dans la variable <code style={{
+                                    background: "#1e293b",
+                                    padding: "2px 6px",
                                     borderRadius: "4px",
                                     color: "#60a5fa"
                                 }}>user</code> via useAuth()
