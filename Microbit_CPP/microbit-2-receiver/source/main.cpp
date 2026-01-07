@@ -5,31 +5,11 @@ extern "C" {
     #include "microbit_aes_ccm.h"
 }
 
+#include "message_protocol.h"
+
 MicroBit uBit;
 
-// ===== PROTOCOL BIDIRECTIONNEL GPS BINAIRE =====
-
-// Message types
-#define MSG_TYPE_GPS   0x01
-#define MSG_TYPE_ACK   0x02
-#define MSG_TYPE_ALERT 0x03
-
-// GPS message structure (9 bytes total)
-struct GPSMessage {
-    uint8_t type;      // MSG_TYPE_GPS
-    float latitude;    // 4 bytes
-    float longitude;   // 4 bytes
-} __attribute__((packed));
-
-// ACK message structure (1 byte)
-struct ACKMessage {
-    uint8_t type;      // MSG_TYPE_ACK
-} __attribute__((packed));
-
-// Alert message structure (1 byte)
-struct AlertMessage {
-    uint8_t type;      // MSG_TYPE_ALERT
-} __attribute__((packed));
+// ===== DÉCHIFFREMENT AES-128-CTR + VÉRIFICATION MAC =====
 
 // Clé AES-128 partagée (16 bytes) - IDENTIQUE à M1
 const uint8_t AES_SHARED_KEY[16] = {
@@ -40,21 +20,38 @@ const uint8_t AES_SHARED_KEY[16] = {
 // Context CCM global
 microbit_ccm_context_t ccm_ctx;
 
-// Serial buffer for PC2
-uint8_t serial_buffer[8];
-int serial_index = 0;
+// Function to send ACK back to M1
+void sendACK(uint32_t timestamp) {
+    ACKMessage ack;
+    ack.msg_type = MSG_TYPE_ACK;
+    ack.timestamp = timestamp;
+    
+    uint8_t encrypted[CCM_NONCE_SIZE + sizeof(ACKMessage) + CCM_TAG_SIZE];
+    uint16_t encrypted_len = 0;
+    
+    int result = microbit_ccm_encrypt(&ccm_ctx,
+                                      (const uint8_t*)&ack,
+                                      sizeof(ACKMessage),
+                                      encrypted + CCM_NONCE_SIZE,
+                                      &encrypted_len);
+    
+    if (result == 0) {
+        // Prepend nonce
+        memcpy(encrypted, ccm_ctx.nonce, CCM_NONCE_SIZE);
+        uBit.radio.datagram.send(encrypted, CCM_NONCE_SIZE + encrypted_len);
+        uBit.display.print("A");  // ACK sent
+        uBit.sleep(50);
+        uBit.display.clear();
+    }
+}
 
-// Button A event handler
-void onButtonA(MicroBitEvent) {
-    // Flash ! on display
-    uBit.display.print("!");
-    
-    // Create ALERT message
+// Function to send ALERT back to M1
+void sendAlert(uint8_t alert_code) {
     AlertMessage alert;
-    alert.type = MSG_TYPE_ALERT;
+    alert.msg_type = MSG_TYPE_ALERT;
+    alert.alert_code = alert_code;
     
-    // Encrypt
-    uint8_t encrypted[sizeof(AlertMessage) + CCM_TAG_SIZE + CCM_NONCE_SIZE];
+    uint8_t encrypted[CCM_NONCE_SIZE + sizeof(AlertMessage) + CCM_TAG_SIZE];
     uint16_t encrypted_len = 0;
     
     int result = microbit_ccm_encrypt(&ccm_ctx,
@@ -64,12 +61,13 @@ void onButtonA(MicroBitEvent) {
                                       &encrypted_len);
     
     if (result == 0) {
+        // Prepend nonce
         memcpy(encrypted, ccm_ctx.nonce, CCM_NONCE_SIZE);
         uBit.radio.datagram.send(encrypted, CCM_NONCE_SIZE + encrypted_len);
+        uBit.display.print("!");  // Alert sent
         uBit.sleep(100);
+        uBit.display.clear();
     }
-    
-    uBit.display.clear();
 }
 
 int main() {
@@ -86,77 +84,63 @@ int main() {
     // Initialiser AES-CCM
     microbit_ccm_init(&ccm_ctx, AES_SHARED_KEY);
     
-    // Register button A event
-    uBit.messageBus.listen(MICROBIT_ID_BUTTON_A, MICROBIT_BUTTON_EVT_CLICK, onButtonA);
-    
     uBit.display.scroll("M2-AES");
     uBit.display.clear();
     
     while (true) {
-        // ===== RECEPTION FROM M1 (GPS encrypted) =====
+        // Check button A for alert
+        if (uBit.buttonA.isPressed()) {
+            sendAlert(0x01);  // Alert code 0x01 = button pressed
+            uBit.sleep(500);  // Debounce
+        }
+        
+        // Receive encrypted GPS from M1
         PacketBuffer packet = uBit.radio.datagram.recv();
         
         if (packet.length() > CCM_NONCE_SIZE) {
+            int len = packet.length();
             const uint8_t* packet_data = packet.getBytes();
             
-            // Extract nonce
+            // Extract nonce from packet
             memcpy(ccm_ctx.nonce, packet_data, CCM_NONCE_SIZE);
             
-            // Decrypt
+            // Decrypt GPS data with MAC verification
             uint8_t decrypted[CCM_MAX_DATA_SIZE];
             uint16_t decrypted_len = 0;
             
             int result = microbit_ccm_decrypt(&ccm_ctx,
                                               packet_data + CCM_NONCE_SIZE,
-                                              packet.length() - CCM_NONCE_SIZE,
+                                              len - CCM_NONCE_SIZE,
                                               decrypted,
                                               &decrypted_len);
             
-            if (result == 0 && decrypted_len == sizeof(GPSMessage)) {
-                GPSMessage* gps = (GPSMessage*)decrypted;
-                
-                if (gps->type == MSG_TYPE_GPS) {
-                    // Valid GPS message
+            if (result == 0 && decrypted_len > 0) {
+                // Check message type
+                if (decrypted[0] == MSG_TYPE_GPS) {
+                    GPSMessage* gps = (GPSMessage*)decrypted;
+                    
+                    // Flash R (received)
                     uBit.display.print("R");
                     
-                    // Send binary GPS to PC2 (8 bytes: lat + lon)
-                    uBit.serial.send((uint8_t*)&gps->latitude, 4);
-                    uBit.serial.send((uint8_t*)&gps->longitude, 4);
+                    // Send binary GPS data to PC2 (8 bytes: 4 lat + 4 lon)
+                    uBit.serial.send((uint8_t*)&gps->latitude, sizeof(float));
+                    uBit.serial.send((uint8_t*)&gps->longitude, sizeof(float));
                     
                     uBit.sleep(50);
+                    uBit.display.clear();
                     
                     // Send ACK back to M1
-                    ACKMessage ack;
-                    ack.type = MSG_TYPE_ACK;
-                    
-                    uint8_t encrypted_ack[sizeof(ACKMessage) + CCM_TAG_SIZE + CCM_NONCE_SIZE];
-                    uint16_t encrypted_ack_len = 0;
-                    
-                    int ack_result = microbit_ccm_encrypt(&ccm_ctx,
-                                                          (const uint8_t*)&ack,
-                                                          sizeof(ACKMessage),
-                                                          encrypted_ack + CCM_NONCE_SIZE,
-                                                          &encrypted_ack_len);
-                    
-                    if (ack_result == 0) {
-                        memcpy(encrypted_ack, ccm_ctx.nonce, CCM_NONCE_SIZE);
-                        uBit.radio.datagram.send(encrypted_ack, CCM_NONCE_SIZE + encrypted_ack_len);
-                        
-                        uBit.display.print("A");  // ACK sent
-                        uBit.sleep(100);
-                    }
-                    
-                    uBit.display.clear();
+                    sendACK(uBit.systemTime());
                 }
             } else {
-                // Authentication failed
+                // Decryption failed or MAC invalid
                 uBit.display.print("E");
                 uBit.sleep(100);
                 uBit.display.clear();
             }
         }
         
-        uBit.sleep(10);
+        uBit.sleep(1);
     }
     
     release_fiber();

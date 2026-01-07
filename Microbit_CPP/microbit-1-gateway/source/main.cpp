@@ -5,31 +5,11 @@ extern "C" {
     #include "microbit_aes_ccm.h"
 }
 
+#include "message_protocol.h"
+
 MicroBit uBit;
 
-// ===== PROTOCOL BIDIRECTIONNEL GPS BINAIRE =====
-
-// Message types
-#define MSG_TYPE_GPS   0x01
-#define MSG_TYPE_ACK   0x02
-#define MSG_TYPE_ALERT 0x03
-
-// GPS message structure (9 bytes total)
-struct GPSMessage {
-    uint8_t type;      // MSG_TYPE_GPS
-    float latitude;    // 4 bytes
-    float longitude;   // 4 bytes
-} __attribute__((packed));
-
-// ACK message structure (1 byte)
-struct ACKMessage {
-    uint8_t type;      // MSG_TYPE_ACK
-} __attribute__((packed));
-
-// Alert message structure (1 byte)
-struct AlertMessage {
-    uint8_t type;      // MSG_TYPE_ALERT
-} __attribute__((packed));
+// ===== CHIFFREMENT AES-128-CTR + MAC =====
 
 // Clé AES-128 partagée (16 bytes)
 const uint8_t AES_SHARED_KEY[16] = {
@@ -39,10 +19,6 @@ const uint8_t AES_SHARED_KEY[16] = {
 
 // Context CCM global
 microbit_ccm_context_t ccm_ctx;
-
-// Binary buffer for GPS data (8 bytes: 4 lat + 4 lon)
-uint8_t binary_buffer[8];
-int binary_index = 0;
 
 int main() {
     uBit.init();
@@ -61,37 +37,90 @@ int main() {
     uBit.display.scroll("M1-AES");
     uBit.display.clear();
     
+    uint8_t gps_buffer[8];  // Buffer for binary GPS data (4 lat + 4 lon)
+    int gps_index = 0;
+    
     while (true) {
-        // ===== RECEPTION FROM PC1 (GPS binary) =====
+        // ===== 1. Check for messages from M2 (radio) =====
+        PacketBuffer rx_packet = uBit.radio.datagram.recv();
+        if (rx_packet.length() > CCM_NONCE_SIZE) {
+            int len = rx_packet.length();
+            const uint8_t* packet_data = rx_packet.getBytes();
+            
+            // Extract nonce
+            memcpy(ccm_ctx.nonce, packet_data, CCM_NONCE_SIZE);
+            
+            // Decrypt message from M2
+            uint8_t decrypted[CCM_MAX_DATA_SIZE];
+            uint16_t decrypted_len = 0;
+            
+            int result = microbit_ccm_decrypt(&ccm_ctx,
+                                              packet_data + CCM_NONCE_SIZE,
+                                              len - CCM_NONCE_SIZE,
+                                              decrypted,
+                                              &decrypted_len);
+            
+            if (result == 0 && decrypted_len > 0) {
+                // Check message type
+                uint8_t msg_type = decrypted[0];
+                
+                if (msg_type == MSG_TYPE_ACK) {
+                    uBit.display.print("A");  // ACK received from M2
+                    uBit.sleep(50);
+                    uBit.display.clear();
+                    
+                    // Forward to PC1 (format: "ACK:timestamp\n")
+                    ACKMessage* ack = (ACKMessage*)decrypted;
+                    char ack_msg[32];
+                    sprintf(ack_msg, "ACK:%lu\n", ack->timestamp);
+                    uBit.serial.send(ack_msg);
+                    
+                } else if (msg_type == MSG_TYPE_ALERT) {
+                    uBit.display.print("!");  // Alert received from M2
+                    uBit.sleep(100);
+                    uBit.display.clear();
+                    
+                    // Forward to PC1 (format: "ALERT:code\n")
+                    AlertMessage* alert = (AlertMessage*)decrypted;
+                    char alert_msg[32];
+                    sprintf(alert_msg, "ALERT:%d\n", alert->alert_code);
+                    uBit.serial.send(alert_msg);
+                }
+            }
+        }
+        
+        // ===== 2. Check for GPS data from PC1 (serial) =====
         int c = uBit.serial.read(ASYNC);
         
         if (c != MICROBIT_NO_DATA) {
-            binary_buffer[binary_index++] = (uint8_t)c;
+            // Accumulate 8 bytes of binary GPS data
+            gps_buffer[gps_index++] = (uint8_t)c;
             
-            // When we have 8 bytes (GPS coordinates)
-            if (binary_index == 8) {
-                // Flash R (received from PC)
+            if (gps_index >= 8) {
+                // Flash R (received 8 bytes from PC)
                 uBit.display.print("R");
                 
-                // Create GPS message
+                // Create GPS message with type
                 GPSMessage gps_msg;
-                gps_msg.type = MSG_TYPE_GPS;
-                memcpy(&gps_msg.latitude, binary_buffer, 4);
-                memcpy(&gps_msg.longitude, binary_buffer + 4, 4);
+                gps_msg.msg_type = MSG_TYPE_GPS;
                 
-                // Prepare encryption buffers
-                uint8_t encrypted[sizeof(GPSMessage) + CCM_TAG_SIZE + CCM_NONCE_SIZE];
+                // Copy binary GPS data (8 bytes: 4 lat + 4 lon)
+                memcpy(&gps_msg.latitude, gps_buffer, 4);
+                memcpy(&gps_msg.longitude, gps_buffer + 4, 4);
+                
+                // Prepare buffers
+                uint8_t encrypted[CCM_MAX_DATA_SIZE + CCM_TAG_SIZE + CCM_NONCE_SIZE];
                 uint16_t encrypted_len = 0;
                 
-                // Encrypt with AES-CCM
+                // Encrypt GPS message with AES-CCM
                 int result = microbit_ccm_encrypt(&ccm_ctx,
                                                   (const uint8_t*)&gps_msg,
                                                   sizeof(GPSMessage),
-                                                  encrypted + CCM_NONCE_SIZE,
+                                                  encrypted + CCM_NONCE_SIZE,  // Leave space for nonce
                                                   &encrypted_len);
                 
                 if (result == 0) {
-                    // Prepend nonce to packet
+                    // Prepend nonce to packet: [nonce || encrypted_data || tag]
                     memcpy(encrypted, ccm_ctx.nonce, CCM_NONCE_SIZE);
                     
                     // Send via radio
@@ -102,51 +131,14 @@ int main() {
                     uBit.sleep(50);
                     uBit.display.clear();
                 } else {
+                    // Encryption error
                     uBit.display.print("E");
                     uBit.sleep(200);
                     uBit.display.clear();
                 }
                 
-                binary_index = 0;
-            }
-        }
-        
-        // ===== RECEPTION FROM M2 (ACK or ALERT) =====
-        PacketBuffer packet = uBit.radio.datagram.recv();
-        
-        if (packet.length() > CCM_NONCE_SIZE) {
-            const uint8_t* packet_data = packet.getBytes();
-            
-            // Extract nonce
-            memcpy(ccm_ctx.nonce, packet_data, CCM_NONCE_SIZE);
-            
-            // Decrypt
-            uint8_t decrypted[CCM_MAX_DATA_SIZE];
-            uint16_t decrypted_len = 0;
-            
-            int result = microbit_ccm_decrypt(&ccm_ctx,
-                                              packet_data + CCM_NONCE_SIZE,
-                                              packet.length() - CCM_NONCE_SIZE,
-                                              decrypted,
-                                              &decrypted_len);
-            
-            if (result == 0 && decrypted_len > 0) {
-                uint8_t msg_type = decrypted[0];
-                
-                if (msg_type == MSG_TYPE_ACK) {
-                    // ACK received from M2
-                    uBit.display.print("A");
-                    uBit.serial.send("ACK\r\n");
-                    uBit.sleep(100);
-                    uBit.display.clear();
-                }
-                else if (msg_type == MSG_TYPE_ALERT) {
-                    // ALERT received from M2
-                    uBit.display.print("!");
-                    uBit.serial.send("ALERT\r\n");
-                    uBit.sleep(100);
-                    uBit.display.clear();
-                }
+                // Reset buffer for next GPS message
+                gps_index = 0;
             }
         }
         
