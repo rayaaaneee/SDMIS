@@ -1,3 +1,5 @@
+version: "3.9"
+
 # Un réseau commun pour que l'API puisse parler à la BDD et à Keycloak
 networks:
   sdmis-net:

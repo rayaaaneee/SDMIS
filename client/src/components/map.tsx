@@ -1,10 +1,21 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, type FC } from "react";
-import { GoogleMap, Marker, TrafficLayer, Autocomplete, OverlayView, useJsApiLoader } from "@react-google-maps/api";
+import React, {
+    useCallback,
+    useMemo,
+    useRef,
+    useState,
+    type FC,
+} from "react";
+import {
+    GoogleMap,
+    Marker,
+    TrafficLayer,
+    Autocomplete,
+    OverlayView,
+    useJsApiLoader,
+} from "@react-google-maps/api";
 import { IoMdClose } from "react-icons/io";
-import { Paper, TextField, InputAdornment, IconButton, Box, CircularProgress, Typography, Alert, Container } from '@mui/material';
-import { Search as SearchIcon } from '@mui/icons-material';
 
-import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
+import IncidentsSidebar from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -13,8 +24,8 @@ import station from "@/assets/icons/station.svg";
 import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
-import { buildIcon } from "./utils/mapIcons";
-import { Client } from "@stomp/stompjs";
+import { useCasernes } from "./utils/useCasernes";
+import { buildIcon, normalizeType } from "./utils/mapIcons";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -153,97 +164,16 @@ const MapView: FC = () => {
         mapRef.current?.setZoom(17);
     }, []);
 
-    const onUnmountMap = useCallback(() => {
-        mapRef.current = null;
-    }, []);
+    const handleMapTypeChange = useCallback(
+        (type: "roadmap" | "satellite" | "hybrid" | "terrain") => {
+            setMapType(type);
+            mapRef.current?.setMapTypeId(type);
+        },
+        []
+    );
 
-        // 🧠 fonction de mise à jour centrale, utilisée par la WebSocket
-    const applyIncidentFromServer = useCallback((payload: Incident) => {
-        if (payload.latitude == null || payload.longitude == null) {
-            console.warn("[INCIDENT] Incident sans coordonnées, ignoré");
-            return;
-        }
-
-    }, []);
-
-    // STOMP : création + mise à jour temps réel
-    useEffect(() => {
-        const client = new Client({
-            brokerURL: "ws://localhost:8081/ws",
-            reconnectDelay: 5000,
-            debug: (str: string) => console.debug("[STOMP]", str),
-        });
-
-        client.onConnect = () => {
-            console.log("[STOMP] Connected");
-
-            client.subscribe("/topic/incidents", (msg) => {
-                try {
-                    const payload = JSON.parse(msg.body) as Incident;
-                    console.log("[STOMP] message reçu :", payload);
-                    applyIncidentFromServer(payload);
-                } catch (e) {
-                    console.error("Failed parsing incident message", e);
-                }
-            });
-        };
-
-        client.onStompError = (frame) => {
-            console.error(
-                "[STOMP] Broker error",
-                frame.headers["message"],
-                frame.body
-            );
-        };
-
-        client.activate();
-
-        return () => {
-            client.deactivate();
-        };
-    }, [applyIncidentFromServer]);
-
-    // ✅ gestion des états de chargement/erreur Google Maps
-    if (loadError) {
-        return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: '100vh',
-                    bgcolor: 'background.default',
-                }}
-            >
-                <Container maxWidth="sm">
-                    <Alert severity="error" sx={{ fontSize: '1rem' }}>
-                        Erreur de chargement de Google Maps
-                    </Alert>
-                </Container>
-            </Box>
-        );
-    }
-
-    if (!isLoaded) {
-        return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: '100vh',
-                    bgcolor: 'background.default',
-                    gap: 3,
-                }}
-            >
-                <CircularProgress size={60} />
-                <Typography variant="h6" color="text.secondary">
-                    Chargement de la carte...
-                </Typography>
-            </Box>
-        );
-    }
+    if (loadError) return <div>Erreur de chargement Google Maps</div>;
+    if (!isLoaded) return <div>Chargement de la carte…</div>;
 
     return (
         <GoogleMap
@@ -372,38 +302,17 @@ const MapView: FC = () => {
                 )}
 
             {place && (
-                <OverlayView position={markerPosition} mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}>
-                    <Paper
-                        elevation={4}
-                        sx={{
-                            position: 'relative',
-                            cursor: 'auto',
-                            width: { xs: 280, sm: 320 },
-                            maxHeight: 500,
-                            overflowY: 'auto',
-                            p: 2,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 2,
-                        }}
-                    >
-                        <IconButton
+                <OverlayView
+                    position={markerPosition}
+                    mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+                >
+                    <div className="relative bg-white p-4 rounded-lg shadow-lg">
+                        <IoMdClose
+                            className="absolute top-2 right-2 cursor-pointer"
                             onClick={() => setPlace(null)}
-                            sx={{
-                                position: 'absolute',
-                                top: 8,
-                                right: 8,
-                                color: 'text.secondary',
-                                '&:hover': {
-                                    color: 'text.primary',
-                                },
-                            }}
-                            size="small"
-                        >
-                            <IoMdClose size={20} />
-                        </IconButton>
-                        {/* ...keep your existing overlay markup here... */}
-                    </Paper>
+                        />
+                        <strong>{place.name}</strong>
+                    </div>
                 </OverlayView>
             )}
 
