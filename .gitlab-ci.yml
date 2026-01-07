@@ -6,7 +6,7 @@ variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
 
 # ---------- TEST ----------
-"test:api":
+test:api:
   stage: test
   image: eclipse-temurin:17-jdk
   rules:
@@ -15,6 +15,10 @@ variables:
     - cd api
     - chmod +x ./gradlew
     - ./gradlew test --no-daemon
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths:
+      - api/.gradle/
   artifacts:
     when: always
     reports:
@@ -22,7 +26,7 @@ variables:
     paths:
       - api/build/reports/tests/test/
 
-"test:client":
+test:client:
   stage: test
   image: node:20-alpine
   rules:
@@ -39,13 +43,16 @@ variables:
       - client/node_modules/
 
 # ---------- BUILD (Kaniko) ----------
-"build:api":
+build:api:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
     - if: '$CI_COMMIT_BRANCH'
+  needs:
+    - job: test:api
+    - job: test:client
   script:
     - mkdir -p /kaniko/.docker
     - |
@@ -65,13 +72,16 @@ variables:
       --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}"
 
-"build:keycloak":
+build:keycloak:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
     - if: '$CI_COMMIT_BRANCH'
+  needs:
+    - job: test:api
+    - job: test:client
   script:
     - mkdir -p /kaniko/.docker
     - |
@@ -91,13 +101,16 @@ variables:
       --destination "${CI_REGISTRY_IMAGE}/keycloak:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/keycloak:${CI_COMMIT_REF_SLUG}"
 
-"build:client":
+build:client:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
     - if: '$CI_COMMIT_BRANCH'
+  needs:
+    - job: test:api
+    - job: test:client
   script:
     - mkdir -p /kaniko/.docker
     - |
