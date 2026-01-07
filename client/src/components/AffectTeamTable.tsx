@@ -8,7 +8,6 @@ import {
     TableHead,
     TableRow,
     Paper,
-    Button,
     Checkbox,
     CircularProgress,
     Typography,
@@ -28,6 +27,7 @@ export type AffectTeamTableHandle = {
     affect: () => void;
     getSelected: () => TeamMember[];
     clearSelection: () => void;
+    close: () => void;
 };
 
 export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTableProps>(({
@@ -68,12 +68,18 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
         onAffect(selected);
     };
 
+    const handleClose = () => {
+        setSelectedIds(new Set());
+        onClose();
+    };  
+
     useImperativeHandle(
         ref,
         () => ({
             affect: handleAffect,
             getSelected: () => teams.filter((t) => t.id && selectedIds.has(t.id)) as TeamMember[],
             clearSelection: () => setSelectedIds(new Set()),
+            close: handleClose,
         }),
         [selectedIds, teams]
     );
