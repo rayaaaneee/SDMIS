@@ -3,13 +3,10 @@ stages:
   - build
 
 variables:
-  DOCKER_TLS_CERTDIR: ""
-  DOCKER_HOST: tcp://docker:2375
-  DOCKER_DRIVER: overlay2
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
 
 # ---------- TEST ----------
-test:api:
+"test:api":
   stage: test
   image: eclipse-temurin:17-jdk
   rules:
@@ -25,7 +22,7 @@ test:api:
     paths:
       - api/build/reports/tests/test/
 
-test:client:
+"test:client":
   stage: test
   image: node:20-alpine
   rules:
@@ -37,38 +34,85 @@ test:client:
     - npm run lint
     - npm run type-check
   cache:
-    key: "${CI_COMMIT_REF_SLUG}"
+    key: "$CI_COMMIT_REF_SLUG"
     paths:
       - client/node_modules/
 
-# ---------- BUILD ----------
-build:images:
+# ---------- BUILD (Kaniko) ----------
+"build:api":
   stage: build
-  image: docker:27
-  services:
-    - name: docker:27-dind
-      command: ["--tls=false"]
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
   rules:
     - if: '$CI_COMMIT_BRANCH'
   script:
-    - docker info
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - mkdir -p /kaniko/.docker
+    - |
+      cat > /kaniko/.docker/config.json <<EOF
+      {
+        "auths": {
+          "${CI_REGISTRY}": {
+            "username": "${CI_REGISTRY_USER}",
+            "password": "${CI_REGISTRY_PASSWORD}"
+          }
+        }
+      }
+      EOF
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}/api"
+      --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}"
+      --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}"
 
-    # API
-    - docker build -t "$CI_REGISTRY_IMAGE/api:$APP_TAG" -f api/Dockerfile ./api
-    - docker push "$CI_REGISTRY_IMAGE/api:$APP_TAG"
-    - docker tag "$CI_REGISTRY_IMAGE/api:$APP_TAG" "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
-    - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
+"build:keycloak":
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - mkdir -p /kaniko/.docker
+    - |
+      cat > /kaniko/.docker/config.json <<EOF
+      {
+        "auths": {
+          "${CI_REGISTRY}": {
+            "username": "${CI_REGISTRY_USER}",
+            "password": "${CI_REGISTRY_PASSWORD}"
+          }
+        }
+      }
+      EOF
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}/keycloak"
+      --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}/keycloak:${APP_TAG}"
+      --destination "${CI_REGISTRY_IMAGE}/keycloak:${CI_COMMIT_REF_SLUG}"
 
-    # Keycloak
-    - docker build -t "$CI_REGISTRY_IMAGE/keycloak:$APP_TAG" -f keycloak/Dockerfile ./keycloak
-    - docker push "$CI_REGISTRY_IMAGE/keycloak:$APP_TAG"
-    - docker tag "$CI_REGISTRY_IMAGE/keycloak:$APP_TAG" "$CI_REGISTRY_IMAGE/keycloak:$CI_COMMIT_REF_SLUG"
-    - docker push "$CI_REGISTRY_IMAGE/keycloak:$CI_COMMIT_REF_SLUG"
-
-    # Client
-    - docker build -t "$CI_REGISTRY_IMAGE/client:$APP_TAG" -f client/Dockerfile ./client
-    - docker push "$CI_REGISTRY_IMAGE/client:$APP_TAG"
-    - docker tag "$CI_REGISTRY_IMAGE/client:$APP_TAG" "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
-    - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
-
+"build:client":
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - mkdir -p /kaniko/.docker
+    - |
+      cat > /kaniko/.docker/config.json <<EOF
+      {
+        "auths": {
+          "${CI_REGISTRY}": {
+            "username": "${CI_REGISTRY_USER}",
+            "password": "${CI_REGISTRY_PASSWORD}"
+          }
+        }
+      }
+      EOF
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}/client"
+      --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}/client:${APP_TAG}"
+      --destination "${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}"
