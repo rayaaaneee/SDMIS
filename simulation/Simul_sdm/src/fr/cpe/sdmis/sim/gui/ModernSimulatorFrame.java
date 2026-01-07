@@ -1,16 +1,46 @@
 package fr.cpe.sdmis.sim.gui;
 
-import fr.cpe.sdmis.sim.model.Vehicle;
-import fr.cpe.sdmis.sim.model.GeoPoint;
-import fr.cpe.sdmis.sim.model.FireStation;
-import fr.cpe.sdmis.sim.gui.VehicleSimulation;
-
-import javax.swing.*;
-import javax.swing.border.TitledBorder;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JRootPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import javax.swing.border.TitledBorder;
+
+import fr.cpe.sdmis.sim.model.FireStation;
+import fr.cpe.sdmis.sim.model.GeoPoint;
+import fr.cpe.sdmis.sim.model.Vehicle;
 
 public class ModernSimulatorFrame extends JFrame {
 
@@ -80,7 +110,6 @@ public class ModernSimulatorFrame extends JFrame {
         // Les positions seront chargées depuis la base de données
         // vehicles.add(new Vehicle("TRUCK-1", 1, new GeoPoint(4.8357, 45.7640)));
         // vehicles.add(new Vehicle("TRUCK-2", 2, new GeoPoint(4.8400, 45.7680)));
-
         // Créer les composants
         mapPanel = MapFactory.createMapPanel(vehicles);
         vehicleCombo = new JComboBox<>(vehicles.toArray(new Vehicle[0]));
@@ -91,14 +120,14 @@ public class ModernSimulatorFrame extends JFrame {
         // Initialiser les champs incidents avec les vrais types de la BDD
         incidentLonField = new JTextField("4.8357", 12);
         incidentLatField = new JTextField("45.7640", 12);
-        graviteCombo = new JComboBox<>(new Integer[] { 1, 2, 3, 4, 5 });
+        graviteCombo = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
         typeIncidentCombo = new JComboBox<>(
-                new String[] { "Feu Appartement", "Malaise Cardiaque", "Accident Route", "Fuite Produit Chimique" });
+                new String[]{"Feu Appartement", "Malaise Cardiaque", "Accident Route", "Fuite Produit Chimique"});
 
         // Champs pour gestion d'incidents existants
         existingIncidentsCombo = new JComboBox<>();
-        newGraviteCombo = new JComboBox<>(new Integer[] { 1, 2, 3, 4, 5 });
-        actionCombo = new JComboBox<>(new String[] { "APPELER_RENFORTS" });
+        newGraviteCombo = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
+        actionCombo = new JComboBox<>(new String[]{"APPELER_RENFORTS"});
 
         // Champs pour modifier la position d'un incident
         newIncidentLonField = new JTextField("4.8357", 12);
@@ -401,8 +430,8 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     /**
-     * Initialise les véhicules avec des positions par défaut si aucune donnée n'est
-     * trouvée en base
+     * Initialise les véhicules avec des positions par défaut si aucune donnée
+     * n'est trouvée en base
      */
     private void initializeDefaultVehicles() {
         System.out.println("🚛 Initialisation des véhicules par défaut...");
@@ -431,7 +460,6 @@ public class ModernSimulatorFrame extends JFrame {
             // Parser le JSON pour extraire chaque véhicule
             // Format attendu :
             // [{"id":1,"immatriculation":"AB-123-CD","nomRadio":"FPT-CONF",...}]
-
             String[] vehicleParts = json.split("\\},\\{");
 
             for (String vehiclePart : vehicleParts) {
@@ -441,9 +469,9 @@ public class ModernSimulatorFrame extends JFrame {
                 try {
                     // Extraire les informations du véhicule
                     int id = extractIntValue(vehiclePart, "\"id\":");
-                    if (id == 0)
+                    if (id == 0) {
                         continue; // Ignorer si pas d'ID valide
-
+                    }
                     String immatriculation = extractStringValue(vehiclePart, "\"immatriculation\":");
                     String nomRadio = extractStringValue(vehiclePart, "\"nomRadio\":");
                     String statut = extractStringValue(vehiclePart, "\"statut\":");
@@ -527,9 +555,9 @@ public class ModernSimulatorFrame extends JFrame {
 
                     vehicles.add(vehicle);
 
-                    System.out.println("✅ Véhicule chargé: " + vehicle.getNomRadio() +
-                            " (" + vehicle.getImmatriculation() + ") - " + vehicle.getVehicleType() +
-                            " à (" + longitude + ", " + latitude + ")");
+                    System.out.println("✅ Véhicule chargé: " + vehicle.getNomRadio()
+                            + " (" + vehicle.getImmatriculation() + ") - " + vehicle.getVehicleType()
+                            + " à (" + longitude + ", " + latitude + ")");
 
                 } catch (Exception e) {
                     System.err.println("Erreur parsing véhicule individuel : " + e.getMessage());
@@ -561,16 +589,18 @@ public class ModernSimulatorFrame extends JFrame {
     private boolean extractBooleanValue(String json, String key) {
         try {
             int startIndex = json.indexOf(key);
-            if (startIndex == -1)
+            if (startIndex == -1) {
                 return false;
+            }
 
             startIndex += key.length();
             String remaining = json.substring(startIndex);
 
             // Trouver la fin de la valeur
             int endIndex = remaining.indexOf(",");
-            if (endIndex == -1)
+            if (endIndex == -1) {
                 endIndex = remaining.length();
+            }
 
             String value = remaining.substring(0, endIndex).trim();
             return "true".equals(value);
@@ -728,8 +758,9 @@ public class ModernSimulatorFrame extends JFrame {
             // Chercher le pattern "id":vehicleId puis la première "latitude" qui suit
             String pattern = "\"id\":" + vehicleId;
             int startIndex = json.indexOf(pattern);
-            if (startIndex == -1)
+            if (startIndex == -1) {
                 return 0.0;
+            }
 
             // Chercher la latitude dans les 500 caractères suivants
             String section = json.substring(startIndex, Math.min(startIndex + 500, json.length()));
@@ -745,8 +776,9 @@ public class ModernSimulatorFrame extends JFrame {
             // Chercher le pattern "id":vehicleId puis la première "longitude" qui suit
             String pattern = "\"id\":" + vehicleId;
             int startIndex = json.indexOf(pattern);
-            if (startIndex == -1)
+            if (startIndex == -1) {
                 return 0.0;
+            }
 
             // Chercher la longitude dans les 500 caractères suivants
             String section = json.substring(startIndex, Math.min(startIndex + 500, json.length()));
@@ -767,7 +799,7 @@ public class ModernSimulatorFrame extends JFrame {
                 System.out.println("DEBUG: Coordonnées extraites - lat: " + latitude + ", lon: " + longitude);
 
                 if (latitude != 0.0 && longitude != 0.0) {
-                    return new double[] { longitude, latitude };
+                    return new double[]{longitude, latitude};
                 } else {
                     System.out.println("DEBUG: Coordonnées nulles ou zéro");
                 }
@@ -840,7 +872,7 @@ public class ModernSimulatorFrame extends JFrame {
             double latitude = Double.parseDouble(latStr);
             double longitude = Double.parseDouble(lonStr);
 
-            return new double[] { longitude, latitude };
+            return new double[]{longitude, latitude};
         } catch (Exception e) {
             System.err.println("Erreur extraction coordonnées : " + e.getMessage());
             return null;
@@ -971,8 +1003,8 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     /**
-     * Extrait la latitude/longitude du véhicule (pas celle de la caserne)
-     * Prend la première occurrence qui n'est pas dans l'objet caserne
+     * Extrait la latitude/longitude du véhicule (pas celle de la caserne) Prend
+     * la première occurrence qui n'est pas dans l'objet caserne
      */
     private double extractVehicleDoubleValue(String json, String key) {
         try {
@@ -985,8 +1017,8 @@ public class ModernSimulatorFrame extends JFrame {
                 // Vérifier si cette occurrence n'est pas dans l'objet caserne
                 // Si le texte avant le key ne contient pas "caserne" récemment, c'est
                 // probablement la position du véhicule
-                if (!beforeKey.toLowerCase().contains("caserne") ||
-                        beforeKey.toLowerCase().lastIndexOf("caserne") < beforeKey.length() - 100) {
+                if (!beforeKey.toLowerCase().contains("caserne")
+                        || beforeKey.toLowerCase().lastIndexOf("caserne") < beforeKey.length() - 100) {
 
                     String valueStr = parts[i].split(",")[0].split("}")[0].trim();
                     // Nettoyer la valeur (supprimer les espaces, guillemets, etc.)
@@ -1018,21 +1050,25 @@ public class ModernSimulatorFrame extends JFrame {
         try {
             // Trouver l'objet lastPosition
             int lastPosStart = json.indexOf("\"lastPosition\":");
-            if (lastPosStart == -1)
+            if (lastPosStart == -1) {
                 return 0.0;
+            }
 
             // Trouver la fin de l'objet lastPosition
             int braceCount = 0;
             int searchStart = json.indexOf("{", lastPosStart);
-            if (searchStart == -1)
+            if (searchStart == -1) {
                 return 0.0;
+            }
 
             int lastPosEnd = searchStart;
             for (int i = searchStart; i < json.length(); i++) {
-                if (json.charAt(i) == '{')
+                if (json.charAt(i) == '{') {
                     braceCount++;
-                if (json.charAt(i) == '}')
+                }
+                if (json.charAt(i) == '}') {
                     braceCount--;
+                }
                 if (braceCount == 0) {
                     lastPosEnd = i;
                     break;
@@ -1316,7 +1352,6 @@ public class ModernSimulatorFrame extends JFrame {
         panel.add(Box.createVerticalStrut(15));
 
         // Plus de menu navigation - utiliser la souris directement
-
         // Espace flexible
         panel.add(Box.createVerticalGlue());
 
@@ -1475,7 +1510,27 @@ public class ModernSimulatorFrame extends JFrame {
             }
         });
         panel.add(centerBtn);
-        panel.add(Box.createVerticalStrut(15));
+        //panel.add(Box.createVerticalStrut(15));
+
+        //panel.add(Box.createVerticalStrut(8));
+        // Couleur bleue iOS (0, 122, 255)
+        JButton openTabletBtn = createStyledButton("Interface Tablette Embarquée", new Color(0, 122, 255), Color.WHITE);
+
+        // Action : Ouvrir la popup
+        openTabletBtn.addActionListener(e -> {
+            Vehicle selected = (Vehicle) vehicleCombo.getSelectedItem();
+            if (selected != null) {
+                fr.cpe.sdmis.sim.rabbitmq.RabbitMQPublisher localPublisher = new fr.cpe.sdmis.sim.rabbitmq.RabbitMQPublisher();
+                VehicleOnBoardTablet tablet = new VehicleOnBoardTablet(this, selected, localPublisher);
+                tablet.setVisible(true);
+            }
+        });
+
+        panel.add(openTabletBtn);
+
+        // Ajouter un petit espace avant le bouton
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(openTabletBtn);
 
         // Section simulation
         JLabel simulationLabel = new JLabel("🎬 Simulation");
@@ -2093,8 +2148,9 @@ public class ModernSimulatorFrame extends JFrame {
 
     private void updateVehiclePosition(ActionEvent e) {
         Vehicle selected = (Vehicle) vehicleCombo.getSelectedItem();
-        if (selected == null)
+        if (selected == null) {
             return;
+        }
 
         try {
             double longitude = Double.parseDouble(longitudeField.getText().trim());
@@ -2169,11 +2225,11 @@ public class ModernSimulatorFrame extends JFrame {
 
                 // Message de confirmation
                 JOptionPane.showMessageDialog(this,
-                        "Incident publié avec succès dans RabbitMQ!\n" +
-                                "Type: " + type + "\n" +
-                                "Position: " + longitude + "°, " + latitude + "°\n" +
-                                "Gravité: " + gravite + "/5\n\n" +
-                                "L'incident sera traité par l'API et apparaîtra dans le front.",
+                        "Incident publié avec succès dans RabbitMQ!\n"
+                        + "Type: " + type + "\n"
+                        + "Position: " + longitude + "°, " + latitude + "°\n"
+                        + "Gravité: " + gravite + "/5\n\n"
+                        + "L'incident sera traité par l'API et apparaîtra dans le front.",
                         "Incident publié",
                         JOptionPane.INFORMATION_MESSAGE);
 
@@ -2237,12 +2293,15 @@ public class ModernSimulatorFrame extends JFrame {
                     gravite = extractIntValue(incidentPart, "\"gravity\":");
                     typeNom = extractStringValue(incidentPart, "\"type\":");
 
-                    if (statut == null || statut.isEmpty())
+                    if (statut == null || statut.isEmpty()) {
                         statut = "NEW";
-                    if (gravite == 0)
+                    }
+                    if (gravite == 0) {
                         gravite = 1;
-                    if (typeNom == null || typeNom.isEmpty())
+                    }
+                    if (typeNom == null || typeNom.isEmpty()) {
                         typeNom = "Incident";
+                    }
 
                 } else {
                     // Ancien format API
@@ -2250,10 +2309,12 @@ public class ModernSimulatorFrame extends JFrame {
                     statut = extractStringValue(incidentPart, "\"statut\":");
                     gravite = extractIntValue(incidentPart, "\"gravite\":");
 
-                    if (statut == null || statut.isEmpty())
+                    if (statut == null || statut.isEmpty()) {
                         statut = "SIGNALE";
-                    if (gravite == 0)
+                    }
+                    if (gravite == 0) {
                         gravite = 1;
+                    }
 
                     typeNom = "Incident";
                     if (incidentPart.contains("\"typeIncident\"") && incidentPart.contains("\"nom\":")) {
@@ -2266,8 +2327,9 @@ public class ModernSimulatorFrame extends JFrame {
                     continue;
                 }
 
-                if (processedIds.contains(id))
+                if (processedIds.contains(id)) {
                     continue;
+                }
                 processedIds.add(id);
 
                 // Emoji (gère NEW/new/EN_COURS/etc.)
@@ -2305,8 +2367,9 @@ public class ModernSimulatorFrame extends JFrame {
 
         // Extraire l'ID de l'incident
         int incidentId = extractIncidentId(selectedIncident);
-        if (incidentId == -1)
+        if (incidentId == -1) {
             return;
+        }
 
         // Récupérer l'incident pour conserver les coordonnées lors de la mise à jour
         fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
@@ -2332,9 +2395,9 @@ public class ModernSimulatorFrame extends JFrame {
             updateIncidentOnMap(incidentId, newGravity, "SIGNALE");
 
             JOptionPane.showMessageDialog(this,
-                    "Gravité mise à jour!\n" +
-                            "Incident #" + incidentId + "\n" +
-                            "Nouvelle gravité: " + newGravity + "/5",
+                    "Gravité mise à jour!\n"
+                    + "Incident #" + incidentId + "\n"
+                    + "Nouvelle gravité: " + newGravity + "/5",
                     "Gravité modifiée",
                     JOptionPane.INFORMATION_MESSAGE);
         } else {
@@ -2352,8 +2415,9 @@ public class ModernSimulatorFrame extends JFrame {
 
         // Extraire l'ID de l'incident
         int incidentId = extractIncidentId(selectedIncident);
-        if (incidentId == -1)
+        if (incidentId == -1) {
             return;
+        }
 
         try {
             // Récupérer les nouvelles coordonnées
@@ -2380,15 +2444,15 @@ public class ModernSimulatorFrame extends JFrame {
                 // Centrer la carte sur la nouvelle position
                 mapPanel.centerOnLocation(newLongitude, newLatitude);
 
-                statusLabel.setText("Position modifiée pour incident #" + incidentId + " → (" +
-                        String.format("%.4f", newLongitude) + ", " + String.format("%.4f", newLatitude) + ")");
+                statusLabel.setText("Position modifiée pour incident #" + incidentId + " → ("
+                        + String.format("%.4f", newLongitude) + ", " + String.format("%.4f", newLatitude) + ")");
                 statusLabel.setForeground(new Color(156, 39, 176));
 
                 JOptionPane.showMessageDialog(this,
-                        "Position mise à jour!\n" +
-                                "Incident #" + incidentId + "\n" +
-                                "Nouvelle position: " + String.format("%.6f", newLongitude) + ", "
-                                + String.format("%.6f", newLatitude),
+                        "Position mise à jour!\n"
+                        + "Incident #" + incidentId + "\n"
+                        + "Nouvelle position: " + String.format("%.6f", newLongitude) + ", "
+                        + String.format("%.6f", newLatitude),
                         "Position modifiée",
                         JOptionPane.INFORMATION_MESSAGE);
             } else {
@@ -2409,8 +2473,9 @@ public class ModernSimulatorFrame extends JFrame {
         }
 
         int incidentId = extractIncidentId(selectedIncident);
-        if (incidentId == -1)
+        if (incidentId == -1) {
             return;
+        }
 
         // Simuler l'appel de renforts en augmentant la gravité si elle n'est pas déjà
         // au maximum
@@ -2452,16 +2517,16 @@ public class ModernSimulatorFrame extends JFrame {
                         incident.getPosition().getLatitude(),
                         nearestVehicle.getPosition().getLongitude(),
                         nearestVehicle.getPosition().getLatitude());
-                nearestVehicleInfo = "\nVéhicule le plus proche: " + nearestVehicle.getId() +
-                        " (distance: " + String.format("%.2f km", distance) + ")";
+                nearestVehicleInfo = "\nVéhicule le plus proche: " + nearestVehicle.getId()
+                        + " (distance: " + String.format("%.2f km", distance) + ")";
             }
 
             JOptionPane.showMessageDialog(this,
-                    "🚨 RENFORTS APPELÉS 🚨\n" +
-                            "Incident #" + incidentId + "\n" +
-                            "Gravité augmentée: " + currentGravity + " → " + newGravity + "\n" +
-                            "Statut: EN_COURS\n" +
-                            "ETA estimé: 10-15 minutes" + nearestVehicleInfo,
+                    "🚨 RENFORTS APPELÉS 🚨\n"
+                    + "Incident #" + incidentId + "\n"
+                    + "Gravité augmentée: " + currentGravity + " → " + newGravity + "\n"
+                    + "Statut: EN_COURS\n"
+                    + "ETA estimé: 10-15 minutes" + nearestVehicleInfo,
                     "Renforts en route",
                     JOptionPane.WARNING_MESSAGE);
         } else {
@@ -2481,12 +2546,14 @@ public class ModernSimulatorFrame extends JFrame {
                 "Confirmer traitement",
                 JOptionPane.YES_NO_OPTION);
 
-        if (result != JOptionPane.YES_OPTION)
+        if (result != JOptionPane.YES_OPTION) {
             return;
+        }
 
         int incidentId = extractIncidentId(selectedIncident);
-        if (incidentId == -1)
+        if (incidentId == -1) {
             return;
+        }
 
         fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
         if (incident == null) {
@@ -2528,16 +2595,17 @@ public class ModernSimulatorFrame extends JFrame {
         }
 
         int result = JOptionPane.showConfirmDialog(this,
-                "Êtes-vous sûr de vouloir supprimer définitivement cet incident ?\n" +
-                        "Cette action est irréversible.",
+                "Êtes-vous sûr de vouloir supprimer définitivement cet incident ?\n"
+                + "Cette action est irréversible.",
                 "Confirmer suppression",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
 
         if (result == JOptionPane.YES_OPTION) {
             int incidentId = extractIncidentId(selectedIncident);
-            if (incidentId == -1)
+            if (incidentId == -1) {
                 return;
+            }
 
             // Supprimer via l'API
             boolean success = fr.cpe.sdmis.sim.api.ApiClient.deleteIncident(incidentId);
@@ -2551,8 +2619,8 @@ public class ModernSimulatorFrame extends JFrame {
                 refreshIncidentsList(null);
 
                 JOptionPane.showMessageDialog(this,
-                        "Incident supprimé avec succès!\n" +
-                                "Incident #" + incidentId + " définitivement supprimé.",
+                        "Incident supprimé avec succès!\n"
+                        + "Incident #" + incidentId + " définitivement supprimé.",
                         "Incident supprimé",
                         JOptionPane.INFORMATION_MESSAGE);
             } else {
@@ -2595,9 +2663,9 @@ public class ModernSimulatorFrame extends JFrame {
                 System.out.println("🔍 DEBUG: Incident trouvé sur carte: " + (incident != null));
 
                 if (incident != null) {
-                    System.out.println("🎯 DEBUG: Centrage sur incident #" + incidentId + " à (" +
-                            incident.getPosition().getLongitude() + ", " +
-                            incident.getPosition().getLatitude() + ")");
+                    System.out.println("🎯 DEBUG: Centrage sur incident #" + incidentId + " à ("
+                            + incident.getPosition().getLongitude() + ", "
+                            + incident.getPosition().getLatitude() + ")");
 
                     // Afficher les détails de l'incident
                     displayIncidentDetails(incident);
@@ -2850,19 +2918,19 @@ public class ModernSimulatorFrame extends JFrame {
                         nearestVehicle.getPosition().getLongitude(),
                         nearestVehicle.getPosition().getLatitude());
 
-                statusLabel.setText("Véhicule le plus proche: " + nearestVehicle.getId() +
-                        " (distance: " + String.format("%.2f km", distance) + ")");
+                statusLabel.setText("Véhicule le plus proche: " + nearestVehicle.getId()
+                        + " (distance: " + String.format("%.2f km", distance) + ")");
                 statusLabel.setForeground(new Color(255, 152, 0));
 
                 // Message informatif
                 JOptionPane.showMessageDialog(this,
-                        "Véhicule le plus proche trouvé!\n" +
-                                "Véhicule: " + nearestVehicle.getId() + "\n" +
-                                "Position: " + String.format("%.4f°, %.4f°",
-                                        nearestVehicle.getPosition().getLongitude(),
-                                        nearestVehicle.getPosition().getLatitude())
-                                + "\n" +
-                                "Distance estimée: " + String.format("%.2f km", distance),
+                        "Véhicule le plus proche trouvé!\n"
+                        + "Véhicule: " + nearestVehicle.getId() + "\n"
+                        + "Position: " + String.format("%.4f°, %.4f°",
+                                nearestVehicle.getPosition().getLongitude(),
+                                nearestVehicle.getPosition().getLatitude())
+                        + "\n"
+                        + "Distance estimée: " + String.format("%.2f km", distance),
                         "Véhicule trouvé",
                         JOptionPane.INFORMATION_MESSAGE);
 
@@ -2883,11 +2951,11 @@ public class ModernSimulatorFrame extends JFrame {
         // Vérifier qu'une simulation est en cours
         if (vehicleSimulation == null || !vehicleSimulation.isRunning()) {
             JOptionPane.showMessageDialog(this,
-                    "Aucune simulation en cours !\n\n" +
-                            "Pour envoyer un véhicule vers un incident :\n" +
-                            "1. Démarrez une simulation (onglet Véhicules → 'Simulation 1 min')\n" +
-                            "2. Sélectionnez un incident\n" +
-                            "3. Cliquez sur 'Envoyer véhicule'",
+                    "Aucune simulation en cours !\n\n"
+                    + "Pour envoyer un véhicule vers un incident :\n"
+                    + "1. Démarrez une simulation (onglet Véhicules → 'Simulation 1 min')\n"
+                    + "2. Sélectionnez un incident\n"
+                    + "3. Cliquez sur 'Envoyer véhicule'",
                     "Simulation requise",
                     JOptionPane.WARNING_MESSAGE);
             return;
@@ -2904,8 +2972,9 @@ public class ModernSimulatorFrame extends JFrame {
         }
 
         int incidentId = extractIncidentId(selectedIncident);
-        if (incidentId == -1)
+        if (incidentId == -1) {
             return;
+        }
 
         // Trouver l'incident sur la carte
         fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
@@ -2925,10 +2994,10 @@ public class ModernSimulatorFrame extends JFrame {
 
             // Afficher une notification
             JOptionPane.showMessageDialog(this,
-                    "🚛 Véhicule le plus proche envoyé vers l'incident #" + incidentId + " !\n\n" +
-                            "📍 La carte a été centrée sur l'incident\n" +
-                            "🔍 Suivez la trace colorée du véhicule en mission\n" +
-                            "⏱️ Le véhicule arrivera dans quelques secondes",
+                    "🚛 Véhicule le plus proche envoyé vers l'incident #" + incidentId + " !\n\n"
+                    + "📍 La carte a été centrée sur l'incident\n"
+                    + "🔍 Suivez la trace colorée du véhicule en mission\n"
+                    + "⏱️ Le véhicule arrivera dans quelques secondes",
                     "Véhicule en route",
                     JOptionPane.INFORMATION_MESSAGE);
 
@@ -3006,8 +3075,9 @@ public class ModernSimulatorFrame extends JFrame {
         int incidentId = extractIncidentId(selectedIncident);
         System.out.println("🔍 DEBUG: ID extrait: " + incidentId);
 
-        if (incidentId == -1)
+        if (incidentId == -1) {
             return;
+        }
 
         // Trouver l'incident sur la carte et centrer dessus (exactement comme pour les
         // véhicules)
@@ -3015,9 +3085,9 @@ public class ModernSimulatorFrame extends JFrame {
         System.out.println("🔍 DEBUG: Incident trouvé sur carte: " + (incident != null));
 
         if (incident != null) {
-            System.out.println("🎯 DEBUG: Centrage direct sur incident #" + incidentId + " à (" +
-                    incident.getPosition().getLongitude() + ", " +
-                    incident.getPosition().getLatitude() + ")");
+            System.out.println("🎯 DEBUG: Centrage direct sur incident #" + incidentId + " à ("
+                    + incident.getPosition().getLongitude() + ", "
+                    + incident.getPosition().getLatitude() + ")");
 
             // Centrer la carte sur l'incident (exactement comme mapPanel.centerOnVehicle)
             mapPanel.centerOnIncident(incident);
@@ -3056,8 +3126,9 @@ public class ModernSimulatorFrame extends JFrame {
         }
 
         int incidentId = extractIncidentId(selectedIncident);
-        if (incidentId == -1)
+        if (incidentId == -1) {
             return;
+        }
 
         // Trouver l'incident sur la carte pour récupérer ses coordonnées
         fr.cpe.sdmis.sim.model.Incident incident = findIncidentOnMap(incidentId);
@@ -3096,21 +3167,21 @@ public class ModernSimulatorFrame extends JFrame {
                     nearestVehicle.getPosition().getLatitude());
 
             statusLabel
-                    .setText("🚛 Véhicule assigné à " + incidentName.split(" - ")[0] + ": " + nearestVehicle.getId() +
-                            " (distance: " + String.format("%.2f km", distance) + ")");
+                    .setText("🚛 Véhicule assigné à " + incidentName.split(" - ")[0] + ": " + nearestVehicle.getId()
+                            + " (distance: " + String.format("%.2f km", distance) + ")");
             statusLabel.setForeground(new Color(255, 152, 0));
 
             // Message informatif
             JOptionPane.showMessageDialog(this,
-                    "🚛 VÉHICULE ASSIGNÉ À L'INCIDENT 🚛\n\n" +
-                            "Incident: " + incidentName.split(" - ")[0] + "\n" +
-                            "Véhicule assigné: " + nearestVehicle.getId() + "\n" +
-                            "Position véhicule: " + String.format("%.4f°, %.4f°",
-                                    nearestVehicle.getPosition().getLongitude(),
-                                    nearestVehicle.getPosition().getLatitude())
-                            + "\n" +
-                            "Distance estimée: " + String.format("%.2f km", distance) + "\n" +
-                            "Temps d'arrivée estimé: " + String.format("%.0f minutes", distance * 2),
+                    "🚛 VÉHICULE ASSIGNÉ À L'INCIDENT 🚛\n\n"
+                    + "Incident: " + incidentName.split(" - ")[0] + "\n"
+                    + "Véhicule assigné: " + nearestVehicle.getId() + "\n"
+                    + "Position véhicule: " + String.format("%.4f°, %.4f°",
+                            nearestVehicle.getPosition().getLongitude(),
+                            nearestVehicle.getPosition().getLatitude())
+                    + "\n"
+                    + "Distance estimée: " + String.format("%.2f km", distance) + "\n"
+                    + "Temps d'arrivée estimé: " + String.format("%.0f minutes", distance * 2),
                     "Véhicule assigné",
                     JOptionPane.INFORMATION_MESSAGE);
 
@@ -3120,8 +3191,8 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     /**
-     * Récupère les coordonnées d'un incident depuis l'API et trouve le véhicule le
-     * plus proche
+     * Récupère les coordonnées d'un incident depuis l'API et trouve le véhicule
+     * le plus proche
      */
     private void findNearestVehicleFromAPI(int incidentId, String incidentName) {
         String incidentsJson = fr.cpe.sdmis.sim.api.ApiClient.getAllIncidents();
@@ -3187,9 +3258,9 @@ public class ModernSimulatorFrame extends JFrame {
         double deltaLonRad = Math.toRadians(lon2 - lon1);
 
         // Formule de Haversine
-        double a = Math.sin(deltaLatRad / 2) * Math.sin(deltaLatRad / 2) +
-                Math.cos(lat1Rad) * Math.cos(lat2Rad) *
-                        Math.sin(deltaLonRad / 2) * Math.sin(deltaLonRad / 2);
+        double a = Math.sin(deltaLatRad / 2) * Math.sin(deltaLatRad / 2)
+                + Math.cos(lat1Rad) * Math.cos(lat2Rad)
+                * Math.sin(deltaLonRad / 2) * Math.sin(deltaLonRad / 2);
 
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
@@ -3201,8 +3272,9 @@ public class ModernSimulatorFrame extends JFrame {
 
     private void testVehicleMovement(ActionEvent e) {
         Vehicle selected = (Vehicle) vehicleCombo.getSelectedItem();
-        if (selected == null)
+        if (selected == null) {
             return;
+        }
 
         // Déplacer le véhicule vers une position légèrement différente pour tester
         double currentLon = selected.getPosition().getLongitude();
@@ -3229,10 +3301,10 @@ public class ModernSimulatorFrame extends JFrame {
 
         // Message de confirmation
         JOptionPane.showMessageDialog(this,
-                "Véhicule " + selected.getId() + " déplacé vers:\n" +
-                        "Longitude: " + String.format("%.6f", newLon) + "°\n" +
-                        "Latitude: " + String.format("%.6f", newLat) + "°\n" +
-                        "Vérifiez la carte pour voir le déplacement!",
+                "Véhicule " + selected.getId() + " déplacé vers:\n"
+                + "Longitude: " + String.format("%.6f", newLon) + "°\n"
+                + "Latitude: " + String.format("%.6f", newLat) + "°\n"
+                + "Vérifiez la carte pour voir le déplacement!",
                 "Test de déplacement",
                 JOptionPane.INFORMATION_MESSAGE);
     }
@@ -3258,8 +3330,8 @@ public class ModernSimulatorFrame extends JFrame {
 
         // Demander confirmation
         int result = JOptionPane.showConfirmDialog(this,
-                "Êtes-vous sûr de vouloir libérer le véhicule " + selected.getId() + " ?\n" +
-                        "Il quittera l'incident et reprendra sa patrouille normale.",
+                "Êtes-vous sûr de vouloir libérer le véhicule " + selected.getId() + " ?\n"
+                + "Il quittera l'incident et reprendra sa patrouille normale.",
                 "Libérer véhicule",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
@@ -3272,8 +3344,8 @@ public class ModernSimulatorFrame extends JFrame {
             statusLabel.setForeground(new Color(76, 175, 80));
 
             JOptionPane.showMessageDialog(this,
-                    "Véhicule " + selected.getId() + " libéré avec succès!\n" +
-                            "Il reprend maintenant sa patrouille normale.",
+                    "Véhicule " + selected.getId() + " libéré avec succès!\n"
+                    + "Il reprend maintenant sa patrouille normale.",
                     "Véhicule libéré",
                     JOptionPane.INFORMATION_MESSAGE);
         }
@@ -3291,8 +3363,8 @@ public class ModernSimulatorFrame extends JFrame {
     private void startVehicleSimulation(ActionEvent e) {
         if (vehicleSimulation != null && vehicleSimulation.isRunning()) {
             JOptionPane.showMessageDialog(this,
-                    "Une simulation est déjà en cours.\n" +
-                            "Veuillez attendre qu'elle se termine.",
+                    "Une simulation est déjà en cours.\n"
+                    + "Veuillez attendre qu'elle se termine.",
                     "Simulation en cours",
                     JOptionPane.WARNING_MESSAGE);
             return;
@@ -3300,12 +3372,12 @@ public class ModernSimulatorFrame extends JFrame {
 
         // Confirmer le démarrage
         int result = JOptionPane.showConfirmDialog(this,
-                "🎬 SIMULATION DE VÉHICULES 🎬\n\n" +
-                        "Cette simulation va :\n" +
-                        "• Faire bouger les véhicules de façon réaliste pendant 1 minute\n" +
-                        "• Afficher leurs traces sur la carte en temps réel\n" +
-                        "• Envoyer les positions finales à l'API\n\n" +
-                        "Voulez-vous démarrer la simulation ?",
+                "🎬 SIMULATION DE VÉHICULES 🎬\n\n"
+                + "Cette simulation va :\n"
+                + "• Faire bouger les véhicules de façon réaliste pendant 1 minute\n"
+                + "• Afficher leurs traces sur la carte en temps réel\n"
+                + "• Envoyer les positions finales à l'API\n\n"
+                + "Voulez-vous démarrer la simulation ?",
                 "Démarrer simulation",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
