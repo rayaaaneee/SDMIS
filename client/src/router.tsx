@@ -7,6 +7,7 @@ import NotFound from "./pages/not-found";
 import SignUp from "./pages/auth/signup";
 import SignIn from "./pages/auth/signin";
 import AuthDebug from "./pages/auth/debug";
+import ApiTest from "./pages/api-test";
 
 const Router = () => {
     return (
@@ -18,6 +19,7 @@ const Router = () => {
             <Route path="/auth/signup" element={<SignUp />} />
             <Route path="/auth/signin" element={<SignIn />} />
             <Route path="/auth/debug" element={<AuthDebug />} />
+            <Route path="/api-test" element={<ApiTest />} />
 
             <Route path="*" element={<NotFound />} />
         </Routes>

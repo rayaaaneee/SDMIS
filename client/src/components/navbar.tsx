@@ -22,7 +22,8 @@ import {
     Home as HomeIcon,
     AccountCircle as AccountIcon,
     AdminPanelSettings as AdminIcon,
-    BugReport as DebugIcon,
+    VpnKey as VpnKeyIcon,
+    Api as ApiIcon,
     Logout as LogoutIcon,
 } from "@mui/icons-material";
 import keycloak from "@/auth/keycloak";
@@ -68,7 +69,8 @@ const NavBar: FC = () => {
         ...(isDevelopment ? [{
             section: 'Development',
             items: [
-                { text: 'Debug', icon: <DebugIcon />, path: '/auth/debug' }
+                { text: 'Authentication', icon: <VpnKeyIcon />, path: '/auth/debug' },
+                { text: 'API Test', icon: <ApiIcon />, path: '/api-test' }
             ]
         }] : []),
     ];
