@@ -14,7 +14,7 @@ test:api:
   script:
     - cd api
     - chmod +x ./gradlew
-    - ./gradlew test --no-daemon
+    - ./gradlew test --no-daemon -Dspring.profiles.active=test
   cache:
     key: "$CI_COMMIT_REF_SLUG"
     paths:
