@@ -15,6 +15,7 @@ declare module '@stomp/stompjs' {
         brokerURL?: string;
         connectHeaders?: Record<string, string>;
         reconnectDelay?: number;
+        debug?: (str: string) => void;
     }
 
     export class Client {

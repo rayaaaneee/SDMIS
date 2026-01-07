@@ -423,7 +423,7 @@ const IncidentsSidebar: FC<Props> = ({
                                 loading={teamsLoading}
                                 error={teamsError}
                                 onAffect={handleTeamAssign}
-                                onClose={handleCloseAffect}
+
                             />
                         </>
                     ) : (
