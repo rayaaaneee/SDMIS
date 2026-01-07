@@ -7,7 +7,6 @@ import java.time.LocalDateTime
 @Table(name = "vehicule_position")
 data class VehiculePosition(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "pos_id")
     val id: Int? = null,
 
     @Column(name = "vehicule_id")
@@ -15,5 +14,6 @@ data class VehiculePosition(
 
     var latitude: Double,
     var longitude: Double,
+
     var timestamp: LocalDateTime = LocalDateTime.now()
 )

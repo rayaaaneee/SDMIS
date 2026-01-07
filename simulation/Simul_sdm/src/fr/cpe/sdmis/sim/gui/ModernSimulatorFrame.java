@@ -449,6 +449,7 @@ public class ModernSimulatorFrame extends JFrame {
 
     /**
      * Charge les véhicules complets avec toutes leurs informations depuis l'API
+     * Format simplifié: [{"vehicleId":1,"name":"FPT-CONF","lat":45.74,"lon":4.819,...}]
      */
     private void loadCompleteVehiclesFromAPI(String json) {
         System.out.println("🚛 Chargement des véhicules complets depuis l'API...");
@@ -458,8 +459,8 @@ public class ModernSimulatorFrame extends JFrame {
             vehicles.clear();
 
             // Parser le JSON pour extraire chaque véhicule
-            // Format attendu :
-            // [{"id":1,"immatriculation":"AB-123-CD","nomRadio":"FPT-CONF",...}]
+            // Format simplifié attendu :
+            // [{"vehicleId":1,"name":"FPT-CONF","lat":45.74,"lon":4.819,...}]
             String[] vehicleParts = json.split("\\},\\{");
 
             for (String vehiclePart : vehicleParts) {
@@ -467,11 +468,13 @@ public class ModernSimulatorFrame extends JFrame {
                 vehiclePart = vehiclePart.replace("[{", "").replace("}]", "").replace("{", "").replace("}", "");
 
                 try {
-                    // Extraire les informations du véhicule
-                    int id = extractIntValue(vehiclePart, "\"id\":");
+                    // Extraire les informations du véhicule (format simplifié)
+                    int id = extractIntValue(vehiclePart, "\"vehicleId\":");
                     if (id == 0) {
                         continue; // Ignorer si pas d'ID valide
                     }
+                    
+                    String name = extractStringValue(vehiclePart, "\"name\":");
                     String immatriculation = extractStringValue(vehiclePart, "\"immatriculation\":");
                     String nomRadio = extractStringValue(vehiclePart, "\"nomRadio\":");
                     String statut = extractStringValue(vehiclePart, "\"statut\":");
@@ -485,36 +488,18 @@ public class ModernSimulatorFrame extends JFrame {
                     double hauteur = extractDoubleValue(vehiclePart, "\"hauteur\":");
                     double poids = extractDoubleValue(vehiclePart, "\"poids\":");
 
-                    // Position - Essayer d'abord lastPosition, puis fallback vers position directe
-                    double latitude = 0.0;
-                    double longitude = 0.0;
-
-                    // Essayer d'extraire depuis lastPosition en priorité
-                    if (vehiclePart.contains("\"lastPosition\":")) {
-                        latitude = extractFromLastPosition(vehiclePart, "\"latitude\":");
-                        longitude = extractFromLastPosition(vehiclePart, "\"longitude\":");
-                        System.out.println("🎯 Position extraite depuis lastPosition pour véhicule " + id);
-                    }
-
-                    // Si pas trouvé dans lastPosition, utiliser la position directe du véhicule
-                    if (latitude == 0.0 && longitude == 0.0) {
-                        latitude = extractVehicleDoubleValue(vehiclePart, "\"latitude\":");
-                        longitude = extractVehicleDoubleValue(vehiclePart, "\"longitude\":");
-                        System.out.println("🎯 Position extraite depuis position directe pour véhicule " + id);
-                    }
+                    // Position (format simplifié: lat/lon)
+                    double latitude = extractDoubleValue(vehiclePart, "\"lat\":");
+                    double longitude = extractDoubleValue(vehiclePart, "\"lon\":");
 
                     System.out.println("🎯 DEBUG VÉHICULE #" + id + " - Coordonnées extraites: lat=" + latitude
                             + ", lon=" + longitude);
 
-                    // Caserne (peut être un objet complexe)
-                    String caserneNom = "Caserne Inconnue";
-                    int caserneId = 0;
-                    if (vehiclePart.contains("\"caserne\":")) {
-                        // Extraire les informations de la caserne si disponibles
-                        caserneNom = extractStringValue(vehiclePart, "\"nom\":");
-                        if (caserneNom.isEmpty()) {
-                            caserneNom = "Caserne " + id;
-                        }
+                    // Caserne
+                    String caserneNom = extractStringValue(vehiclePart, "\"caserneNom\":");
+                    int caserneId = extractIntValue(vehiclePart, "\"caserneId\":");
+                    if (caserneNom.isEmpty()) {
+                        caserneNom = "Caserne " + caserneId;
                     }
 
                     // Vérifier que les coordonnées sont valides
@@ -529,19 +514,22 @@ public class ModernSimulatorFrame extends JFrame {
                             latitude = 45.7680;
                             longitude = 4.8400;
                         } else {
-                            latitude = 45.7500;
-                            longitude = 4.8300;
+                            latitude = 45.7500 + (id * 0.001);
+                            longitude = 4.8300 + (id * 0.001);
                         }
                         System.out.println("🔄 Position par défaut appliquée: lat=" + latitude + ", lon=" + longitude);
                     }
 
+                    // Utiliser le nom radio ou le name, avec fallback
+                    String finalNomRadio = !nomRadio.isEmpty() ? nomRadio : (!name.isEmpty() ? name : "TRUCK-" + id);
+
                     // Créer le véhicule complet
                     Vehicle vehicle = new Vehicle(
-                            nomRadio.isEmpty() ? "TRUCK-" + id : nomRadio,
+                            finalNomRadio,
                             id,
                             new GeoPoint(longitude, latitude),
                             immatriculation,
-                            nomRadio,
+                            finalNomRadio,
                             statut,
                             disponibilite,
                             capaciteEau,
@@ -561,6 +549,7 @@ public class ModernSimulatorFrame extends JFrame {
 
                 } catch (Exception e) {
                     System.err.println("Erreur parsing véhicule individuel : " + e.getMessage());
+                    e.printStackTrace();
                     continue;
                 }
             }

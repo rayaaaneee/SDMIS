@@ -48,6 +48,71 @@ public class ApiClient {
     }
 
     /**
+     * Perform GET request WITHOUT authentication (for simulator endpoints)
+     */
+    private static String getWithoutAuth(String endpoint) throws IOException {
+        String fullUrl = API_BASE_URL + endpoint;
+        URL url = new URL(fullUrl);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+
+        try {
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Content-Type", "application/json");
+
+            int responseCode = conn.getResponseCode();
+            if (responseCode == 200) {
+                return readResponse(conn);
+            } else {
+                String error = readErrorResponse(conn);
+                String errorMsg = "GET " + fullUrl + " failed with HTTP " + responseCode;
+                if (error != null && !error.isEmpty()) {
+                    errorMsg += ": " + error;
+                }
+                throw new IOException(errorMsg);
+            }
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    /**
+     * Perform POST request WITHOUT authentication (for simulator endpoints)
+     */
+    private static String postWithoutAuth(String endpoint, String jsonBody) throws IOException {
+        String fullUrl = API_BASE_URL + endpoint;
+        URL url = new URL(fullUrl);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+
+        try {
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setDoOutput(true);
+
+            // Send body
+            try (OutputStream os = conn.getOutputStream()) {
+                byte[] input = jsonBody.getBytes(StandardCharsets.UTF_8);
+                os.write(input, 0, input.length);
+            }
+
+            int responseCode = conn.getResponseCode();
+            if (responseCode == 200 || responseCode == 201) {
+                return readResponse(conn);
+            } else {
+                String error = readErrorResponse(conn);
+                String errorMsg = "POST " + fullUrl + " failed with HTTP " + responseCode;
+                if (error != null && !error.isEmpty()) {
+                    errorMsg += ": " + error;
+                }
+                throw new IOException(errorMsg);
+            }
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    /**
      * Perform authenticated GET request with full logging
      */
     private static String get(String endpoint) throws IOException {

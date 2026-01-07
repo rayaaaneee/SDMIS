@@ -24,7 +24,7 @@ class JavaSimulMGAController(
      * Format: [{"vehicleId":1,"name":"FPT-CONF","lat":45.74,"lon":4.819}]
      */
     @GetMapping("/vehicles")
-    fun getVehiclesForSimulator(): List<Map<String, Any>> {
+    fun getVehiclesForSimulator(): List<Map<String, Any?>> {
         val vehicules = vehiculeRepo.findAll()
         
         return vehicules.map { vehicule ->
@@ -34,8 +34,19 @@ class JavaSimulMGAController(
                 "immatriculation" to (vehicule.immatriculation ?: ""),
                 "lat" to (vehicule.latitude ?: 45.74),
                 "lon" to (vehicule.longitude ?: 4.819),
-                "status" to (vehicule.statut ?: ""),
-                "available" to (vehicule.disponibilite ?: false)
+                "status" to (vehicule.statut ?: "CASERNE"),
+                "available" to (vehicule.disponibilite ?: false),
+                "nomRadio" to (vehicule.nomRadio ?: ""),
+                "statut" to (vehicule.statut ?: "CASERNE"),
+                "disponibilite" to (vehicule.disponibilite ?: false),
+                "capaciteEau" to (vehicule.capaciteEau ?: 0),
+                "porteeEchelle" to (vehicule.porteeEchelle ?: 0),
+                "estMedicalise" to (vehicule.estMedicalise ?: false),
+                "placesAssis" to (vehicule.placesAssis ?: 2),
+                "hauteur" to (vehicule.hauteur ?: 0.0),
+                "poids" to (vehicule.poids ?: 0.0),
+                "caserneId" to (vehicule.caserneId ?: 0),
+                "caserneNom" to "Caserne ${vehicule.caserneId ?: 1}"
             )
         }
     }
