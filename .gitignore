@@ -1,1 +1,5 @@
 frontend/node_modules/
+simulation/Simul_sdm/libs/amqp-client-5.20.0.jar
+simulation/Simul_sdm/libs/gson-2.10.1.jar
+simulation/Simul_sdm/libs/slf4j-simple-1.7.36.jar
+simulation/Simul_sdm/libs/slf4j-api-1.7.36.jar
