@@ -358,6 +358,22 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     private void loadFireStationsFromApi() {
+        System.out.println("🏢 Chargement des casernes depuis la base de données...");
+        
+        // Méthode simple comme pour les incidents
+        String casernesJson = fr.cpe.sdmis.sim.api.ApiClient.getAllCasernes();
+        if (casernesJson != null && !casernesJson.equals("[]")) {
+            System.out.println("Casernes récupérées depuis l'API : " + casernesJson);
+            try {
+                loadCasernesFromJson(casernesJson);
+                return;
+            } catch (Exception e) {
+                System.err.println("Erreur parsing casernes : " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+        
+        // Fallback vers l'ancienne méthode si la nouvelle échoue
         List<FireStation> stations = fr.cpe.sdmis.sim.api.ApiClient.getFireStations();
         if (stations.isEmpty()) {
             System.out.println("⚠️ Aucune caserne récupérée (fallback sur les positions par défaut)");
@@ -366,6 +382,61 @@ public class ModernSimulatorFrame extends JFrame {
 
         mapPanel.setFireStations(stations);
         System.out.println("✅ Casernes positionnées sur la carte: " + stations.size());
+    }
+
+    /**
+     * Charge les casernes depuis le JSON de l'API (format complet infrastructure)
+     */
+    private void loadCasernesFromJson(String json) {
+        List<FireStation> stations = new ArrayList<>();
+        
+        try {
+            // Parser le JSON pour extraire chaque caserne (format complet)
+            String[] caserneParts = json.split("\\},\\{");
+
+            for (String casernePart : caserneParts) {
+                // Nettoyer les crochets et accolades
+                casernePart = casernePart.replace("[{", "").replace("}]", "").replace("{", "").replace("}", "");
+
+                try {
+                    // Extraire les informations de la caserne (format complet infrastructure)
+                    int id = extractIntValue(casernePart, "\"id\":");
+                    if (id == 0) {
+                        continue; // Ignorer si pas d'ID valide
+                    }
+                    
+                    String nom = extractStringValue(casernePart, "\"nom\":");
+                    double latitude = extractDoubleValue(casernePart, "\"latitude\":");
+                    double longitude = extractDoubleValue(casernePart, "\"longitude\":");
+                    int capacite = extractIntValue(casernePart, "\"capaciteParking\":");
+
+                    System.out.println("🎯 DEBUG CASERNE #" + id + " - Coordonnées: lat=" + latitude + ", lon=" + longitude);
+
+                    // Vérifier que les coordonnées sont valides
+                    if (latitude == 0.0 || longitude == 0.0) {
+                        System.out.println("⚠️ ATTENTION: Caserne #" + id + " a des coordonnées nulles - ignorée");
+                        continue;
+                    }
+
+                    // Créer la caserne
+                    FireStation station = new FireStation(id, nom, latitude, longitude, capacite);
+                    stations.add(station);
+
+                    System.out.println("✅ Caserne chargée: " + nom + " à (" + longitude + ", " + latitude + ")");
+
+                } catch (Exception e) {
+                    System.err.println("Erreur parsing caserne: " + e.getMessage());
+                }
+            }
+
+            // Mettre à jour la carte
+            mapPanel.setFireStations(stations);
+            System.out.println("✅ " + stations.size() + " casernes chargées depuis la BDD et affichées sur la carte");
+
+        } catch (Exception e) {
+            System.err.println("Erreur générale parsing casernes: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     private void loadLastVehiclePositions() {

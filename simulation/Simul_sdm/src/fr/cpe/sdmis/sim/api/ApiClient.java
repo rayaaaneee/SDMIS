@@ -447,13 +447,14 @@ public class ApiClient {
     }
 
     /**
-     * Récupère les casernes depuis l'API principale et retourne une liste de
+     * Récupère les casernes depuis l'API et retourne une liste de
      * stations avec coordonnées.
      */
     public static List<FireStation> getFireStations() {
         List<FireStation> stations = new ArrayList<>();
         try {
-            String json = get("/infrastructure/casernes");
+            // Utiliser l'endpoint infrastructure (format complet)
+            String json = getAllCasernes();
             if (json == null || json.isEmpty()) {
                 System.err.println("⚠️ Aucune caserne renvoyée par l'API");
                 return stations;
@@ -463,6 +464,7 @@ public class ApiClient {
             for (int i = 0; i < array.size(); i++) {
                 JsonObject obj = array.get(i).getAsJsonObject();
 
+                // Format complet de l'API infrastructure
                 int id = obj.has("id") && !obj.get("id").isJsonNull() ? obj.get("id").getAsInt() : 0;
                 String nom = obj.has("nom") && !obj.get("nom").isJsonNull() ? obj.get("nom").getAsString()
                         : "Caserne";
@@ -480,9 +482,10 @@ public class ApiClient {
                     stations.add(new FireStation(id, nom, latitude, longitude, capacite));
                 }
             }
-            System.out.println("✅ Casernes chargées: " + stations.size());
+            System.out.println("✅ Casernes chargées depuis la BDD: " + stations.size());
         } catch (Exception e) {
-            System.err.println("❌ Erreur récupération casernes: " + e.getMessage());
+            System.err.println("❌ Erreur récupération casernes depuis BDD: " + e.getMessage());
+            e.printStackTrace();
         }
         return stations;
     }
@@ -531,6 +534,19 @@ public class ApiClient {
             return get("/java-simul/vehicles");
         } catch (IOException e) {
             System.err.println("❌ Erreur récupération véhicules : " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Récupère toutes les casernes
+     */
+    public static String getAllCasernes() {
+        try {
+            // Utiliser temporairement l'endpoint infrastructure en attendant le redémarrage de l'API
+            return get("/infrastructure/casernes");
+        } catch (IOException e) {
+            System.err.println("❌ Erreur récupération casernes : " + e.getMessage());
             return null;
         }
     }

@@ -16,8 +16,28 @@ import java.time.LocalDateTime
 class JavaSimulMGAController(
     private val vehiculeRepo: VehiculeRepository,
     private val posRepo: VehiculePositionRepository,
-    private val incidentRepo: IncidentRepository
+    private val incidentRepo: IncidentRepository,
+    private val caserneRepo: CaserneRepository
 ) {
+
+    /**
+     * Retourne les casernes dans un format simplifié pour le simulateur Java
+     * Format: [{"caserneId":1,"nom":"Caserne Centre","lat":45.74,"lon":4.819,"capacite":10}]
+     */
+    @GetMapping("/casernes")
+    fun getCasernesForSimulator(): List<Map<String, Any>> {
+        val casernes = caserneRepo.findAll()
+        
+        return casernes.map { caserne ->
+            mapOf(
+                "caserneId" to (caserne.id ?: 0),
+                "nom" to (caserne.nom ?: "Caserne"),
+                "lat" to (caserne.latitude),
+                "lon" to (caserne.longitude),
+                "capacite" to (caserne.capaciteParking ?: 10)
+            )
+        }
+    }
 
     /**
      * Retourne les véhicules dans un format simplifié pour le simulateur Java
