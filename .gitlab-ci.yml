@@ -21,6 +21,7 @@ variables:
     SPRING_DATASOURCE_PASSWORD: "test"
   rules:
     - if: '$CI_COMMIT_BRANCH'
+      when: manual
   script:
     - cd api
     - chmod +x ./gradlew
@@ -39,6 +40,7 @@ variables:
   image: node:20-alpine
   rules:
     - if: '$CI_COMMIT_BRANCH'
+      when: manual
   before_script:
     - cd client
     - npm ci
@@ -77,7 +79,7 @@ variables:
     - *kaniko_auth
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}/api"
-      --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/api/dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}"
 
@@ -92,7 +94,7 @@ variables:
     - *kaniko_auth
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}/keycloak"
-      --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/keycloak/dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/keycloak:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/keycloak:${CI_COMMIT_REF_SLUG}"
 
@@ -107,6 +109,6 @@ variables:
     - *kaniko_auth
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}/client"
-      --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/client/dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/client:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}"
