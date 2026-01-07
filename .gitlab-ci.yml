@@ -72,3 +72,4 @@ build:images:
     - docker push "$CI_REGISTRY_IMAGE/client:$APP_TAG"
     - docker tag "$CI_REGISTRY_IMAGE/client:$APP_TAG" "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
     - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
+
