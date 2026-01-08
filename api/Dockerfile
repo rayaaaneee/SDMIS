@@ -15,12 +15,11 @@ RUN printf "%s\n" \
     "kotlin.compiler.execution.strategy=in-process" \
     > /home/gradle/src/gradle.properties
 
-RUN gradle bootJar --no-daemon -x test \
-    && cp build/libs/*-SNAPSHOT.jar /home/gradle/src/app.jar
+RUN gradle bootJar --no-daemon -x test 
 
 # Run
 FROM eclipse-temurin:21-jre-jammy
-EXPOSE 8080
+EXPOSE 8081
 
 WORKDIR /app
 COPY --from=build /home/gradle/src/app.jar /app/app.jar

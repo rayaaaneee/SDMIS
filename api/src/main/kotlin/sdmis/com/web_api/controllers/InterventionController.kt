@@ -24,8 +24,8 @@ data class CreateInterventionRequest(
 class InterventionController(
     private val intervRepo: InterventionRepository,
     private val incidentRepo: IncidentRepository,
-    private val vehiculeRepo: VehiculeRepository,
-    private val lienRepo: InterventionVehiculeRepository,
+    private val vehiculeRepo: VehicleRepository,
+    private val lienRepo: InterventionVehicleRepository,
     private val historiqueRepo: HistoriqueIncidentRepository,
     private val hopitalRepo: HopitalRepository,
     private val incidentWsPublisher: IncidentWsPublisher
