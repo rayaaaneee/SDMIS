@@ -1,10 +1,11 @@
 # Build
 FROM gradle:jdk21-jammy AS build
 
-# Stable tmp + disable JVM perfdata (prevents /tmp/hsperfdata_* race with kaniko snapshot)
+# Stable tmp + avoid JVM perfdata + disable Kotlin daemon (prevents /tmp/* race with kaniko snapshot)
 RUN mkdir -p /home/gradle/tmp
-ENV GRADLE_OPTS="-Djava.io.tmpdir=/home/gradle/tmp"
-ENV JAVA_TOOL_OPTIONS="-XX:-UsePerfData"
+ENV GRADLE_OPTS="-Djava.io.tmpdir=/home/gradle/tmp -Dkotlin.daemon.enabled=false -Dkotlin.compiler.execution.strategy=in-process"
+ENV JAVA_TOOL_OPTIONS="-XX:-UsePerfData -Djava.io.tmpdir=/home/gradle/tmp"
+ENV KOTLIN_DAEMON_DISABLED=true
 
 COPY --chown=gradle:gradle . /home/gradle/src
 WORKDIR /home/gradle/src
