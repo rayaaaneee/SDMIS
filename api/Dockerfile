@@ -15,10 +15,12 @@ RUN printf "%s\n" \
     "kotlin.compiler.execution.strategy=in-process" \
     > /home/gradle/src/gradle.properties
 
-RUN gradle build --no-daemon -x test
+RUN gradle build --no-daemon -x test && cp build/libs/*.jar app.jar
 
 # Run
 FROM eclipse-temurin:21-jre-jammy
 EXPOSE 8080
-COPY --from=build /home/gradle/src/build/libs/*.jar app.jar
-ENTRYPOINT ["java", "-jar", "/app.jar"]
+
+WORKDIR /app
+COPY --from=build /home/gradle/src/app.jar /app/app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
