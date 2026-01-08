@@ -15,7 +15,8 @@ RUN printf "%s\n" \
     "kotlin.compiler.execution.strategy=in-process" \
     > /home/gradle/src/gradle.properties
 
-RUN gradle build --no-daemon -x test && cp build/libs/*.jar app.jar
+RUN gradle bootJar --no-daemon -x test \
+    && cp build/libs/*-SNAPSHOT.jar /home/gradle/src/app.jar
 
 # Run
 FROM eclipse-temurin:21-jre-jammy
