@@ -12,6 +12,8 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,9 +41,6 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.TitledBorder;
-
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 import fr.cpe.sdmis.sim.model.FireStation;
 import fr.cpe.sdmis.sim.model.GeoPoint;
@@ -1372,7 +1371,7 @@ public class ModernSimulatorFrame extends JFrame {
 
         // 2. Créer le menu
         JPopupMenu popup = new JPopupMenu();
-        
+
         // Titre informatif (non cliquable)
         JMenuItem titleItem = new JMenuItem(String.format("%.5f, %.5f", lon, lat));
         titleItem.setEnabled(false);
@@ -1386,14 +1385,14 @@ public class ModernSimulatorFrame extends JFrame {
             // Remplir les champs de création d'incident
             incidentLonField.setText(String.format("%.6f", lon));
             incidentLatField.setText(String.format("%.6f", lat));
-            
+
             // Sélectionner l'onglet "Incidents" (Index 1)
-            JScrollPane scrollPane = (JScrollPane) ((BorderLayout)getLayout()).getLayoutComponent(BorderLayout.EAST);
-            if(scrollPane != null) {
+            JScrollPane scrollPane = (JScrollPane) ((BorderLayout) getLayout()).getLayoutComponent(BorderLayout.EAST);
+            if (scrollPane != null) {
                 JTabbedPane tabs = (JTabbedPane) scrollPane.getViewport().getView();
-                tabs.setSelectedIndex(1); 
+                tabs.setSelectedIndex(1);
             }
-            
+
             statusLabel.setText("Coordonnées copiées pour nouvel incident");
         });
         popup.add(createIncidentItem);
@@ -1402,23 +1401,23 @@ public class ModernSimulatorFrame extends JFrame {
         Vehicle selectedV = (Vehicle) vehicleCombo.getSelectedItem();
         if (selectedV != null) {
             popup.addSeparator();
-            
+
             JMenuItem moveItem = new JMenuItem("Conduire " + selectedV.getNomRadio() + " ici");
             moveItem.addActionListener(e -> {
                 // On met à jour les champs
                 longitudeField.setText(String.format("%.6f", lon));
                 latitudeField.setText(String.format("%.6f", lat));
-                
+
                 // Si on a un lien Microbit/Simu actif, on simule le trajet
                 // Sinon on téléporte
-                int result = JOptionPane.showConfirmDialog(this, 
-                    "Simuler le déplacement (Oui) ou Téléporter (Non) ?", 
-                    "Déplacement", JOptionPane.YES_NO_OPTION);
-                
+                int result = JOptionPane.showConfirmDialog(this,
+                        "Simuler le déplacement (Oui) ou Téléporter (Non) ?",
+                        "Déplacement", JOptionPane.YES_NO_OPTION);
+
                 if (result == JOptionPane.YES_OPTION) {
                     // TODO: Idéalement appeler une méthode 'driveTo' dans VehicleSimulation
                     // Pour l'instant on téléporte car la logique 'driveTo' simple manque
-                    selectedV.setPosition(lon, lat); 
+                    selectedV.setPosition(lon, lat);
                     mapPanel.repaint();
                     statusLabel.setText(selectedV.getNomRadio() + " déplacé.");
                 } else {
@@ -1436,15 +1435,15 @@ public class ModernSimulatorFrame extends JFrame {
             // On utilise la logique existante en remplissant les champs temporairement
             incidentLonField.setText(String.format("%.6f", lon));
             incidentLatField.setText(String.format("%.6f", lat));
-            
+
             // Appeler la méthode de recherche (nécessite d'adapter l'ActionEvent ou d'extraire la logique)
             // Ici on refait la logique simplifiée :
             Vehicle nearest = findNearestVehicleToLocation(lon, lat);
             if (nearest != null) {
                 mapPanel.centerOnVehicle(nearest);
                 vehicleCombo.setSelectedItem(nearest);
-                JOptionPane.showMessageDialog(this, 
-                    "Le véhicule le plus proche de ce point est " + nearest.getNomRadio());
+                JOptionPane.showMessageDialog(this,
+                        "Le véhicule le plus proche de ce point est " + nearest.getNomRadio());
             }
         });
         popup.add(findNearestItem);
@@ -2454,8 +2453,8 @@ public class ModernSimulatorFrame extends JFrame {
         }
 
         try {
-            double longitude = Double.parseDouble(longitudeField.getText().trim());
-            double latitude = Double.parseDouble(latitudeField.getText().trim());
+            double longitude = Double.parseDouble(longitudeField.getText().replace(',', '.').trim());
+            double latitude = Double.parseDouble(latitudeField.getText().replace(',', '.').trim());
 
             // Validation
             if (longitude < -180 || longitude > 180) {
@@ -2502,9 +2501,9 @@ public class ModernSimulatorFrame extends JFrame {
 
     private void createIncident(ActionEvent e) {
         try {
-            String type = (String) typeIncidentCombo.getSelectedItem(); // Type sélectionné
-            double longitude = Double.parseDouble(incidentLonField.getText().trim());
-            double latitude = Double.parseDouble(incidentLatField.getText().trim());
+            String type = (String) typeIncidentCombo.getSelectedItem();
+            double longitude = Double.parseDouble(incidentLonField.getText().replace(',', '.').trim());
+            double latitude = Double.parseDouble(incidentLatField.getText().replace(',', '.').trim());
             int gravite = (Integer) graviteCombo.getSelectedItem();
 
             // Validation
@@ -2722,8 +2721,8 @@ public class ModernSimulatorFrame extends JFrame {
 
         try {
             // Récupérer les nouvelles coordonnées
-            double newLongitude = Double.parseDouble(newIncidentLonField.getText().trim());
-            double newLatitude = Double.parseDouble(newIncidentLatField.getText().trim());
+            double newLongitude = Double.parseDouble(newIncidentLonField.getText().replace(',', '.').trim());
+            double newLatitude = Double.parseDouble(newIncidentLatField.getText().replace(',', '.').trim());
 
             // Validation des coordonnées
             if (newLatitude < -90 || newLatitude > 90) {
@@ -3200,8 +3199,8 @@ public class ModernSimulatorFrame extends JFrame {
     private void findNearestVehicle(ActionEvent e) {
         try {
             // Récupérer les coordonnées de l'incident
-            double incidentLon = Double.parseDouble(incidentLonField.getText().trim());
-            double incidentLat = Double.parseDouble(incidentLatField.getText().trim());
+            double incidentLon = Double.parseDouble(incidentLonField.getText().replace(',', '.').trim());
+            double incidentLat = Double.parseDouble(incidentLatField.getText().replace(',', '.').trim());
 
             // Trouver le véhicule le plus proche
             Vehicle nearestVehicle = findNearestVehicleToLocation(incidentLon, incidentLat);
