@@ -82,6 +82,9 @@ variables:
       --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}"
+      --snapshot-mode=redo
+      --single-snapshot
+      --ignore-path=/root/.kotlin
 
 "build:keycloak":
   stage: build
