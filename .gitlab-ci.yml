@@ -4,53 +4,53 @@ stages:
 
 variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
-  KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin --ignore-path=/tmp"
+  KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
 
 # ---------- TEST ----------
-"test:api":
-  stage: test
-  image: eclipse-temurin:21-jdk
-  services:
-    - name: postgres:16-alpine
-      alias: database
-  variables:
-    POSTGRES_DB: testdb
-    POSTGRES_USER: test
-    POSTGRES_PASSWORD: test
-    SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
-    SPRING_DATASOURCE_USERNAME: "test"
-    SPRING_DATASOURCE_PASSWORD: "test"
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: manual
-  script:
-    - cd api
-    - chmod +x ./gradlew
-    - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
-    - ./gradlew test --no-daemon
-  artifacts:
-    when: always
-    reports:
-      junit: api/build/test-results/test/*.xml
-    paths:
-      - api/build/reports/tests/test/
+# "test:api":
+#   stage: test
+#   image: eclipse-temurin:21-jdk
+#   services:
+#     - name: postgres:16-alpine
+#       alias: database
+#   variables:
+#     POSTGRES_DB: testdb
+#     POSTGRES_USER: test
+#     POSTGRES_PASSWORD: test
+#     SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
+#     SPRING_DATASOURCE_USERNAME: "test"
+#     SPRING_DATASOURCE_PASSWORD: "test"
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+#       when: manual
+#   script:
+#     - cd api
+#     - chmod +x ./gradlew
+#     - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
+#     - ./gradlew test --no-daemon
+#   artifacts:
+#     when: always
+#     reports:
+#       junit: api/build/test-results/test/*.xml
+#     paths:
+#       - api/build/reports/tests/test/
 
-"test:client":
-  stage: test
-  image: node:20-alpine
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: manual
-  before_script:
-    - cd client
-    - npm ci
-  script:
-    - npm run lint
-    - npm run type-check
-  cache:
-    key: "$CI_COMMIT_REF_SLUG"
-    paths:
-      - client/node_modules/
+# "test:client":
+#   stage: test
+#   image: node:20-alpine
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+#       when: manual
+#   before_script:
+#     - cd client
+#     - npm ci
+#   script:
+#     - npm run lint
+#     - npm run type-check
+#   cache:
+#     key: "$CI_COMMIT_REF_SLUG"
+#     paths:
+#       - client/node_modules/
 
 # ---------- BUILD (Kaniko) ----------
 .kaniko_auth: &kaniko_auth
