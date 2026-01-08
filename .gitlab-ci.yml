@@ -20,9 +20,6 @@ variables:
     SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
     SPRING_DATASOURCE_USERNAME: "test"
     SPRING_DATASOURCE_PASSWORD: "test"
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: manual
   script:
     - cd api
     - chmod +x ./gradlew
@@ -38,9 +35,6 @@ variables:
 "test:client":
   stage: test
   image: node:20-alpine
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: manual
   before_script:
     - cd client
     - npm ci
