@@ -27,6 +27,7 @@ import org.openstreetmap.gui.jmapviewer.interfaces.MapPolygon;
 import fr.cpe.sdmis.sim.model.GeoPoint;
 import fr.cpe.sdmis.sim.model.Incident;
 import fr.cpe.sdmis.sim.model.Vehicle;
+import fr.cpe.sdmis.sim.model.FireStation;
 
 /**
  * Adaptateur pour utiliser JMapViewer (OpenStreetMap) avec l'interface MapPanel
@@ -38,10 +39,12 @@ public class RealMapAdapter implements MapPanel {
     private final JMapViewer mapViewer;
     private final List<Vehicle> vehicles;
     private final List<Incident> incidents;
+    private final List<FireStation> fireStations;
 
-    // Marqueurs pour les véhicules et incidents
+    // Marqueurs pour les véhicules, incidents et casernes
     private final Map<Vehicle, MapMarker> vehicleMarkers;
     private final Map<Incident, MapMarker> incidentMarkers;
+    private final Map<FireStation, MapMarker> fireStationMarkers;
 
     // Système de traces
     private boolean tracesEnabled = false;
@@ -54,8 +57,10 @@ public class RealMapAdapter implements MapPanel {
     public RealMapAdapter(List<Vehicle> vehicles) {
         this.vehicles = vehicles;
         this.incidents = new ArrayList<>();
+        this.fireStations = new ArrayList<>();
         this.vehicleMarkers = new ConcurrentHashMap<>();
         this.incidentMarkers = new ConcurrentHashMap<>();
+        this.fireStationMarkers = new ConcurrentHashMap<>();
         this.vehicleTraces = new ConcurrentHashMap<>();
         this.tracePolygons = new ConcurrentHashMap<>();
 
@@ -364,6 +369,42 @@ public class RealMapAdapter implements MapPanel {
     }
 
     @Override
+    public void setFireStations(List<FireStation> stations) {
+        fireStations.clear();
+        if (stations != null) {
+            fireStations.addAll(stations);
+        }
+        updateFireStationMarkers();
+        System.out.println("✅ " + fireStations.size() + " casernes ajoutées à la carte OpenStreetMap");
+    }
+
+    private void updateFireStationMarkers() {
+        // Supprimer les anciens marqueurs
+        for (MapMarker marker : fireStationMarkers.values()) {
+            mapViewer.removeMapMarker(marker);
+        }
+        fireStationMarkers.clear();
+
+        // Ajouter les nouveaux marqueurs
+        for (FireStation station : fireStations) {
+            GeoPoint pos = station.getPosition();
+
+            // Couleur rouge pour les casernes
+            Color stationColor = new Color(200, 50, 50);
+
+            // Créer le marqueur
+            FireStationMapMarker marker = new FireStationMapMarker(
+                    station,
+                    new Coordinate(pos.getLatitude(), pos.getLongitude()),
+                    stationColor
+            );
+
+            fireStationMarkers.put(station, marker);
+            mapViewer.addMapMarker(marker);
+        }
+    }
+
+    @Override
     public void enableTraces(boolean enabled) {
         this.tracesEnabled = enabled;
         if (!enabled) {
@@ -539,5 +580,64 @@ public class RealMapAdapter implements MapPanel {
             }
         }
         
+    }
+
+    /**
+     * Marqueur personnalisé pour les casernes
+     */
+    private static class FireStationMapMarker extends MapMarkerDot {
+
+        private final FireStation station;
+
+        public FireStationMapMarker(FireStation station, Coordinate coord, Color color) {
+            super(coord);
+            this.station = station;
+            setColor(color);
+            setName("Caserne: " + station.getName());
+        }
+
+        public FireStation getStation() {
+            return station;
+        }
+
+        @Override
+        public void paint(Graphics g, Point position, int radius) {
+            int x = position.x;
+            int y = position.y;
+            Graphics2D g2 = (Graphics2D) g;
+
+            int size = 20; // Taille plus grande pour les casernes
+
+            // Ombre
+            g2.setColor(new Color(0, 0, 0, 100));
+            g2.fillRect(x - size / 2 + 2, y - size / 2 + 2, size, size);
+
+            // Corps (carré rouge)
+            g2.setColor(getColor());
+            g2.fillRect(x - size / 2, y - size / 2, size, size);
+
+            // Bordure noire
+            g2.setColor(Color.BLACK);
+            g2.setStroke(new BasicStroke(2));
+            g2.drawRect(x - size / 2, y - size / 2, size, size);
+
+            // Croix blanche au centre
+            g2.setColor(Color.WHITE);
+            g2.setStroke(new BasicStroke(3));
+            g2.drawLine(x - size / 3, y, x + size / 3, y);
+            g2.drawLine(x, y - size / 3, x, y + size / 3);
+
+            // Nom de la caserne (si assez zoomé)
+            if (radius > 8) { // Afficher le nom si assez zoomé
+                g2.setColor(Color.BLACK);
+                g2.setFont(g2.getFont().deriveFont(10f));
+                String name = station.getName();
+                if (name.length() > 15) {
+                    name = name.substring(0, 12) + "...";
+                }
+                int textWidth = g2.getFontMetrics().stringWidth(name);
+                g2.drawString(name, x - textWidth / 2, y + size / 2 + 12);
+            }
+        }
     }
 }
