@@ -4,15 +4,15 @@ import jakarta.persistence.*
 
 @Entity
 @Table(name = "caserne")
-data class Caserne(
+data class Barracks(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "caserne_id")
     val id: Int? = null,
 
-    var nom: String,
+    var name: String,
     var latitude: Double,
     var longitude: Double,
 
     @Column(name = "capacite_parking")
-    var capaciteParking: Int = 10
+    var parkingCapacity: Int = 10
 )

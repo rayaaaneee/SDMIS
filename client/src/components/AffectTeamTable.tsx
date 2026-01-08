@@ -26,6 +26,7 @@ export type AffectTeamTableHandle = {
     affect: () => void;
     getSelected: () => TeamMember[];
     clearSelection: () => void;
+    close: () => void;
 };
 
 export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTableProps>(({
@@ -37,7 +38,7 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
 }, ref) => {
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
-    const isSelectable = (t: TeamMember) => t.disponibilite === true;
+    const isSelectable = (t: TeamMember) => t.availability === true;
 
     const handleToggleSelect = (id?: number) => {
         if (!id) return;
@@ -144,16 +145,16 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                     />
                                 </TableCell>
                                 <TableCell>{team.id}</TableCell>
-                                <TableCell>{team.nomRadio || team.type || "—"}</TableCell>
-                                <TableCell>{team.statut || "—"}</TableCell>
+                                <TableCell>{team.radioName || team.licensePlate || "—"}</TableCell>
+                                <TableCell>{team.status || "—"}</TableCell>
                                 <TableCell>
-                                    {team.disponibilite ? (
+                                    {team.availability ? (
                                         <Typography variant="body2" sx={{ color: "green" }}>
-                                            ✓ Disponible
+                                            ✓ Available
                                         </Typography>
                                     ) : (
                                         <Typography variant="body2" sx={{ color: "red" }}>
-                                            ✗ Occupée
+                                            ✗ Busy
                                         </Typography>
                                     )}
                                 </TableCell>

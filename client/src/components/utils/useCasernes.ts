@@ -5,7 +5,7 @@ import keycloak from "@/auth/keycloak";
 
 export type Caserne = {
     id: number;
-    nom: string;
+    name: string;
     latitude: number;
     longitude: number;
 };

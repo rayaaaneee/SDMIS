@@ -4,6 +4,20 @@
 - HTML5 for structure and canvas element.
 - CSS for layout, sticky CVE panel, and retro-styled UI.
 - Vanilla JavaScript modules for game logic and state.
+- Kotlin/Spring Boot backend API with JPA repositories for data persistence.
+- React + TypeScript frontend with Material UI components for admin interface.
+- Keycloak for authentication and authorization (OAuth2/OIDC).
+
+## API Architecture
+- **Backend**: Kotlin Spring Boot REST API on port 8081.
+- **Frontend**: React TypeScript SPA on port 5173 (Vite dev server).
+- **API Service Layer**: Centralized `adminApi.ts` handles all admin CRUD operations with typed responses.
+- **Authentication**: All API calls use `fetchWithAuth` helper that automatically manages Keycloak tokens and handles 401 refreshes.
+- **Endpoints**:
+  - Vehicles: GET/POST `/api/vehicules`, PUT `/api/vehicules/{id}/etat`, DELETE `/api/vehicules/{id}`
+  - Barracks: GET/POST/PUT/DELETE `/api/infrastructure/casernes` with `{id}` for specific operations
+  - Firefighters: GET/POST/PUT/DELETE `/api/utilisateurs` with `{id}` for specific operations
+- **Data Mapping**: API responses use camelCase (Kotlin), frontend uses snake_case for some fields, service layer handles conversion.
 
 ## Tooling Constraints
 - No external libraries for core gameplay; only native browser APIs.

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { type FC } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
     AppBar,
@@ -13,6 +13,7 @@ import {
     Toolbar,
     Typography,
     Button,
+    Divider,
     useTheme,
     useMediaQuery,
 } from "@mui/material";
@@ -20,7 +21,9 @@ import {
     Menu as MenuIcon,
     Home as HomeIcon,
     AccountCircle as AccountIcon,
-    BugReport as DebugIcon,
+    AdminPanelSettings as AdminIcon,
+    VpnKey as VpnKeyIcon,
+    Api as ApiIcon,
     Logout as LogoutIcon,
 } from "@mui/icons-material";
 import keycloak from "@/auth/keycloak";
@@ -38,9 +41,7 @@ const handleLogout = () => {
     });
 };
 
-type NavBarProps = Record<string, never>;
-
-const NavBar: React.FC<NavBarProps> = () => {
+const NavBar: FC = () => {
     const [mobileOpen, setMobileOpen] = React.useState(false);
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -52,9 +53,26 @@ const NavBar: React.FC<NavBarProps> = () => {
     };
 
     const menuItems = [
-        { text: 'Home', icon: <HomeIcon />, path: '/' },
-        { text: 'Account', icon: <AccountIcon />, path: '/account' },
-        ...(isDevelopment ? [{ text: 'Debug', icon: <DebugIcon />, path: '/auth/debug' }] : []),
+        {
+            section: 'User',
+            items: [
+                { text: 'Home', icon: <HomeIcon />, path: '/' },
+                { text: 'Profile', icon: <AccountIcon />, path: '/profile' },
+            ]
+        },
+        {
+            section: 'Admin',
+            items: [
+                { text: 'Admin', icon: <AdminIcon />, path: '/admin' },
+            ]
+        },
+        ...(isDevelopment ? [{
+            section: 'Development',
+            items: [
+                { text: 'Authentication', icon: <VpnKeyIcon />, path: '/auth/debug' },
+                { text: 'API Test', icon: <ApiIcon />, path: '/api-test' }
+            ]
+        }] : []),
     ];
 
     const drawer = (
@@ -79,51 +97,78 @@ const NavBar: React.FC<NavBarProps> = () => {
 
             {/* Navigation Menu */}
             <List sx={{ flexGrow: 1, pt: 2 }}>
-                {menuItems.map((item) => {
-                    const isActive = location.pathname === item.path;
-                    return (
-                        <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
-                            <ListItemButton
-                                component={Link}
-                                to={item.path}
-                                onClick={isMobile ? handleDrawerToggle : undefined}
-                                selected={isActive}
-                                sx={{
-                                    mx: 1,
-                                    borderRadius: 1.5,
-                                    '&.Mui-selected': {
-                                        bgcolor: 'primary.main',
-                                        color: 'primary.contrastText',
-                                        '&:hover': {
-                                            bgcolor: 'primary.dark',
-                                        },
-                                        '& .MuiListItemIcon-root': {
-                                            color: 'primary.contrastText',
-                                        },
-                                    },
-                                    '&:hover': {
-                                        bgcolor: 'action.hover',
-                                    },
-                                }}
-                            >
-                                <ListItemIcon
-                                    sx={{
-                                        color: isActive ? 'primary.contrastText' : 'text.secondary',
-                                        minWidth: 40,
-                                    }}
-                                >
-                                    {item.icon}
-                                </ListItemIcon>
-                                <ListItemText
-                                    primary={item.text}
-                                    primaryTypographyProps={{
-                                        fontWeight: isActive ? 600 : 400,
-                                    }}
-                                />
-                            </ListItemButton>
-                        </ListItem>
-                    );
-                })}
+                {menuItems.map((section, sectionIndex) => (
+                    <Box key={section.section}>
+                        {/* Section Title */}
+                        <Typography
+                            variant="overline"
+                            sx={{
+                                px: 2,
+                                py: 1,
+                                display: 'block',
+                                color: 'text.secondary',
+                                fontWeight: 700,
+                                fontSize: '0.75rem',
+                                letterSpacing: 1,
+                            }}
+                        >
+                            {section.section}
+                        </Typography>
+
+                        {/* Section Items */}
+                        {section.items.map((item) => {
+                            const isActive = location.pathname === item.path;
+                            return (
+                                <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
+                                    <ListItemButton
+                                        component={Link}
+                                        to={item.path}
+                                        onClick={isMobile ? handleDrawerToggle : undefined}
+                                        selected={isActive}
+                                        sx={{
+                                            mx: 1,
+                                            borderRadius: 1.5,
+                                            '&.Mui-selected': {
+                                                bgcolor: 'primary.main',
+                                                color: 'primary.contrastText',
+                                                '&:hover': {
+                                                    bgcolor: 'primary.dark',
+                                                },
+                                                '& .MuiListItemIcon-root': {
+                                                    color: 'primary.contrastText',
+                                                },
+                                            },
+                                            '&:hover': {
+                                                bgcolor: 'action.hover',
+                                            },
+                                        }}
+                                    >
+                                        <ListItemIcon
+                                            sx={{
+                                                color: isActive ? 'primary.contrastText' : 'text.secondary',
+                                                minWidth: 40,
+                                            }}
+                                        >
+                                            {item.icon}
+                                        </ListItemIcon>
+                                        <ListItemText
+                                            primary={item.text}
+                                            primaryTypographyProps={{
+                                                fontSize: '0.95rem',
+                                                fontWeight: isActive ? 600 : 400,
+                                            }}
+                                        />
+                                    </ListItemButton>
+                                </ListItem>
+                            );
+                        })}
+
+                        {/* Divider between sections (except last) */}
+                        {sectionIndex < menuItems.length - 1 && (
+                            <Divider sx={{ my: 2, mx: 2 }} />
+                        )}
+                    </Box>
+                ))}
             </List>
 
             {/* Logout Button */}
@@ -131,13 +176,18 @@ const NavBar: React.FC<NavBarProps> = () => {
                 <Button
                     fullWidth
                     variant="outlined"
-                    color="error"
                     startIcon={<LogoutIcon />}
                     onClick={handleLogout}
                     sx={{
                         borderRadius: 1.5,
                         textTransform: 'none',
                         fontWeight: 500,
+                        color: '#ec4899',
+                        borderColor: '#ec4899',
+                        '&:hover': {
+                            borderColor: '#db2777',
+                            bgcolor: 'rgba(236, 72, 153, 0.04)',
+                        }
                     }}
                 >
                     Logout

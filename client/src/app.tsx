@@ -22,6 +22,13 @@ const App = () => {
         const isDebugPage = location.pathname === "/auth/debug";
         const isDevelopment = import.meta.env.DEV;
         
+        // Debug page requires authentication even in development
+        if (isDebugPage && !isAuthenticated) {
+            console.log("Redirecting unauthenticated user from debug page to signin");
+            navigate("/auth/signin", { replace: true });
+            return;
+        }
+        
         // If authenticated and on auth route (except debug page in dev), redirect to home
         if (isAuthenticated && isAuthRoute && !(isDebugPage && isDevelopment)) {
             console.log("Redirecting authenticated user away from auth page");
