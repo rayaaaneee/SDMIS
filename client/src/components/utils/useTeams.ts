@@ -20,7 +20,7 @@ export function useTeams(options?: { includeBusy?: boolean }) {
         setError(null);
 
         try {
-            const path = options?.includeBusy ? "/api/vehicules" : "/api/vehicules/disponibles";
+            const path = options?.includeBusy ? "/api/vehicles" : "/api/vehicles/disponibles";
             const url = getApiUrl(path);
             console.debug("[Teams] fetching from:", url);
 
@@ -31,7 +31,7 @@ export function useTeams(options?: { includeBusy?: boolean }) {
             // Map backend nomRadio to frontend 'type' for display
             const mapped = (Array.isArray(data) ? data : []).map((v) => ({
                 ...v,
-                type: v.nomRadio ?? v.type,
+                type: v.radioName ?? v.type,
             }));
 
             setTeams(mapped);

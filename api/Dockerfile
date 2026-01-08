@@ -22,5 +22,6 @@ FROM eclipse-temurin:21-jre-jammy
 EXPOSE 8081
 
 WORKDIR /app
-COPY --from=build /home/gradle/src/app.jar /app/app.jar
+# bootJar génère le JAR dans build/libs/ - copier le premier JAR trouvé
+COPY --from=build /home/gradle/src/build/libs/*.jar /app/app.jar
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
