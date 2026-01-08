@@ -37,7 +37,7 @@ class IncidentQueueListener(
                         latitude = msg.latitude ?: existing.latitude,
                         longitude = msg.longitude ?: existing.longitude,
                         gravite = msg.gravite ?: existing.gravite,
-                        statut = msg.statut ?: existing.statut
+                        status = msg.statut ?: existing.status
                     )
                 } else {
                     Incident(
@@ -46,7 +46,7 @@ class IncidentQueueListener(
                         latitude = msg.latitude,
                         longitude = msg.longitude,
                         gravite = msg.gravite,
-                        statut = msg.statut ?: "new"
+                        status = msg.statut ?: "new"
                     )
                 }
             } else {
@@ -56,7 +56,7 @@ class IncidentQueueListener(
                     latitude = msg.latitude,
                     longitude = msg.longitude,
                     gravite = msg.gravite,
-                    statut = msg.statut ?: "new"
+                    status = msg.statut ?: "new"
                 )
             }
 

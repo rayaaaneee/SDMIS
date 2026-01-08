@@ -19,7 +19,7 @@ data class Incident(
     @JoinColumn(name = "type_incident_id")
     var typeIncident: TypeIncident? = null,
     
-    var statut: String = "SIGNALE",
+    var status: String = "SIGNALE",
     
     // Localisation
     var latitude: Double = 0.0,

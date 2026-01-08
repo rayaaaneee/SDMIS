@@ -13,10 +13,10 @@ data class HistoriqueIncident(
     val incidentId: Int,
 
     @Column(name = "ancien_statut")
-    var ancienStatut: String? = null,
+    var previousStatus: String? = null,
 
     @Column(name = "nouveau_statut")
-    var nouveauStatut: String,
+    var newStatus: String,
 
     var commentaire: String? = null,
 

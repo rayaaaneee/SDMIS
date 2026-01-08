@@ -9,7 +9,7 @@ data class MaterielEmbarque(
     val id: Int? = null,
 
     @Column(name = "vehicule_id")
-    val vehiculeId: Int? = null,
+    val vehicleId: Int? = null,
 
     var nom: String? = null,
     var quantite: Int = 1,
@@ -17,5 +17,5 @@ data class MaterielEmbarque(
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vehicule_id", insertable = false, updatable = false)
-    var vehicule: Vehicule? = null
+    var vehicle: Vehicle? = null
 )

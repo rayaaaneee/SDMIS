@@ -53,9 +53,9 @@ class VehicleController(
                 "status" to (vehicle.status ?: ""),
                 "availability" to (vehicle.availability ?: false),
                 "waterCapacity" to (vehicle.waterCapacity ?: 0),
-                "ladderReach" to (vehicle.ladderReach ?: 0),
-                "isMedicalized" to (vehicle.isMedicalized ?: false),
-                "seatingCapacity" to (vehicle.seatingCapacity ?: 0),
+                "porteeEchelle" to (vehicle.porteeEchelle ?: 0),
+                "estMedicalise" to (vehicle.estMedicalise ?: false),
+                "placesAssis" to (vehicle.placesAssis ?: 0),
                 "height" to (vehicle.height ?: 0.0),
                 "weight" to (vehicle.weight ?: 0.0),
                 "barracksId" to vehicle.barracksId,   // ok car Any?

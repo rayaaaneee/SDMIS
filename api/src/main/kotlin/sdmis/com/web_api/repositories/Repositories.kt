@@ -73,7 +73,7 @@ interface FirefighterRepository : JpaRepository<Firefighter, Int> {
 
 @Repository
 interface MaterielEmbarqueRepository : JpaRepository<MaterielEmbarque, Int> {
-    fun findByVehiculeId(vehiculeId: Int): List<MaterielEmbarque>
+    fun findByVehicleId(vehicleId: Int): List<MaterielEmbarque>
 }
 
 @Repository

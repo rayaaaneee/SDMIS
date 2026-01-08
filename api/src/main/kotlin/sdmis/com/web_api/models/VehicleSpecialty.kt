@@ -10,7 +10,7 @@ data class VehiculeSpecialite(
 
     @ManyToOne
     @JoinColumn(name = "vehicule_id")
-    val vehicule: Vehicule,
+    val vehicle: Vehicle,
 
     @ManyToOne
     @JoinColumn(name = "code")
