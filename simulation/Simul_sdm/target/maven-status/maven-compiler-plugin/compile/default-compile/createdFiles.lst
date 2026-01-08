@@ -1,6 +1,7 @@
 fr\cpe\sdmis\sim\gui\MapFactory.class
 fr\cpe\sdmis\sim\gui\ModernSimulatorFrame.class
 fr\cpe\sdmis\sim\gui\MapPanel.class
+fr\cpe\sdmis\sim\gui\ModernSimulatorFrame$11.class
 fr\cpe\sdmis\sim\gui\ModernSimulatorFrame$2.class
 fr\cpe\sdmis\sim\gui\ModernSimulatorFrame$7.class
 fr\cpe\sdmis\sim\rabbitmq\RabbitMQPublisher$1.class

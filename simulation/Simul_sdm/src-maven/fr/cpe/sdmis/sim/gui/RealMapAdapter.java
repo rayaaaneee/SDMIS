@@ -11,14 +11,15 @@ import java.util.ArrayList; // Import nécessaire
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.awt.Cursor;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
 
-import org.openstreetmap.gui.jmapviewer.Coordinate; // Import nécessaire
+import org.openstreetmap.gui.jmapviewer.Coordinate; 
 import org.openstreetmap.gui.jmapviewer.JMapViewer;
 import org.openstreetmap.gui.jmapviewer.MapMarkerDot;
-import org.openstreetmap.gui.jmapviewer.MapPolygonImpl; // Import nécessaire
+import org.openstreetmap.gui.jmapviewer.MapPolygonImpl;
 import org.openstreetmap.gui.jmapviewer.interfaces.ICoordinate;
 import org.openstreetmap.gui.jmapviewer.interfaces.MapMarker;
 import org.openstreetmap.gui.jmapviewer.interfaces.MapPolygon;
@@ -79,26 +80,22 @@ public class RealMapAdapter implements MapPanel {
 
     private void setupMapViewer() {
         // Configuration de base
-        // CORRECTION API 2.16 : setDisplayPositionByLatLon -> setDisplayPosition
         mapViewer.setDisplayPosition(new Coordinate(45.7660, 4.8378), 11);
-
         mapViewer.setScrollWrapEnabled(true);
 
-        // CORRECTION API : setZoomButtonsVisible supprimé, on garde les contrôles généraux
-        // Note: Dans certaines versions de JMapViewer il y a une faute de frappe "Contols"
+        // Curseur en forme de croix pour la précision
+        mapViewer.setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
+
+        // Note : On laisse JMapViewer gérer la navigation par défaut (Clic droit pour bouger)
+
+        // Gestion des contrôles de zoom (Compatibilité versions)
         try {
             mapViewer.setZoomContolsVisible(true);
         } catch (Throwable t) {
-            // Fallback si la méthode a été corrigée dans une version future
             try {
                 mapViewer.getClass().getMethod("setZoomControlsVisible", boolean.class).invoke(mapViewer, true);
-            } catch (Exception ex) {
-                // Ignorer si non disponible
-            }
+            } catch (Exception ex) { }
         }
-
-        // CORRECTION API : setFillColor supprimé
-        // mapViewer.setFillColor(new Color(240, 248, 255, 100));
     }
 
     private void setupUpdateTimer() {
@@ -415,6 +412,13 @@ public class RealMapAdapter implements MapPanel {
         return mapViewer;
     }
 
+    @Override
+    public GeoPoint getPositionAt(int x, int y) {
+        // JMapViewer convertit le point écran en coordonnées
+        ICoordinate coord = mapViewer.getPosition(x, y);
+        return new GeoPoint(coord.getLon(), coord.getLat());
+    }
+
     /**
      * Nettoyage des ressources
      */
@@ -475,6 +479,7 @@ public class RealMapAdapter implements MapPanel {
             int textWidth = g2.getFontMetrics().stringWidth(id);
             g2.drawString(id, x - textWidth / 2, y + 3);
         }
+
     }
 
     /**
@@ -533,5 +538,6 @@ public class RealMapAdapter implements MapPanel {
                 g2.drawLine(x - size / 8, y + size / 4, x + size / 4, y - size / 4);
             }
         }
+        
     }
 }

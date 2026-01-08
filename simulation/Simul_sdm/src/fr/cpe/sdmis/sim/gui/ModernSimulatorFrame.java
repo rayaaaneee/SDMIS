@@ -30,6 +30,7 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JRootPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
@@ -38,6 +39,9 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.TitledBorder;
+
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 import fr.cpe.sdmis.sim.model.FireStation;
 import fr.cpe.sdmis.sim.model.GeoPoint;
@@ -108,8 +112,15 @@ public class ModernSimulatorFrame extends JFrame {
     private fr.cpe.sdmis.sim.utils.MicrobitLink microbitLink;
     private String selectedComPort = null;
 
+    // Timer pour l'envoi continu des positions GPS (IoT)
+    private Timer telemetryTimer;
+    private int currentVehicleIndexForTelemetry = 0;
+
     public ModernSimulatorFrame() {
         super("SDMIS - Simulateur de Camions");
+
+        // 1. Initialiser le lien Microbit (Mode Console par défaut)
+        this.microbitLink = new fr.cpe.sdmis.sim.utils.MicrobitLink();
 
         // NE PAS initialiser les véhicules avec des positions par défaut
         // Les positions seront chargées depuis la base de données
@@ -161,6 +172,44 @@ public class ModernSimulatorFrame extends JFrame {
             loadFireStationsFromApi();
             refreshIncidentsList(null);
         });
+
+        startContinuousTelemetry();
+    }
+
+    /**
+     * Envoie les positions GPS des véhicules une par une en boucle. Permet de
+     * ne pas saturer la bande passante radio/série.
+     */
+    private void startContinuousTelemetry() {
+        // Envoi toutes les 1 seconde (1000ms). Ajustable.
+        telemetryTimer = new Timer(1000, e -> {
+            if (vehicles.isEmpty()) {
+                return;
+            }
+
+            // Sélectionner le prochain véhicule dans la liste
+            if (currentVehicleIndexForTelemetry >= vehicles.size()) {
+                currentVehicleIndexForTelemetry = 0;
+            }
+
+            Vehicle v = vehicles.get(currentVehicleIndexForTelemetry);
+
+            // Envoyer la position (Simu ou Réel géré par MicrobitLink)
+            if (microbitLink != null) {
+                microbitLink.sendGpsBinary(
+                        v.getDatabaseId(),
+                        v.getNomRadio(),
+                        v.getPosition().getLatitude(),
+                        v.getPosition().getLongitude()
+                );
+            }
+
+            // Passer au suivant pour le prochain tick
+            currentVehicleIndexForTelemetry++;
+        });
+
+        telemetryTimer.start();
+        System.out.println("Télémétrie continue démarrée (1 véh/sec)");
     }
 
     private JMenuBar createMenuBar() {
@@ -243,20 +292,13 @@ public class ModernSimulatorFrame extends JFrame {
         javax.swing.ButtonGroup group = new javax.swing.ButtonGroup();
 
         // Option "Aucun / Déconnecter"
-        javax.swing.JRadioButtonMenuItem noPortItem = new javax.swing.JRadioButtonMenuItem("Aucun (Simulation RabbitMQ)");
+        javax.swing.JRadioButtonMenuItem noPortItem = new javax.swing.JRadioButtonMenuItem("Aucun (Simulation Console)");
         noPortItem.setSelected(true);
         noPortItem.addActionListener(e -> {
-            if (microbitLink != null) {
-                microbitLink.close();
-            }
-            microbitLink = null;
-            selectedComPort = null;
-            statusLabel.setText("Mode Simulation");
+            microbitLink.disconnect(); // Passe en mode console
+            statusLabel.setText("Mode Simulation Console");
             statusLabel.setForeground(SECONDARY_COLOR);
         });
-        group.add(noPortItem);
-        portMenu.add(noPortItem);
-        portMenu.addSeparator();
 
         if (ports.length == 0) {
             JMenuItem emptyItem = new JMenuItem("(Aucun port détecté)");
@@ -267,22 +309,14 @@ public class ModernSimulatorFrame extends JFrame {
                 javax.swing.JRadioButtonMenuItem portItem = new javax.swing.JRadioButtonMenuItem(p.getSystemPortName() + " - " + p.getDescriptivePortName());
                 group.add(portItem);
                 portItem.addActionListener(e -> {
-                    // Connexion au nouveau port
-                    if (microbitLink != null) {
-                        microbitLink.close();
-                    }
-                    selectedComPort = p.getSystemPortName();
-                    microbitLink = new fr.cpe.sdmis.sim.utils.MicrobitLink(selectedComPort);
+                    microbitLink.connect(p.getSystemPortName()); // Connecte physiquement
 
-                    if (microbitLink.isConnected()) {
-                        statusLabel.setText("Connecté au Micro:bit sur " + selectedComPort);
+                    if (microbitLink.isPhysicalConnection()) {
+                        statusLabel.setText("Connecté IoT: " + p.getSystemPortName());
                         statusLabel.setForeground(SUCCESS_COLOR);
                     } else {
-                        statusLabel.setText("Erreur connexion " + selectedComPort);
-                        statusLabel.setForeground(DANGER_COLOR);
-                        // Revenir à "Aucun"
+                        statusLabel.setText("Erreur connexion IoT");
                         noPortItem.setSelected(true);
-                        microbitLink = null;
                     }
                 });
                 portMenu.add(portItem);
@@ -310,17 +344,17 @@ public class ModernSimulatorFrame extends JFrame {
         return menuBar;
     }
 
-    // --- AJOUTER CETTE MÉTHODE PUBLIQUE POUR LA TABLETTE ---
+    // ---  POUR LA TABLETTE ---
     public void sendMessageToMicrobit(String message) {
-        if (microbitLink != null && microbitLink.isConnected()) {
+        if (microbitLink != null) {
             microbitLink.sendMessage(message);
         } else {
-            System.out.println("⚠️ Pas de Micro:bit connecté, message ignoré par le hardware.");
+            System.out.println("Pas de Micro:bit connecté, message ignoré par le hardware.");
         }
     }
 
     public boolean isMicrobitConnected() {
-        return microbitLink != null && microbitLink.isConnected();
+        return microbitLink != null;
     }
 
     private void setupKeyboardShortcuts() {
@@ -1291,6 +1325,16 @@ public class ModernSimulatorFrame extends JFrame {
         // Panel principal avec la carte
         add(mapPanel.getComponent(), BorderLayout.CENTER);
 
+        mapPanel.getComponent().addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                // Clic Gauche (BUTTON1) uniquement
+                if (e.getButton() == MouseEvent.BUTTON1) {
+                    showMapContextMenu(e.getX(), e.getY());
+                }
+            }
+        });
+
         // --- MENU DE DROITE AVEC SCROLLBAR FINE ---
         // 1. Créer le panneau d'onglets (NE PAS L'AJOUTER ENCORE)
         JTabbedPane tabbedPane = createTabbedControlPanel();
@@ -1315,6 +1359,98 @@ public class ModernSimulatorFrame extends JFrame {
         // Barre de statut en bas
         JPanel statusPanel = createModernStatusBar();
         add(statusPanel, BorderLayout.SOUTH);
+    }
+
+    /**
+     * Affiche un menu contextuel intelligent à l'endroit du clic
+     */
+    private void showMapContextMenu(int x, int y) {
+        // 1. Convertir le clic écran en GPS
+        GeoPoint clickedPos = mapPanel.getPositionAt(x, y);
+        double lon = clickedPos.getLongitude();
+        double lat = clickedPos.getLatitude();
+
+        // 2. Créer le menu
+        JPopupMenu popup = new JPopupMenu();
+        
+        // Titre informatif (non cliquable)
+        JMenuItem titleItem = new JMenuItem(String.format("%.5f, %.5f", lon, lat));
+        titleItem.setEnabled(false);
+        titleItem.setBackground(new Color(240, 240, 240));
+        popup.add(titleItem);
+        popup.addSeparator();
+
+        // --- ACTION 1 : PRÉPARER INCIDENT ---
+        JMenuItem createIncidentItem = new JMenuItem("Préparer un incident ici");
+        createIncidentItem.addActionListener(e -> {
+            // Remplir les champs de création d'incident
+            incidentLonField.setText(String.format("%.6f", lon));
+            incidentLatField.setText(String.format("%.6f", lat));
+            
+            // Sélectionner l'onglet "Incidents" (Index 1)
+            JScrollPane scrollPane = (JScrollPane) ((BorderLayout)getLayout()).getLayoutComponent(BorderLayout.EAST);
+            if(scrollPane != null) {
+                JTabbedPane tabs = (JTabbedPane) scrollPane.getViewport().getView();
+                tabs.setSelectedIndex(1); 
+            }
+            
+            statusLabel.setText("Coordonnées copiées pour nouvel incident");
+        });
+        popup.add(createIncidentItem);
+
+        // --- ACTION 2 : DÉPLACER VÉHICULE (SIMULATION) ---
+        Vehicle selectedV = (Vehicle) vehicleCombo.getSelectedItem();
+        if (selectedV != null) {
+            popup.addSeparator();
+            
+            JMenuItem moveItem = new JMenuItem("Conduire " + selectedV.getNomRadio() + " ici");
+            moveItem.addActionListener(e -> {
+                // On met à jour les champs
+                longitudeField.setText(String.format("%.6f", lon));
+                latitudeField.setText(String.format("%.6f", lat));
+                
+                // Si on a un lien Microbit/Simu actif, on simule le trajet
+                // Sinon on téléporte
+                int result = JOptionPane.showConfirmDialog(this, 
+                    "Simuler le déplacement (Oui) ou Téléporter (Non) ?", 
+                    "Déplacement", JOptionPane.YES_NO_OPTION);
+                
+                if (result == JOptionPane.YES_OPTION) {
+                    // TODO: Idéalement appeler une méthode 'driveTo' dans VehicleSimulation
+                    // Pour l'instant on téléporte car la logique 'driveTo' simple manque
+                    selectedV.setPosition(lon, lat); 
+                    mapPanel.repaint();
+                    statusLabel.setText(selectedV.getNomRadio() + " déplacé.");
+                } else {
+                    selectedV.setPosition(lon, lat);
+                    mapPanel.repaint();
+                }
+            });
+            popup.add(moveItem);
+        }
+
+        // --- ACTION 3 : RECHERCHE ---
+        popup.addSeparator();
+        JMenuItem findNearestItem = new JMenuItem("Trouver véhicule le plus proche");
+        findNearestItem.addActionListener(e -> {
+            // On utilise la logique existante en remplissant les champs temporairement
+            incidentLonField.setText(String.format("%.6f", lon));
+            incidentLatField.setText(String.format("%.6f", lat));
+            
+            // Appeler la méthode de recherche (nécessite d'adapter l'ActionEvent ou d'extraire la logique)
+            // Ici on refait la logique simplifiée :
+            Vehicle nearest = findNearestVehicleToLocation(lon, lat);
+            if (nearest != null) {
+                mapPanel.centerOnVehicle(nearest);
+                vehicleCombo.setSelectedItem(nearest);
+                JOptionPane.showMessageDialog(this, 
+                    "Le véhicule le plus proche de ce point est " + nearest.getNomRadio());
+            }
+        });
+        popup.add(findNearestItem);
+
+        // Afficher le menu
+        popup.show(mapPanel.getComponent(), x, y);
     }
 
     private JTabbedPane createTabbedControlPanel() {
