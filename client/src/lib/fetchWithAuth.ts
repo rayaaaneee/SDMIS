@@ -1,4 +1,3 @@
-// src/lib/fetchWithAuth.ts
 import keycloak, { updateToken } from "@/auth/keycloak";
 
 export const fetchWithAuth = async (
