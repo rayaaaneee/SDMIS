@@ -37,8 +37,13 @@ int main() {
     uBit.display.scroll("M1-AES");
     uBit.display.clear();
     
-    uint8_t gps_buffer[8];  // Buffer for binary GPS data (4 lat + 4 lon)
+    // Buffers for receiving binary data from PC1
+    uint8_t gps_buffer[8];  // Legacy binary GPS data (4 lat + 4 lon)
     int gps_index = 0;
+    
+    uint8_t binary_buffer[20];  // Binary protocol buffer (max 16 bytes with padding)
+    int binary_index = 0;
+    uint8_t expected_size = 0;  // Expected message size based on type
     
     while (true) {
         // ===== 1. Check for messages from M2 (radio) =====
@@ -85,60 +90,85 @@ int main() {
                     char alert_msg[32];
                     sprintf(alert_msg, "ALERT:%d\n", alert->alert_code);
                     uBit.serial.send(alert_msg);
+                    
+                } else if (msg_type == MSG_TYPE_MIS || msg_type == MSG_TYPE_INF) {
+                    // New text protocol messages from M2
+                    uBit.display.print("M");  // Mission/Info received
+                    uBit.sleep(50);
+                    uBit.display.clear();
+                    
+                    // Forward text message to PC1
+                    TextMessage* txt = (TextMessage*)decrypted;
+                    uBit.serial.send((uint8_t*)txt->text_data, strlen(txt->text_data));
+                    uBit.serial.send("\n");
                 }
             }
         }
         
-        // ===== 2. Check for GPS data from PC1 (serial) =====
+        // ===== 2. Check for data from PC1 (serial) =====
         int c = uBit.serial.read(ASYNC);
         
         if (c != MICROBIT_NO_DATA) {
-            // Accumulate 8 bytes of binary GPS data
-            gps_buffer[gps_index++] = (uint8_t)c;
+            uint8_t byte = (uint8_t)c;
             
-            if (gps_index >= 8) {
-                // Flash R (received 8 bytes from PC)
-                uBit.display.print("R");
+            // Detect message type by first byte
+            if (binary_index == 0) {
+                binary_buffer[binary_index++] = byte;
                 
-                // Create GPS message with type
-                GPSMessage gps_msg;
-                gps_msg.msg_type = MSG_TYPE_GPS;
-                
-                // Copy binary GPS data (8 bytes: 4 lat + 4 lon)
-                memcpy(&gps_msg.latitude, gps_buffer, 4);
-                memcpy(&gps_msg.longitude, gps_buffer + 4, 4);
-                
-                // Prepare buffers
-                uint8_t encrypted[CCM_MAX_DATA_SIZE + CCM_TAG_SIZE + CCM_NONCE_SIZE];
-                uint16_t encrypted_len = 0;
-                
-                // Encrypt GPS message with AES-CCM
-                int result = microbit_ccm_encrypt(&ccm_ctx,
-                                                  (const uint8_t*)&gps_msg,
-                                                  sizeof(GPSMessage),
-                                                  encrypted + CCM_NONCE_SIZE,  // Leave space for nonce
-                                                  &encrypted_len);
-                
-                if (result == 0) {
-                    // Prepend nonce to packet: [nonce || encrypted_data || tag]
-                    memcpy(encrypted, ccm_ctx.nonce, CCM_NONCE_SIZE);
-                    
-                    // Send via radio
-                    uBit.radio.datagram.send(encrypted, CCM_NONCE_SIZE + encrypted_len);
-                    
-                    uBit.sleep(50);
-                    uBit.display.print("T");  // Transmitted
-                    uBit.sleep(50);
-                    uBit.display.clear();
-                } else {
-                    // Encryption error
-                    uBit.display.print("E");
-                    uBit.sleep(200);
-                    uBit.display.clear();
+                // Determine expected message size
+                switch (byte) {
+                    case MSG_TYPE_GPS:
+                        expected_size = sizeof(GPSMessage);
+                        break;
+                    case MSG_TYPE_POS:
+                        expected_size = sizeof(POSMessage);
+                        break;
+                    case MSG_TYPE_REQ:
+                        expected_size = sizeof(REQMessage);
+                        break;
+                    case MSG_TYPE_STA:
+                        expected_size = sizeof(STAMessage);
+                        break;
+                    default:
+                        binary_index = 0;  // Unknown type, reset
+                        break;
                 }
+            } else if (binary_index > 0 && binary_index < expected_size) {
+                // Accumulate binary data
+                binary_buffer[binary_index++] = byte;
                 
-                // Reset buffer for next GPS message
-                gps_index = 0;
+                if (binary_index >= expected_size) {
+                    // Complete message received
+                    uBit.display.print("R");
+                    
+                    // Encrypt and send
+                    uint8_t encrypted[CCM_MAX_DATA_SIZE + CCM_TAG_SIZE + CCM_NONCE_SIZE];
+                    uint16_t encrypted_len = 0;
+                    
+                    int result = microbit_ccm_encrypt(&ccm_ctx,
+                                                      binary_buffer,
+                                                      expected_size,
+                                                      encrypted + CCM_NONCE_SIZE,
+                                                      &encrypted_len);
+                    
+                    if (result == 0) {
+                        memcpy(encrypted, ccm_ctx.nonce, CCM_NONCE_SIZE);
+                        uBit.radio.datagram.send(encrypted, CCM_NONCE_SIZE + encrypted_len);
+                        
+                        uBit.sleep(50);
+                        uBit.display.print("T");  // Transmitted
+                        uBit.sleep(50);
+                        uBit.display.clear();
+                    } else {
+                        uBit.display.print("E");
+                        uBit.sleep(200);
+                        uBit.display.clear();
+                    }
+                    
+                    // Reset for next message
+                    binary_index = 0;
+                    expected_size = 0;
+                }
             }
         }
         

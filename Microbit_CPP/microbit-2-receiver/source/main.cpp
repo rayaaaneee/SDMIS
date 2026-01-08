@@ -70,6 +70,32 @@ void sendAlert(uint8_t alert_code) {
     }
 }
 
+// Function to send text message back to M1
+void sendTextMessage(uint8_t msg_type, const char* text_data) {
+    TextMessage txt;
+    txt.msg_type = msg_type;
+    strncpy(txt.text_data, text_data, 19);
+    txt.text_data[18] = '\0';
+    
+    uint8_t encrypted[CCM_NONCE_SIZE + sizeof(TextMessage) + CCM_TAG_SIZE];
+    uint16_t encrypted_len = 0;
+    
+    int result = microbit_ccm_encrypt(&ccm_ctx,
+                                      (const uint8_t*)&txt,
+                                      sizeof(TextMessage),
+                                      encrypted + CCM_NONCE_SIZE,
+                                      &encrypted_len);
+    
+    if (result == 0) {
+        // Prepend nonce
+        memcpy(encrypted, ccm_ctx.nonce, CCM_NONCE_SIZE);
+        uBit.radio.datagram.send(encrypted, CCM_NONCE_SIZE + encrypted_len);
+        uBit.display.print("T");  // Text sent
+        uBit.sleep(50);
+        uBit.display.clear();
+    }
+}
+
 int main() {
     uBit.init();
     
@@ -87,6 +113,10 @@ int main() {
     uBit.display.scroll("M2-AES");
     uBit.display.clear();
     
+    // Buffer for receiving text from PC2
+    char text_input_buffer[20];  // Max 19 chars + \0
+    int text_input_index = 0;
+    
     while (true) {
         // Check button A for alert
         if (uBit.buttonA.isPressed()) {
@@ -94,7 +124,35 @@ int main() {
             uBit.sleep(500);  // Debounce
         }
         
-        // Receive encrypted GPS from M1
+        // ===== 1. Check for text input from PC2 (serial) =====
+        int c = uBit.serial.read(ASYNC);
+        if (c != MICROBIT_NO_DATA) {
+            char ch = (char)c;
+            
+            if (ch == '\n' || text_input_index >= 18) {
+                if (text_input_index > 0) {
+                    text_input_buffer[text_input_index] = '\0';
+                    
+                    // Determine message type from prefix
+                    uint8_t msg_type = 0;
+                    if (strncmp(text_input_buffer, "MIS", 3) == 0) {
+                        msg_type = MSG_TYPE_MIS;
+                    } else if (strncmp(text_input_buffer, "INF", 3) == 0) {
+                        msg_type = MSG_TYPE_INF;
+                    }
+                    
+                    if (msg_type != 0) {
+                        sendTextMessage(msg_type, text_input_buffer);
+                    }
+                    
+                    text_input_index = 0;
+                }
+            } else if (ch != '\r') {
+                text_input_buffer[text_input_index++] = ch;
+            }
+        }
+        
+        // ===== 2. Receive encrypted messages from M1 (radio) =====
         PacketBuffer packet = uBit.radio.datagram.recv();
         
         if (packet.length() > CCM_NONCE_SIZE) {
@@ -116,7 +174,10 @@ int main() {
             
             if (result == 0 && decrypted_len > 0) {
                 // Check message type
-                if (decrypted[0] == MSG_TYPE_GPS) {
+                uint8_t msg_type = decrypted[0];
+                
+                if (msg_type == MSG_TYPE_GPS) {
+                    // Legacy binary GPS
                     GPSMessage* gps = (GPSMessage*)decrypted;
                     
                     // Flash R (received)
@@ -127,6 +188,81 @@ int main() {
                     uBit.serial.send((uint8_t*)&gps->longitude, sizeof(float));
                     
                     uBit.sleep(50);
+                    uBit.display.clear();
+                    
+                    // Send ACK back to M1
+                    sendACK(uBit.systemTime());
+                    
+                } else if (msg_type == MSG_TYPE_POS) {
+                    // Position message (binary)
+                    POSMessage* pos = (POSMessage*)decrypted;
+                    
+                    // Flash R (received)
+                    uBit.display.print("R");
+                    
+                    // Format and send to PC2 as text for display
+                    // Convert floats to integers for sprintf (micro:bit doesn't support %f natively)
+                    int lat_int = (int)pos->latitude;
+                    int lat_dec = (int)((pos->latitude - lat_int) * 100000);
+                    if (lat_dec < 0) lat_dec = -lat_dec;
+                    
+                    int lon_int = (int)pos->longitude;
+                    int lon_dec = (int)((pos->longitude - lon_int) * 100000);
+                    if (lon_dec < 0) lon_dec = -lon_dec;
+                    
+                    char msg[64];
+                    sprintf(msg, "POS|%d|V%lu|%d.%05d|%d.%05d\n", 
+                            pos->sequence, (unsigned long)pos->vehicle_id, 
+                            lat_int, lat_dec, lon_int, lon_dec);
+                    uBit.serial.send((uint8_t*)msg, strlen(msg));
+                    
+                    uBit.sleep(100);
+                    uBit.display.clear();
+                    
+                    // Send ACK back to M1
+                    sendACK(uBit.systemTime());
+                    
+                } else if (msg_type == MSG_TYPE_REQ) {
+                    // Request message (binary)
+                    REQMessage* req = (REQMessage*)decrypted;
+                    
+                    // Flash R (received)
+                    uBit.display.print("R");
+                    
+                    // Map resource type to string
+                    const char* res_str[] = {"EAU", "MED", "ECH", "REN"};
+                    const char* res = (req->resource_type < 4) ? res_str[req->resource_type] : "UNK";
+                    
+                    // Format and send to PC2
+                    char msg_req[64];
+                    sprintf(msg_req, "REQ|%d|V%d|%s|%d\n", 
+                            req->sequence, req->vehicle_id, res, req->quantity);
+                    uBit.serial.send((uint8_t*)msg_req, strlen(msg_req));
+                    
+                    uBit.sleep(100);
+                    uBit.display.clear();
+                    
+                    // Send ACK back to M1
+                    sendACK(uBit.systemTime());
+                    
+                } else if (msg_type == MSG_TYPE_STA) {
+                    // Status message (binary)
+                    STAMessage* sta = (STAMessage*)decrypted;
+                    
+                    // Flash R (received)
+                    uBit.display.print("R");
+                    
+                    // Map status to string
+                    const char* status_str[] = {"DIS", "INT", "HOS", "CAS"};
+                    const char* status = (sta->status < 4) ? status_str[sta->status] : "UNK";
+                    
+                    // Format and send to PC2
+                    char msg_sta[64];
+                    sprintf(msg_sta, "STA|%d|V%d|%s|%d\n", 
+                            sta->sequence, sta->vehicle_id, status, sta->info);
+                    uBit.serial.send((uint8_t*)msg_sta, strlen(msg_sta));
+                    
+                    uBit.sleep(100);
                     uBit.display.clear();
                     
                     // Send ACK back to M1
