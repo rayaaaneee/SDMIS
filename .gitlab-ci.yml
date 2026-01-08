@@ -25,7 +25,6 @@ variables:
   script:
     - cd api
     - chmod +x ./gradlew
-    # wait for postgres
     - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
     - ./gradlew test --no-daemon
   artifacts:
@@ -53,7 +52,6 @@ variables:
       - client/node_modules/
 
 # ---------- BUILD (Kaniko) ----------
-# Helper snippet: configure registry auth for kaniko
 .kaniko_auth: &kaniko_auth
   - mkdir -p /kaniko/.docker
   - |
@@ -67,6 +65,12 @@ variables:
       }
     }
     EOF
+
+.kaniko_flags: &kaniko_flags
+  --snapshot-mode=redo
+  --single-snapshot
+  --ignore-path=/root/.kotlin
+  --ignore-path=/tmp
 
 "build:api":
   stage: build
@@ -82,9 +86,7 @@ variables:
       --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}"
-      --snapshot-mode=redo
-      --single-snapshot
-      --ignore-path=/root/.kotlin
+      *kaniko_flags
 
 "build:keycloak":
   stage: build
@@ -100,6 +102,7 @@ variables:
       --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/keycloak:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/keycloak:${CI_COMMIT_REF_SLUG}"
+      *kaniko_flags
 
 "build:client":
   stage: build
@@ -112,6 +115,7 @@ variables:
     - *kaniko_auth
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}/client"
-      --dockerfile "${CI_PROJECT_DIR}/client/dockerfile"
+      --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile"
       --destination "${CI_REGISTRY_IMAGE}/client:${APP_TAG}"
       --destination "${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}"
+      *kaniko_flags
