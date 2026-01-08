@@ -129,6 +129,7 @@ public class VehicleMapPanel extends JPanel {
 
         drawGrid(g2d);
         drawTraces(g2d);
+        drawFireStations(g2d);  // Ajouter les casernes
         drawVehicles(g2d);
         drawIncidents(g2d);
     }
@@ -965,9 +966,12 @@ public class VehicleMapPanel extends JPanel {
      * positions de Lyon.
      */
     private void drawFireStations(Graphics2D g2d) {
+        System.out.println("🔍 DEBUG: drawFireStations appelée - Nombre de casernes: " + fireStations.size());
+        
         g2d.setColor(new Color(200, 50, 50, 200));
 
         if (fireStations.isEmpty()) {
+            System.out.println("⚠️ DEBUG: Liste fireStations vide - utilisation du fallback");
             // Fallback : positions approximatives de Lyon
             double[][] defaults = {
                     { 4.819, 45.740 }, // Confluence
@@ -983,8 +987,10 @@ public class VehicleMapPanel extends JPanel {
             return;
         }
 
+        System.out.println("✅ DEBUG: Dessin de " + fireStations.size() + " casernes depuis la BDD");
         for (FireStation station : fireStations) {
             GeoPoint pos = station.getPosition();
+            System.out.println("🎯 DEBUG: Dessin caserne " + station.getName() + " à (" + pos.getLongitude() + ", " + pos.getLatitude() + ")");
             drawFireStationMarker(g2d, pos.getLongitude(), pos.getLatitude(), station.getName());
         }
     }
@@ -992,25 +998,24 @@ public class VehicleMapPanel extends JPanel {
     private void drawFireStationMarker(Graphics2D g2d, double longitude, double latitude, String name) {
         int x = longitudeToScreen(longitude);
         int y = latitudeToScreen(latitude);
+        
+        System.out.println("🎯 DEBUG: Caserne " + name + " - Geo(" + longitude + ", " + latitude + ") -> Screen(" + x + ", " + y + ")");
 
-        // Dessiner un carré rouge pour la caserne
-        g2d.fillRect(x - 4, y - 4, 8, 8);
-        g2d.setColor(Color.WHITE);
-        g2d.drawRect(x - 4, y - 4, 8, 8);
-        g2d.setColor(new Color(200, 50, 50, 200));
+        // Dessiner un carré rouge PLUS GROS pour la caserne
+        g2d.setColor(Color.RED);
+        g2d.fillRect(x - 8, y - 8, 16, 16);
+        g2d.setColor(Color.BLACK);
+        g2d.drawRect(x - 8, y - 8, 16, 16);
 
         // Croix blanche au centre
         g2d.setColor(Color.WHITE);
-        g2d.drawLine(x - 2, y, x + 2, y);
-        g2d.drawLine(x, y - 2, x, y + 2);
-        g2d.setColor(new Color(200, 50, 50, 200));
+        g2d.drawLine(x - 6, y, x + 6, y);
+        g2d.drawLine(x, y - 6, x, y + 6);
 
-        // Label si zoomé suffisamment
-        if (scale > 70000) {
-            g2d.setColor(new Color(60, 60, 60, 220));
-            g2d.setFont(new Font("Arial", Font.PLAIN, 10));
-            g2d.drawString(name, x + 8, y - 6);
-        }
+        // Label toujours visible pour debug
+        g2d.setColor(Color.BLACK);
+        g2d.setFont(new Font("Arial", Font.BOLD, 12));
+        g2d.drawString(name, x + 10, y - 10);
     }
 
     /**

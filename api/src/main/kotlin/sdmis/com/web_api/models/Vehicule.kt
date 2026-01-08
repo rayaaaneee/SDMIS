@@ -9,7 +9,7 @@ data class Vehicule(
     @Column(name = "vehicule_id")
     val id: Int? = null,
 
-    @Column(name = "caserne_id", nullable = true)
+    @Column(name = "caserne_id")
     var caserneId: Int? = null,
 
     @Column(name = "immatriculation")
@@ -18,26 +18,26 @@ data class Vehicule(
     @Column(name = "nom_radio")
     var nomRadio: String? = null,
 
-    var statut: String = "CASERNE",
+    var statut: String? = null,
     var disponibilite: Boolean = true,
 
     var hauteur: Double? = null,
     var poids: Double? = null,
 
     @Column(name = "capacite_eau")
-    var capaciteEau: Int = 0,
+    var capaciteEau: Int? = null,
 
     @Column(name = "portee_echelle")
-    var porteeEchelle: Int = 0,
+    var porteeEchelle: Int? = null,
 
     @Column(name = "est_medicalise")
-    var estMedicalise: Boolean = false,
+    var estMedicalise: Boolean? = null,
 
     @Column(name = "places_assis")
-    var placesAssis: Int = 2,
+    var placesAssis: Int? = null,
 
     @Column(name = "equipage_actuel")
-    var equipageActuel: Int = 0,
+    var equipageActuel: Int? = null,
 
     var latitude: Double? = null,
     var longitude: Double? = null

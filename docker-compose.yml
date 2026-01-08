@@ -26,7 +26,7 @@ services:
       - "5432:5432"
     volumes:
       - ./bdd/init-db:/docker-entrypoint-initdb.d
-      #- postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - sdmis-net
     healthcheck:
@@ -86,7 +86,8 @@ services:
     networks:
       - sdmis-net
     depends_on:
-      - database
+      database:
+        condition: service_healthy
 
   # -----------------------------------------------------------
   # 4. API WEB - JAVA (KOTLIN)

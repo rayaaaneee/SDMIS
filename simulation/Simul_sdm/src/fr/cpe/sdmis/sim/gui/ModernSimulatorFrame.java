@@ -12,6 +12,8 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +32,9 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JRootPane;
+import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
@@ -103,8 +107,19 @@ public class ModernSimulatorFrame extends JFrame {
     // Simulation de véhicules
     private VehicleSimulation vehicleSimulation;
 
+    // Ajouter tout en haut avec les autres variables
+    private fr.cpe.sdmis.sim.utils.MicrobitLink microbitLink;
+    private String selectedComPort = null;
+
+    // Timer pour l'envoi continu des positions GPS (IoT)
+    private Timer telemetryTimer;
+    private int currentVehicleIndexForTelemetry = 0;
+
     public ModernSimulatorFrame() {
         super("SDMIS - Simulateur de Camions");
+
+        // 1. Initialiser le lien Microbit (Mode Console par défaut)
+        this.microbitLink = new fr.cpe.sdmis.sim.utils.MicrobitLink();
 
         // NE PAS initialiser les véhicules avec des positions par défaut
         // Les positions seront chargées depuis la base de données
@@ -156,6 +171,44 @@ public class ModernSimulatorFrame extends JFrame {
             loadFireStationsFromApi();
             refreshIncidentsList(null);
         });
+
+        startContinuousTelemetry();
+    }
+
+    /**
+     * Envoie les positions GPS des véhicules une par une en boucle. Permet de
+     * ne pas saturer la bande passante radio/série.
+     */
+    private void startContinuousTelemetry() {
+        // Envoi toutes les 1 seconde (1000ms). Ajustable.
+        telemetryTimer = new Timer(1000, e -> {
+            if (vehicles.isEmpty()) {
+                return;
+            }
+
+            // Sélectionner le prochain véhicule dans la liste
+            if (currentVehicleIndexForTelemetry >= vehicles.size()) {
+                currentVehicleIndexForTelemetry = 0;
+            }
+
+            Vehicle v = vehicles.get(currentVehicleIndexForTelemetry);
+
+            // Envoyer la position (Simu ou Réel géré par MicrobitLink)
+            if (microbitLink != null) {
+                microbitLink.sendGpsBinary(
+                        v.getDatabaseId(),
+                        v.getNomRadio(),
+                        v.getPosition().getLatitude(),
+                        v.getPosition().getLongitude()
+                );
+            }
+
+            // Passer au suivant pour le prochain tick
+            currentVehicleIndexForTelemetry++;
+        });
+
+        telemetryTimer.start();
+        System.out.println("Télémétrie continue démarrée (1 véh/sec)");
     }
 
     private JMenuBar createMenuBar() {
@@ -227,12 +280,80 @@ public class ModernSimulatorFrame extends JFrame {
         vehicleMenu.add(centerVehicle1Item);
         vehicleMenu.add(centerVehicle2Item);
 
-        // Ajouter les menus à la barre
+        JMenu configMenu = new JMenu("Configuration IoT");
+        JMenu portMenu = new JMenu("Port Micro:bit");
+        portMenu.setIcon(null); // Optionnel
+
+        // Lister les ports COM disponibles
+        com.fazecast.jSerialComm.SerialPort[] ports = com.fazecast.jSerialComm.SerialPort.getCommPorts();
+
+        // Groupe pour que les boutons radio soient exclusifs (un seul sélectionné)
+        javax.swing.ButtonGroup group = new javax.swing.ButtonGroup();
+
+        // Option "Aucun / Déconnecter"
+        javax.swing.JRadioButtonMenuItem noPortItem = new javax.swing.JRadioButtonMenuItem("Aucun (Simulation Console)");
+        noPortItem.setSelected(true);
+        noPortItem.addActionListener(e -> {
+            microbitLink.disconnect(); // Passe en mode console
+            statusLabel.setText("Mode Simulation Console");
+            statusLabel.setForeground(SECONDARY_COLOR);
+        });
+
+        if (ports.length == 0) {
+            JMenuItem emptyItem = new JMenuItem("(Aucun port détecté)");
+            emptyItem.setEnabled(false);
+            portMenu.add(emptyItem);
+        } else {
+            for (com.fazecast.jSerialComm.SerialPort p : ports) {
+                javax.swing.JRadioButtonMenuItem portItem = new javax.swing.JRadioButtonMenuItem(p.getSystemPortName() + " - " + p.getDescriptivePortName());
+                group.add(portItem);
+                portItem.addActionListener(e -> {
+                    microbitLink.connect(p.getSystemPortName()); // Connecte physiquement
+
+                    if (microbitLink.isPhysicalConnection()) {
+                        statusLabel.setText("Connecté IoT: " + p.getSystemPortName());
+                        statusLabel.setForeground(SUCCESS_COLOR);
+                    } else {
+                        statusLabel.setText("Erreur connexion IoT");
+                        noPortItem.setSelected(true);
+                    }
+                });
+                portMenu.add(portItem);
+            }
+        }
+
+        configMenu.add(portMenu);
+
+        // Ajouter un bouton pour rafraîchir la liste (pratique si on branche l'USB après)
+        JMenuItem refreshItem = new JMenuItem("Rafraîchir la liste");
+        refreshItem.addActionListener(e -> {
+            // Astuce : recréer la barre de menu pour rafraîchir
+            setJMenuBar(createMenuBar());
+            revalidate();
+        });
+        configMenu.addSeparator();
+        configMenu.add(refreshItem);
+
+        // Ajouter les menus à la barre (dans l'ordre)
         menuBar.add(viewMenu);
         menuBar.add(incidentMenu);
         menuBar.add(vehicleMenu);
+        menuBar.add(configMenu);
 
         return menuBar;
+    }
+
+    // ---  POUR LA TABLETTE ---
+    public void sendMessageToMicrobit(String message) {
+        if (microbitLink != null) {
+            microbitLink.sendMessage(message);
+        } else {
+            System.out.println("Pas de Micro:bit connecté, message ignoré par le hardware.");
+        }
+    }
+
+    public boolean isMicrobitConnected() {
+        return microbitLink != null;
     }
 
     private void setupKeyboardShortcuts() {
@@ -358,6 +479,22 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     private void loadFireStationsFromApi() {
+        System.out.println("🏢 Chargement des casernes depuis la base de données...");
+
+        // Méthode simple comme pour les incidents
+        String casernesJson = fr.cpe.sdmis.sim.api.ApiClient.getAllCasernes();
+        if (casernesJson != null && !casernesJson.equals("[]")) {
+            System.out.println("Casernes récupérées depuis l'API : " + casernesJson);
+            try {
+                loadCasernesFromJson(casernesJson);
+                return;
+            } catch (Exception e) {
+                System.err.println("Erreur parsing casernes : " + e.getMessage());
+                e.printStackTrace();
+            }
+        }
+
+        // Fallback vers l'ancienne méthode si la nouvelle échoue
         List<FireStation> stations = fr.cpe.sdmis.sim.api.ApiClient.getFireStations();
         if (stations.isEmpty()) {
             System.out.println("⚠️ Aucune caserne récupérée (fallback sur les positions par défaut)");
@@ -366,6 +503,62 @@ public class ModernSimulatorFrame extends JFrame {
 
         mapPanel.setFireStations(stations);
         System.out.println("✅ Casernes positionnées sur la carte: " + stations.size());
+    }
+
+    /**
+     * Charge les casernes depuis le JSON de l'API (format complet
+     * infrastructure)
+     */
+    private void loadCasernesFromJson(String json) {
+        List<FireStation> stations = new ArrayList<>();
+
+        try {
+            // Parser le JSON pour extraire chaque caserne (format complet)
+            String[] caserneParts = json.split("\\},\\{");
+
+            for (String casernePart : caserneParts) {
+                // Nettoyer les crochets et accolades
+                casernePart = casernePart.replace("[{", "").replace("}]", "").replace("{", "").replace("}", "");
+
+                try {
+                    // Extraire les informations de la caserne (format complet infrastructure)
+                    int id = extractIntValue(casernePart, "\"id\":");
+                    if (id == 0) {
+                        continue; // Ignorer si pas d'ID valide
+                    }
+
+                    String nom = extractStringValue(casernePart, "\"nom\":");
+                    double latitude = extractDoubleValue(casernePart, "\"latitude\":");
+                    double longitude = extractDoubleValue(casernePart, "\"longitude\":");
+                    int capacite = extractIntValue(casernePart, "\"capaciteParking\":");
+
+                    System.out.println("🎯 DEBUG CASERNE #" + id + " - Coordonnées: lat=" + latitude + ", lon=" + longitude);
+
+                    // Vérifier que les coordonnées sont valides
+                    if (latitude == 0.0 || longitude == 0.0) {
+                        System.out.println("⚠️ ATTENTION: Caserne #" + id + " a des coordonnées nulles - ignorée");
+                        continue;
+                    }
+
+                    // Créer la caserne
+                    FireStation station = new FireStation(id, nom, latitude, longitude, capacite);
+                    stations.add(station);
+
+                    System.out.println("✅ Caserne chargée: " + nom + " à (" + longitude + ", " + latitude + ")");
+
+                } catch (Exception e) {
+                    System.err.println("Erreur parsing caserne: " + e.getMessage());
+                }
+            }
+
+            // Mettre à jour la carte
+            mapPanel.setFireStations(stations);
+            System.out.println("✅ " + stations.size() + " casernes chargées depuis la BDD et affichées sur la carte");
+
+        } catch (Exception e) {
+            System.err.println("Erreur générale parsing casernes: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     private void loadLastVehiclePositions() {
@@ -449,6 +642,8 @@ public class ModernSimulatorFrame extends JFrame {
 
     /**
      * Charge les véhicules complets avec toutes leurs informations depuis l'API
+     * Format simplifié:
+     * [{"vehicleId":1,"name":"FPT-CONF","lat":45.74,"lon":4.819,...}]
      */
     private void loadCompleteVehiclesFromAPI(String json) {
         System.out.println("🚛 Chargement des véhicules complets depuis l'API...");
@@ -458,8 +653,8 @@ public class ModernSimulatorFrame extends JFrame {
             vehicles.clear();
 
             // Parser le JSON pour extraire chaque véhicule
-            // Format attendu :
-            // [{"id":1,"immatriculation":"AB-123-CD","nomRadio":"FPT-CONF",...}]
+            // Format simplifié attendu :
+            // [{"vehicleId":1,"name":"FPT-CONF","lat":45.74,"lon":4.819,...}]
             String[] vehicleParts = json.split("\\},\\{");
 
             for (String vehiclePart : vehicleParts) {
@@ -467,11 +662,13 @@ public class ModernSimulatorFrame extends JFrame {
                 vehiclePart = vehiclePart.replace("[{", "").replace("}]", "").replace("{", "").replace("}", "");
 
                 try {
-                    // Extraire les informations du véhicule
-                    int id = extractIntValue(vehiclePart, "\"id\":");
+                    // Extraire les informations du véhicule (format simplifié)
+                    int id = extractIntValue(vehiclePart, "\"vehicleId\":");
                     if (id == 0) {
                         continue; // Ignorer si pas d'ID valide
                     }
+
+                    String name = extractStringValue(vehiclePart, "\"name\":");
                     String immatriculation = extractStringValue(vehiclePart, "\"immatriculation\":");
                     String nomRadio = extractStringValue(vehiclePart, "\"nomRadio\":");
                     String statut = extractStringValue(vehiclePart, "\"statut\":");
@@ -485,36 +682,18 @@ public class ModernSimulatorFrame extends JFrame {
                     double hauteur = extractDoubleValue(vehiclePart, "\"hauteur\":");
                     double poids = extractDoubleValue(vehiclePart, "\"poids\":");
 
-                    // Position - Essayer d'abord lastPosition, puis fallback vers position directe
-                    double latitude = 0.0;
-                    double longitude = 0.0;
-
-                    // Essayer d'extraire depuis lastPosition en priorité
-                    if (vehiclePart.contains("\"lastPosition\":")) {
-                        latitude = extractFromLastPosition(vehiclePart, "\"latitude\":");
-                        longitude = extractFromLastPosition(vehiclePart, "\"longitude\":");
-                        System.out.println("🎯 Position extraite depuis lastPosition pour véhicule " + id);
-                    }
-
-                    // Si pas trouvé dans lastPosition, utiliser la position directe du véhicule
-                    if (latitude == 0.0 && longitude == 0.0) {
-                        latitude = extractVehicleDoubleValue(vehiclePart, "\"latitude\":");
-                        longitude = extractVehicleDoubleValue(vehiclePart, "\"longitude\":");
-                        System.out.println("🎯 Position extraite depuis position directe pour véhicule " + id);
-                    }
+                    // Position (format simplifié: lat/lon)
+                    double latitude = extractDoubleValue(vehiclePart, "\"lat\":");
+                    double longitude = extractDoubleValue(vehiclePart, "\"lon\":");
 
                     System.out.println("🎯 DEBUG VÉHICULE #" + id + " - Coordonnées extraites: lat=" + latitude
                             + ", lon=" + longitude);
 
-                    // Caserne (peut être un objet complexe)
-                    String caserneNom = "Caserne Inconnue";
-                    int caserneId = 0;
-                    if (vehiclePart.contains("\"caserne\":")) {
-                        // Extraire les informations de la caserne si disponibles
-                        caserneNom = extractStringValue(vehiclePart, "\"nom\":");
-                        if (caserneNom.isEmpty()) {
-                            caserneNom = "Caserne " + id;
-                        }
+                    // Caserne
+                    String caserneNom = extractStringValue(vehiclePart, "\"caserneNom\":");
+                    int caserneId = extractIntValue(vehiclePart, "\"caserneId\":");
+                    if (caserneNom.isEmpty()) {
+                        caserneNom = "Caserne " + caserneId;
                     }
 
                     // Vérifier que les coordonnées sont valides
@@ -529,19 +708,22 @@ public class ModernSimulatorFrame extends JFrame {
                             latitude = 45.7680;
                             longitude = 4.8400;
                         } else {
-                            latitude = 45.7500;
-                            longitude = 4.8300;
+                            latitude = 45.7500 + (id * 0.001);
+                            longitude = 4.8300 + (id * 0.001);
                         }
                         System.out.println("🔄 Position par défaut appliquée: lat=" + latitude + ", lon=" + longitude);
                     }
 
+                    // Utiliser le nom radio ou le name, avec fallback
+                    String finalNomRadio = !nomRadio.isEmpty() ? nomRadio : (!name.isEmpty() ? name : "TRUCK-" + id);
+
                     // Créer le véhicule complet
                     Vehicle vehicle = new Vehicle(
-                            nomRadio.isEmpty() ? "TRUCK-" + id : nomRadio,
+                            finalNomRadio,
                             id,
                             new GeoPoint(longitude, latitude),
                             immatriculation,
-                            nomRadio,
+                            finalNomRadio,
                             statut,
                             disponibilite,
                             capaciteEau,
@@ -561,6 +743,7 @@ public class ModernSimulatorFrame extends JFrame {
 
                 } catch (Exception e) {
                     System.err.println("Erreur parsing véhicule individuel : " + e.getMessage());
+                    e.printStackTrace();
                     continue;
                 }
             }
@@ -1141,15 +1324,132 @@ public class ModernSimulatorFrame extends JFrame {
         // Panel principal avec la carte
         add(mapPanel.getComponent(), BorderLayout.CENTER);
 
-        // Panel de contrôle à droite avec onglets
-        JTabbedPane tabbedPane = createTabbedControlPanel();
-        tabbedPane.setPreferredSize(new Dimension(300, 0));
-        tabbedPane.setBackground(Color.WHITE);
-        add(tabbedPane, BorderLayout.EAST);
+        mapPanel.getComponent().addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                // Clic Gauche (BUTTON1) uniquement
+                if (e.getButton() == MouseEvent.BUTTON1) {
+                    showMapContextMenu(e.getX(), e.getY());
+                }
+            }
+        });
 
-        // Barre de statut en bas - design moderne
+        // --- MENU DE DROITE AVEC SCROLLBAR FINE ---
+        // 1. Créer le panneau d'onglets (NE PAS L'AJOUTER ENCORE)
+        JTabbedPane tabbedPane = createTabbedControlPanel();
+        tabbedPane.setBackground(Color.WHITE);
+
+        // 2. L'envelopper dans un JScrollPane
+        JScrollPane scrollPane = new JScrollPane(tabbedPane);
+        scrollPane.setBorder(null); // Pas de bordure
+        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER); // Pas de scroll horizontal
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16); // Scroll fluide
+
+        // On force la largeur de la barre verticale à 10 pixels
+        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(10, 0));
+        // -----------------------------------------
+
+        // 3. Définir la largeur totale du menu
+        scrollPane.setPreferredSize(new Dimension(500, 0));
+
+        // 4. Ajouter UNIQUEMENT le ScrollPane à la fenêtre
+        add(scrollPane, BorderLayout.EAST);
+
+        // Barre de statut en bas
         JPanel statusPanel = createModernStatusBar();
         add(statusPanel, BorderLayout.SOUTH);
+    }
+
+    /**
+     * Affiche un menu contextuel intelligent à l'endroit du clic
+     */
+    private void showMapContextMenu(int x, int y) {
+        // 1. Convertir le clic écran en GPS
+        GeoPoint clickedPos = mapPanel.getPositionAt(x, y);
+        double lon = clickedPos.getLongitude();
+        double lat = clickedPos.getLatitude();
+
+        // 2. Créer le menu
+        JPopupMenu popup = new JPopupMenu();
+
+        // Titre informatif (non cliquable)
+        JMenuItem titleItem = new JMenuItem(String.format("%.5f, %.5f", lon, lat));
+        titleItem.setEnabled(false);
+        titleItem.setBackground(new Color(240, 240, 240));
+        popup.add(titleItem);
+        popup.addSeparator();
+
+        // --- ACTION 1 : PRÉPARER INCIDENT ---
+        JMenuItem createIncidentItem = new JMenuItem("Préparer un incident ici");
+        createIncidentItem.addActionListener(e -> {
+            // Remplir les champs de création d'incident
+            incidentLonField.setText(String.format("%.6f", lon));
+            incidentLatField.setText(String.format("%.6f", lat));
+
+            // Sélectionner l'onglet "Incidents" (Index 1)
+            JScrollPane scrollPane = (JScrollPane) ((BorderLayout) getLayout()).getLayoutComponent(BorderLayout.EAST);
+            if (scrollPane != null) {
+                JTabbedPane tabs = (JTabbedPane) scrollPane.getViewport().getView();
+                tabs.setSelectedIndex(1);
+            }
+
+            statusLabel.setText("Coordonnées copiées pour nouvel incident");
+        });
+        popup.add(createIncidentItem);
+
+        // --- ACTION 2 : DÉPLACER VÉHICULE (SIMULATION) ---
+        Vehicle selectedV = (Vehicle) vehicleCombo.getSelectedItem();
+        if (selectedV != null) {
+            popup.addSeparator();
+
+            JMenuItem moveItem = new JMenuItem("Conduire " + selectedV.getNomRadio() + " ici");
+            moveItem.addActionListener(e -> {
+                // On met à jour les champs
+                longitudeField.setText(String.format("%.6f", lon));
+                latitudeField.setText(String.format("%.6f", lat));
+
+                // Si on a un lien Microbit/Simu actif, on simule le trajet
+                // Sinon on téléporte
+                int result = JOptionPane.showConfirmDialog(this,
+                        "Simuler le déplacement (Oui) ou Téléporter (Non) ?",
+                        "Déplacement", JOptionPane.YES_NO_OPTION);
+
+                if (result == JOptionPane.YES_OPTION) {
+                    // TODO: Idéalement appeler une méthode 'driveTo' dans VehicleSimulation
+                    // Pour l'instant on téléporte car la logique 'driveTo' simple manque
+                    selectedV.setPosition(lon, lat);
+                    mapPanel.repaint();
+                    statusLabel.setText(selectedV.getNomRadio() + " déplacé.");
+                } else {
+                    selectedV.setPosition(lon, lat);
+                    mapPanel.repaint();
+                }
+            });
+            popup.add(moveItem);
+        }
+
+        // --- ACTION 3 : RECHERCHE ---
+        popup.addSeparator();
+        JMenuItem findNearestItem = new JMenuItem("Trouver véhicule le plus proche");
+        findNearestItem.addActionListener(e -> {
+            // On utilise la logique existante en remplissant les champs temporairement
+            incidentLonField.setText(String.format("%.6f", lon));
+            incidentLatField.setText(String.format("%.6f", lat));
+
+            // Appeler la méthode de recherche (nécessite d'adapter l'ActionEvent ou d'extraire la logique)
+            // Ici on refait la logique simplifiée :
+            Vehicle nearest = findNearestVehicleToLocation(lon, lat);
+            if (nearest != null) {
+                mapPanel.centerOnVehicle(nearest);
+                vehicleCombo.setSelectedItem(nearest);
+                JOptionPane.showMessageDialog(this,
+                        "Le véhicule le plus proche de ce point est " + nearest.getNomRadio());
+            }
+        });
+        popup.add(findNearestItem);
+
+        // Afficher le menu
+        popup.show(mapPanel.getComponent(), x, y);
     }
 
     private JTabbedPane createTabbedControlPanel() {
@@ -1860,12 +2160,12 @@ public class ModernSimulatorFrame extends JFrame {
         panel.add(Box.createVerticalStrut(15));
 
         // Boutons d'action avec design moderne
-        JButton refreshBtn = createSecondaryButton("🔄 Actualiser");
+        JButton refreshBtn = createSecondaryButton("Actualiser");
         refreshBtn.addActionListener(this::refreshIncidentsList);
         panel.add(refreshBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton clearMapBtn = createDangerButton("🧹 Vider la carte");
+        JButton clearMapBtn = createDangerButton("Vider la carte");
         clearMapBtn.addActionListener(e -> {
             mapPanel.clearIncidents();
             existingIncidentsCombo.removeAllItems();
@@ -1876,43 +2176,43 @@ public class ModernSimulatorFrame extends JFrame {
         panel.add(clearMapBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton centerIncidentBtn = createPrimaryButton("🎯 Centrer sur incident");
+        JButton centerIncidentBtn = createPrimaryButton("Centrer sur incident");
         centerIncidentBtn.addActionListener(this::centerOnSelectedIncident);
         panel.add(centerIncidentBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton sendVehicleBtn = createWarningButton("🚨 Envoyer véhicule");
+        JButton sendVehicleBtn = createWarningButton("Envoyer véhicule");
         sendVehicleBtn.addActionListener(this::sendVehicleToSelectedIncident);
         panel.add(sendVehicleBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton vehicleBtn = createWarningButton("🚛 Véhicule proche");
+        JButton vehicleBtn = createWarningButton("Véhicule proche");
         vehicleBtn.addActionListener(this::findNearestVehicleForSelectedIncident);
         panel.add(vehicleBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton gravityBtn = createSecondaryButton("📊 Modifier gravité");
+        JButton gravityBtn = createSecondaryButton("Modifier gravité");
         gravityBtn.addActionListener(this::updateIncidentGravity);
         panel.add(gravityBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton positionBtn = createSecondaryButton("📍 Modifier position");
+        JButton positionBtn = createSecondaryButton("Modifier position");
         positionBtn.setBackground(new Color(156, 39, 176));
         positionBtn.addActionListener(this::updateIncidentPosition);
         panel.add(positionBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton reinforcementsBtn = createSuccessButton("🆘 Appeler renforts");
+        JButton reinforcementsBtn = createSuccessButton("Appeler renforts");
         reinforcementsBtn.addActionListener(this::callReinforcements);
         panel.add(reinforcementsBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton resolvedBtn = createPrimaryButton("✓ Marquer traité");
+        JButton resolvedBtn = createPrimaryButton("Marquer traité");
         resolvedBtn.addActionListener(this::markIncidentResolved);
         panel.add(resolvedBtn);
         panel.add(Box.createVerticalStrut(8));
 
-        JButton deleteBtn = createDangerButton("🗑 Supprimer");
+        JButton deleteBtn = createDangerButton("Supprimer");
         deleteBtn.addActionListener(this::deleteIncident);
         panel.add(deleteBtn);
 
@@ -2153,8 +2453,8 @@ public class ModernSimulatorFrame extends JFrame {
         }
 
         try {
-            double longitude = Double.parseDouble(longitudeField.getText().trim());
-            double latitude = Double.parseDouble(latitudeField.getText().trim());
+            double longitude = Double.parseDouble(longitudeField.getText().replace(',', '.').trim());
+            double latitude = Double.parseDouble(latitudeField.getText().replace(',', '.').trim());
 
             // Validation
             if (longitude < -180 || longitude > 180) {
@@ -2201,9 +2501,9 @@ public class ModernSimulatorFrame extends JFrame {
 
     private void createIncident(ActionEvent e) {
         try {
-            String type = (String) typeIncidentCombo.getSelectedItem(); // Type sélectionné
-            double longitude = Double.parseDouble(incidentLonField.getText().trim());
-            double latitude = Double.parseDouble(incidentLatField.getText().trim());
+            String type = (String) typeIncidentCombo.getSelectedItem();
+            double longitude = Double.parseDouble(incidentLonField.getText().replace(',', '.').trim());
+            double latitude = Double.parseDouble(incidentLatField.getText().replace(',', '.').trim());
             int gravite = (Integer) graviteCombo.getSelectedItem();
 
             // Validation
@@ -2421,8 +2721,8 @@ public class ModernSimulatorFrame extends JFrame {
 
         try {
             // Récupérer les nouvelles coordonnées
-            double newLongitude = Double.parseDouble(newIncidentLonField.getText().trim());
-            double newLatitude = Double.parseDouble(newIncidentLatField.getText().trim());
+            double newLongitude = Double.parseDouble(newIncidentLonField.getText().replace(',', '.').trim());
+            double newLatitude = Double.parseDouble(newIncidentLatField.getText().replace(',', '.').trim());
 
             // Validation des coordonnées
             if (newLatitude < -90 || newLatitude > 90) {
@@ -2899,8 +3199,8 @@ public class ModernSimulatorFrame extends JFrame {
     private void findNearestVehicle(ActionEvent e) {
         try {
             // Récupérer les coordonnées de l'incident
-            double incidentLon = Double.parseDouble(incidentLonField.getText().trim());
-            double incidentLat = Double.parseDouble(incidentLatField.getText().trim());
+            double incidentLon = Double.parseDouble(incidentLonField.getText().replace(',', '.').trim());
+            double incidentLat = Double.parseDouble(incidentLatField.getText().replace(',', '.').trim());
 
             // Trouver le véhicule le plus proche
             Vehicle nearestVehicle = findNearestVehicleToLocation(incidentLon, incidentLat);

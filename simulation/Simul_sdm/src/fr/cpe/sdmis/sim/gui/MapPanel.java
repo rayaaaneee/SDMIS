@@ -1,11 +1,13 @@
 package fr.cpe.sdmis.sim.gui;
 
-import fr.cpe.sdmis.sim.model.Vehicle;
+import java.util.List;
+
+import javax.swing.JComponent;
+
+import fr.cpe.sdmis.sim.model.FireStation;
 import fr.cpe.sdmis.sim.model.GeoPoint;
 import fr.cpe.sdmis.sim.model.Incident;
-import fr.cpe.sdmis.sim.model.FireStation;
-import javax.swing.JComponent;
-import java.util.List;
+import fr.cpe.sdmis.sim.model.Vehicle;
 
 /**
  * Interface commune pour les panneaux de carte
@@ -52,4 +54,7 @@ public interface MapPanel {
 
     // Conversion vers JComponent pour l'affichage
     JComponent getComponent();
+
+    // Conversion coordonnées écran -> GPS
+    GeoPoint getPositionAt(int x, int y);
 }

@@ -96,16 +96,23 @@ public class VehicleOnBoardTablet extends JDialog {
         seqId++;
         String payload = String.format("%s|%s", subType, value);
         String message = String.format("%s|%d|%s|%s", opCode, seqId, vehicle.getId(), payload);
-
-        System.out.println("[TABLETTE] Envoi : " + message);
-
-        // CORRECTION: Utiliser la bonne méthode du publisher
-        // Si publishMessage n'existe pas, on utilise publishIncident comme fallback temporaire 
-        // ou on envoie via basicPublish si accessible. 
-        // Ici je suppose que vous avez ajouté la méthode générique publishMessage comme conseillé,
-        // sinon commentez cette ligne ou utilisez le System.out.println pour le moment.
-        // publisher.publishMessage(message); 
-        // Alternative si RabbitMQPublisher n'a pas de méthode générique:
-        System.out.println(">> Simulation envoi RabbitMQ: " + message);
+        
+        System.out.println("[TABLETTE] Action : " + message);
+        
+        // --- MODIFICATION ICI ---
+        // Vérifier si on est en mode "Réel" (Micro:bit) ou "Simu" (RabbitMQ)
+        
+        ModernSimulatorFrame mainFrame = (ModernSimulatorFrame) this.getOwner();
+        
+        if (mainFrame.isMicrobitConnected()) {
+            System.out.println(">> Envoi via RADIO (Micro:bit) ");
+            mainFrame.sendMessageToMicrobit(message);
+            
+            // Feedback visuel (Optionnel : petit popup ou log)
+            // JOptionPane.showMessageDialog(this, "Message envoyé par Radio !", "Radio", JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            System.out.println(">> (Simulation) ");
+            //publisher.publishMessage(message); 
+        }
     }
 }

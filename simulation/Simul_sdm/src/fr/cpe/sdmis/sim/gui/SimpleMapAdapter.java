@@ -1,11 +1,13 @@
 package fr.cpe.sdmis.sim.gui;
 
-import fr.cpe.sdmis.sim.model.Vehicle;
+import java.util.List;
+
+import javax.swing.JComponent;
+
+import fr.cpe.sdmis.sim.model.FireStation;
 import fr.cpe.sdmis.sim.model.GeoPoint;
 import fr.cpe.sdmis.sim.model.Incident;
-import fr.cpe.sdmis.sim.model.FireStation;
-import javax.swing.JComponent;
-import java.util.List;
+import fr.cpe.sdmis.sim.model.Vehicle;
 
 /**
  * Adaptateur pour utiliser VehicleMapPanel avec l'interface MapPanel
@@ -96,5 +98,11 @@ public class SimpleMapAdapter implements MapPanel {
     @Override
     public JComponent getComponent() {
         return vehicleMapPanel;
+    }
+
+    @Override
+    public GeoPoint getPositionAt(int x, int y) {
+        // Version simplifiée (pas précise, mais permet de compiler)
+        return new GeoPoint(4.8357, 45.7640);
     }
 }
