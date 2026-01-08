@@ -28,22 +28,19 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-websocket")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
+	implementation("org.springframework.boot:spring-boot-starter-amqp")
+	
 	implementation("org.springframework.security:spring-security-oauth2-jose")
-
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+	implementation("com.fasterxml.jackson.core:jackson-annotations")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 
-	// Spring AMQP (RabbitMQ comm)
-	implementation("org.springframework.boot:spring-boot-starter-amqp")
-
-	// Driver PostgreSQL
 	runtimeOnly("org.postgresql:postgresql")
 
 	testImplementation("org.springframework.boot:spring-boot-starter-test")
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testImplementation("com.h2database:h2")
-
 }
 
 kotlin {

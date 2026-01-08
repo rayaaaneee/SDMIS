@@ -5,9 +5,9 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener
 import org.springframework.stereotype.Service
 import sdmis.com.web_api.dto.IncidentMessage
 import sdmis.com.web_api.models.Incident
+import sdmis.com.web_api.models.TypeIncident
 import sdmis.com.web_api.repositories.IncidentRepository
 import sdmis.com.web_api.repositories.TypeIncidentRepository
-import sdmis.com.web_api.models.TypeIncident
 
 @Service
 class IncidentQueueListener(
@@ -28,35 +28,38 @@ class IncidentQueueListener(
                 return
             }
 
+            // ✅ Normaliser severity en Int? (msg.severity peut venir comme Any/Number/String)
+            val msgSeverity = msg.severity
+
             // si id fourni → update, sinon → création
             val incident = if (msg.id != null) {
                 val existing = incidentRepository.findById(msg.id).orElse(null)
                 if (existing != null) {
-                    existing.copy(
-                        type = msg.type ?: existing.type,
-                        latitude = msg.latitude ?: existing.latitude,
-                        longitude = msg.longitude ?: existing.longitude,
-                        gravite = msg.gravite ?: existing.gravite,
-                        status = msg.statut ?: existing.status
-                    )
+                    existing.apply {
+                        this.type = msg.type ?: this.type
+                        this.latitude = msg.latitude ?: this.latitude
+                        this.longitude = msg.longitude ?: this.longitude
+                        this.severity = msgSeverity ?: this.severity
+                        this.status = msg.status ?: this.status
+                    }
                 } else {
                     Incident(
                         id = null,
                         type = msg.type,
-                        latitude = msg.latitude,
-                        longitude = msg.longitude,
-                        gravite = msg.gravite,
-                        status = msg.statut ?: "new"
+                        latitude = msg.latitude ?: 0.0,
+                        longitude = msg.longitude ?: 0.0,
+                        severity = msgSeverity ?: 1,
+                        status = msg.status ?: "SIGNALE"
                     )
                 }
             } else {
                 Incident(
                     id = null,
                     type = msg.type,
-                    latitude = msg.latitude,
-                    longitude = msg.longitude,
-                    gravite = msg.gravite,
-                    status = msg.statut ?: "new"
+                    latitude = msg.latitude ?: 0.0,
+                    longitude = msg.longitude ?: 0.0,
+                    severity = msgSeverity ?: 1,
+                    status = msg.status ?: "SIGNALE"
                 )
             }
 

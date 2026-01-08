@@ -74,6 +74,7 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                 affect: handleAffect,
                 getSelected: () => teams.filter((t) => t.id && selectedIds.has(t.id)) as TeamMember[],
                 clearSelection: () => setSelectedIds(new Set()),
+                close: () => setSelectedIds(new Set()),
             };
         },
         [selectedIds, teams, onAffect]

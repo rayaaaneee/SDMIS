@@ -24,8 +24,8 @@ class IncidentController(
         typeIncident = this.typeIncident?.let { TypeIncidentDto(it.id, it.nom, it.categorie) },
         latitude = this.latitude,
         longitude = this.longitude,
-        gravite = this.gravite,
-        statut = this.status
+        severity = this.severity,
+        status = this.status
     )
 
     @GetMapping
@@ -64,13 +64,13 @@ class IncidentController(
                 historiqueRepo.save(hist)
             }
 
-            val updatedIncident = existingIncident.copy(
-                type = incidentDetails.type ?: existingIncident.type,
-                latitude = incidentDetails.latitude,
-                longitude = incidentDetails.longitude,
-                gravite = incidentDetails.gravite ?: existingIncident.gravite,
-                status = incidentDetails.status
-            )
+            val updatedIncident = existingIncident.apply {
+                this.type = incidentDetails.type ?: this.type
+                this.latitude = incidentDetails.latitude
+                this.longitude = incidentDetails.longitude
+                this.severity = incidentDetails.severity ?: this.severity
+                this.status = incidentDetails.status
+            }
             val saved = repository.save(updatedIncident)
 
             println("✅ [PUT] updateIncident id=${saved.id} status=${saved.status}")

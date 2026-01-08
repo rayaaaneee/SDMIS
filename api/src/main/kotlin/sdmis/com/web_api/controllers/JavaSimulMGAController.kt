@@ -82,7 +82,7 @@ class JavaSimulMGAController(
                 "type" to (incident.typeIncident?.nom ?: "INCIDENT"),
                 "lat" to (incident.latitude),
                 "lon" to (incident.longitude),
-                "gravity" to (incident.gravite ?: 1),
+                "severity" to (incident.severity ?: "1"),
                 "status" to (incident.status)
             )
         }

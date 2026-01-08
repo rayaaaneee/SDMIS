@@ -36,7 +36,7 @@ class RabbitConfig(
     ): SimpleRabbitListenerContainerFactory {
         val factory = SimpleRabbitListenerContainerFactory()
         factory.setConnectionFactory(connectionFactory)
-        factory.setMessageConverter(messageConverter)   // ⬅️ important pour IncidentMessage
+        factory.setMessageConverter(messageConverter)   // important pour IncidentMessage
         factory.setMissingQueuesFatal(false)
         return factory
     }

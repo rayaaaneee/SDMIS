@@ -15,6 +15,9 @@ RUN printf "%s\n" \
     "kotlin.compiler.execution.strategy=in-process" \
     > /home/gradle/src/gradle.properties
 
+# Clean gradle cache to avoid stale artifacts
+RUN gradle clean --no-daemon
+
 RUN gradle bootJar --no-daemon -x test 
 
 # Run

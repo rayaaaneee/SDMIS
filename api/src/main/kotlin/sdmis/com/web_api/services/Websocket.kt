@@ -17,10 +17,10 @@ class IncidentWebSocketPublisher(
             typeIncident = incident.typeIncident?.let { TypeIncidentDto(it.id, it.nom, it.categorie) },
             latitude = incident.latitude,
             longitude = incident.longitude,
-            gravite = incident.gravite,
-            statut = incident.status
+            severity = incident.severity,
+            status = incident.status
         )
-        println("🛰️ [IncidentWsPublisher] publish /topic/incidents id=${dto.id} status=${dto.statut}")
+        println("🛰️ [IncidentWsPublisher] publish /topic/incidents id=${dto.id} status=${dto.status}")
         messagingTemplate.convertAndSend("/topic/incidents", dto)
     }
 }

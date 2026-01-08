@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import { Refresh as RefreshIcon, CheckCircle as CheckCircleIcon } from "@mui/icons-material";
 import { getApiUrl } from "@/lib/apiConfig";
+import { fetchWithAuth } from "@/lib/fetchWithAuth";
 
 const ApiTest = () => {
     const [loading, setLoading] = useState(false);
@@ -25,7 +26,7 @@ const ApiTest = () => {
 
         try {
             const url = getApiUrl("/");
-            const res = await fetch(url);
+            const res = await fetchWithAuth(url);
 
             if (!res.ok) {
                 throw new Error(`HTTP ${res.status}: ${res.statusText}`);

@@ -34,7 +34,7 @@ class SecurityConfig(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/ws/**", "/app/**", "/topic/**").permitAll()
-                    .requestMatchers("/api/**").authenticated()
+                    .requestMatchers("/api/**").authenticated()  // Require valid JWT for API endpoints
                     .anyRequest().denyAll()
             }
 
@@ -72,6 +72,11 @@ class SecurityConfig(
             clientRoles
                 ?.filterIsInstance<String>()
                 ?.forEach { authorities += SimpleGrantedAuthority("ROLE_$it") }
+            // WORKAROUND TO BE FIXED
+            // Si aucun rôle trouvé, ajouter un rôle par défaut pour éviter "insufficient_scope"
+            if (authorities.isEmpty()) {
+                authorities += SimpleGrantedAuthority("ROLE_USER")
+            }
 
             // Cast to Collection<GrantedAuthority> pour le type attendu
             authorities as Collection<GrantedAuthority>

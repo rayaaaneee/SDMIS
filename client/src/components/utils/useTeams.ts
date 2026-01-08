@@ -3,6 +3,7 @@ import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 
 export type TeamMember = {
+    type: string | undefined;
     id?: number;
     licensePlate?: string;
     radioName?: string;

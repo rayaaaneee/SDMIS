@@ -24,8 +24,10 @@ data class Incident(
     // Localisation
     var latitude: Double = 0.0,
     var longitude: Double = 0.0,
-    
-    var gravite: Int? = 1,
+
+    // Incident gravity (1-5). Column kept nullable to accept legacy payloads lacking the field.
+    @Column(name = "gravite")
+    var severity: Int? = null,
 
     // Besoins calculés ou saisis
     @Column(name = "besoin_eau")

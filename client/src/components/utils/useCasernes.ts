@@ -19,13 +19,13 @@ export function useCasernes() {
 
         (async () => {
             try {
-                // ✅ évite de taper l'API avant que Keycloak ait vraiment fini
+                // évite de taper l'API avant que Keycloak ait vraiment fini
                 if (!keycloak.authenticated) {
                     setLoading(false);
                     return;
                 }
 
-                const url = getApiUrl("/api/infrastructure/casernes");
+                const url = getApiUrl("/api/infrastructure/barracks");
                 const data = await getWithAuth<Caserne[]>(url);
 
                 if (cancelled) return;
