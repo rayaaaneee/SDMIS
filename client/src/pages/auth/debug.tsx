@@ -16,6 +16,7 @@ import {
     Chip,
     Alert,
     AlertTitle,
+    Paper,
 } from "@mui/material";
 import {
     Refresh as RefreshIcon,
@@ -26,14 +27,16 @@ import {
     VpnKey as KeyIcon,
     Code as CodeIcon,
     Lightbulb as LightbulbIcon,
+    ContentCopy as CopyIcon,
 } from "@mui/icons-material";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { materialLight } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { materialLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
-type StatusChipProps = { status: boolean };
+import { useState } from "react";
 
-function StatusChip({ status }: StatusChipProps) {
-    return (
+    type StatusChipProps = { status: boolean };
+
+    const StatusChip = ({ status }: StatusChipProps) => (
         <Chip
             icon={status ? <CheckIcon /> : <CancelIcon />}
             label={status ? "Oui" : "Non"}
@@ -41,16 +44,43 @@ function StatusChip({ status }: StatusChipProps) {
             size="small"
         />
     );
-}
+
 
 /**
  * Debug page to troubleshoot user data and authentication issues
  */
 const AuthDebug = () => {
     const { user, isAuthenticated, isLoading } = useAuth();
+    const [copied, setCopied] = useState(false);
 
     const refreshData = () => {
         window.location.reload();
+    };
+
+        const handleCopyToken = () => {
+        if (keycloak.token) {
+            navigator.clipboard.writeText(keycloak.token);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        }
+    };
+
+    const renderColoredToken = (token: string) => {
+        const parts = token.split('.');
+        if (parts.length !== 3) return token;
+
+        const colors = ['#d32f2f', '#1976d2', '#388e3c']; // red, blue, green
+        
+        return (
+            <>
+                {parts.map((part, index) => (
+                    <span key={index}>
+                        <span style={{ color: colors[index], fontWeight: 500 }}>{part}</span>
+                        {index < parts.length - 1 && <span style={{ color: '#666' }}>.</span>}
+                    </span>
+                ))}
+            </>
+        );
     };
 
     return (
@@ -183,7 +213,56 @@ const AuthDebug = () => {
                                     Instance Keycloak
                                 </Typography>
                             </Stack>
-                            <TableContainer>
+                        </CardContent>
+                    </Card>
+                    {/* JWT Token Display */}
+                    <Card elevation={3}>
+                        <CardContent>
+                            <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+                                <Stack direction="row" spacing={1} alignItems="center">
+                                    <KeyIcon color="primary" />
+                                    <Typography variant="h5" fontWeight={600}>
+                                        JWT Token
+                                    </Typography>
+                                </Stack>
+                                <Button
+                                    variant="outlined"
+                                    size="small"
+                                    startIcon={<CopyIcon />}
+                                    onClick={handleCopyToken}
+                                    disabled={!keycloak.token}
+                                    color={copied ? "success" : "primary"}
+                                >
+                                    {copied ? "Copié !" : "Copier"}
+                                </Button>
+                            </Stack>
+                            {keycloak.token ? (
+                                <Paper
+                                    sx={{
+                                        p: 2,
+                                        bgcolor: 'grey.50',
+                                        border: 1,
+                                        borderColor: 'grey.300',
+                                        borderRadius: 2,
+                                        fontFamily: 'monospace',
+                                        fontSize: '0.875rem',
+                                        wordBreak: 'break-all',
+                                        lineHeight: 1.6,
+                                    }}
+                                >
+                                    <Typography component="div" sx={{ fontFamily: 'inherit', fontSize: 'inherit' }}>
+                                        {renderColoredToken(keycloak.token)}
+                                    </Typography>
+                                </Paper>
+                            ) : (
+                                <Alert severity="error">
+                                    Le token JWT n'est pas disponible
+                                </Alert>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    {/*     <TableContainer>
                                 <Table>
                                     <TableBody>
                                         <TableRow>
