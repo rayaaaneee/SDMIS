@@ -356,12 +356,7 @@ const Admin = () => {
                         onClose={handleCloseSnackbar}
                         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                     >
-                        <Alert
-                            onClose={handleCloseSnackbar}
-                            severity={snackbar.severity}
-                            variant="filled"
-                            sx={{ width: "100%" }}
-                        >
+                        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} variant="filled" sx={{ width: "100%" }}>
                             {snackbar.message}
                         </Alert>
                     </Snackbar>
@@ -382,7 +377,7 @@ const Admin = () => {
                                 </Box>
                                 <Grid container spacing={2}>
                                     {vehicles.map((vehicle) => (
-                                        <Grid item xs={12} sm={6} md={4} key={vehicle.id}>
+                                        <Grid key={vehicle.id} size={{ xs: 12, sm: 6, md: 4 }}>
                                             <Card elevation={3} sx={{ borderRadius: 2 }}>
                                                 <CardContent>
                                                     {editingVehicle === vehicle.id ? (
@@ -462,7 +457,7 @@ const Admin = () => {
                                         </Grid>
                                     ))}
                                     {/* Add Button */}
-                                    <Grid item xs={12} sm={6} md={4}>
+                                    <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                                         <Card
                                             elevation={3}
                                             sx={{
@@ -505,7 +500,7 @@ const Admin = () => {
                                 </Box>
                                 <Grid container spacing={2}>
                                     {barracks.map((barrack) => (
-                                        <Grid item xs={12} sm={6} md={4} key={barrack.id}>
+                                        <Grid key={barrack.id} size={{ xs: 12, sm: 6, md: 4 }}>
                                             <Card elevation={3} sx={{ borderRadius: 2 }}>
                                                 <CardContent>
                                                     {editingBarrack === barrack.id ? (
@@ -598,7 +593,7 @@ const Admin = () => {
                                         </Grid>
                                     ))}
                                     {/* Add Button */}
-                                    <Grid item xs={12} sm={6} md={4}>
+                                    <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                                         <Card
                                             elevation={3}
                                             sx={{
@@ -641,7 +636,7 @@ const Admin = () => {
                                 </Box>
                                 <Grid container spacing={2}>
                                     {firefighters.map((firefighter) => (
-                                        <Grid item xs={12} sm={6} md={4} key={firefighter.id}>
+                                        <Grid key={firefighter.id} size={{ xs: 12, sm: 6, md: 4 }}>
                                             <Card elevation={3} sx={{ borderRadius: 2 }}>
                                                 <CardContent>
                                                     {editingFirefighter === firefighter.id ? (
@@ -708,7 +703,11 @@ const Admin = () => {
                                                                     size="small"
                                                                     color="error"
                                                                     onClick={() =>
-                                                                        openDeleteModal("firefighter", firefighter.id, `${firefighter.firstName} ${firefighter.surname}`)
+                                                                        openDeleteModal(
+                                                                            "firefighter",
+                                                                            firefighter.id,
+                                                                            `${firefighter.firstName} ${firefighter.surname}`
+                                                                        )
                                                                     }
                                                                 >
                                                                     <DeleteIcon />
@@ -721,7 +720,7 @@ const Admin = () => {
                                         </Grid>
                                     ))}
                                     {/* Add Button */}
-                                    <Grid item xs={12} sm={6} md={4}>
+                                    <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                                         <Card
                                             elevation={3}
                                             sx={{
@@ -772,7 +771,9 @@ const Admin = () => {
                                             <InputLabel>Availability</InputLabel>
                                             <Select
                                                 value={vehicleForm.availability}
-                                                onChange={(e) => setVehicleForm({ ...vehicleForm, availability: e.target.value as string })}
+                                                onChange={(e) =>
+                                                    setVehicleForm({ ...vehicleForm, availability: e.target.value as string })
+                                                }
                                                 label="Availability"
                                             >
                                                 <MenuItem value="available">Available</MenuItem>
@@ -875,7 +876,9 @@ const Admin = () => {
                                             <InputLabel>Caserne</InputLabel>
                                             <Select
                                                 value={firefighterForm.caserneId}
-                                                onChange={(e) => setFirefighterForm({ ...firefighterForm, caserneId: e.target.value as string })}
+                                                onChange={(e) =>
+                                                    setFirefighterForm({ ...firefighterForm, caserneId: e.target.value as string })
+                                                }
                                                 label="Caserne"
                                             >
                                                 {barracks.map((barrack) => (
