@@ -133,8 +133,8 @@ const MapView: FC = () => {
         const p = ac.getPlace();
         if (!p?.geometry?.location) {
             showModal(
-                "Erreur de recherche",
-                "Aucun détail disponible pour cette entrée."
+                "Search Error",
+                "No details available for this entry."
             );
             setMarkerPosition(initialCenter);
             return;
@@ -173,8 +173,8 @@ const MapView: FC = () => {
         []
     );
 
-    if (loadError) return <div>Erreur de chargement Google Maps</div>;
-    if (!isLoaded) return <div>Chargement de la carte…</div>;
+    if (loadError) return <div>Error loading Google Maps</div>;
+    if (!isLoaded) return <div>Loading map…</div>;
 
     return (
         <GoogleMap
@@ -231,9 +231,9 @@ const MapView: FC = () => {
             <div className="absolute top-4 right-4 z-10 flex gap-2">
                 <div className="flex bg-white rounded-md shadow border overflow-hidden">
                     {[
-                        ["roadmap", "🗺️ Plan"],
+                        ["roadmap", "🗺️ Map"],
                         ["hybrid", "🛰️ Satellite"],
-                        ["terrain", "⛰️ Relief"],
+                        ["terrain", "⛰️ Terrain"],
                     ].map(([type, label]) => (
                         <button
                             key={type}
@@ -259,7 +259,7 @@ const MapView: FC = () => {
                         : "bg-white border"
                         }`}
                 >
-                    {showTraffic ? "🚦 Trafic" : "🚗 Trafic"}
+                    {showTraffic ? "🚦 Traffic" : "🚗 Traffic"}
                 </button>
             </div>
 

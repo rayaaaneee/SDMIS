@@ -148,7 +148,7 @@ const IncidentCard: FC<{
                 <Typography variant="caption" color="text.secondary">
                     {inc.latitude != null && inc.longitude != null
                         ? `${inc.latitude.toFixed(6)}, ${inc.longitude.toFixed(6)}`
-                        : "Coordonnées inconnues"}
+                        : "Unknown coordinates"}
                 </Typography>
 
                 <Stack direction="row" spacing={1} mt={0.5}>
@@ -254,7 +254,7 @@ const IncidentsSidebar: FC<Props> = ({
                     variant="contained"
                     onClick={() => setOpen(true)}
                 >
-                    Incidents en cours ({activeIncidents.length})
+                    Active Incidents ({activeIncidents.length})
                 </Button>
             </Box>
         );
@@ -328,12 +328,12 @@ const IncidentsSidebar: FC<Props> = ({
                             color="text.secondary"
                             sx={{ mb: 1 }}
                         >
-                            En cours
+                            Active
                         </Typography>
                         <Stack spacing={1}>
                             {activeIncidents.length === 0 ? (
                                 <Typography variant="caption" color="text.secondary">
-                                    Aucun incident en cours
+                                    No active incidents
                                 </Typography>
                             ) : (
                                 activeIncidents.map((inc) => (
@@ -355,12 +355,12 @@ const IncidentsSidebar: FC<Props> = ({
                             color="text.secondary"
                             sx={{ mb: 1 }}
                         >
-                            Historique (Terminé)
+                            History (Completed)
                         </Typography>
                         <Stack spacing={1}>
                             {historyIncidents.length === 0 ? (
                                 <Typography variant="caption" color="text.secondary">
-                                    Aucun incident terminé
+                                    No completed incidents
                                 </Typography>
                             ) : (
                                 historyIncidents.map((inc) => (
@@ -394,7 +394,7 @@ const IncidentsSidebar: FC<Props> = ({
                 }}
             >
                 <DialogTitle sx={{ fontSize: "1.5rem", fontWeight: 600 }}>
-                    Affecter une équipe à l’incident
+                    Assign Team to Incident
                 </DialogTitle>
 
                 <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -408,14 +408,14 @@ const IncidentsSidebar: FC<Props> = ({
                             </Typography>
 
                             <Typography variant="body2" color="text.secondary">
-                                Coordonnées:{" "}
+                                Coordinates:{" "}
                                 {incidentToAffect.latitude != null && incidentToAffect.longitude != null
                                     ? `${incidentToAffect.latitude.toFixed(6)}, ${incidentToAffect.longitude.toFixed(6)}`
-                                    : "Non disponibles"}
+                                    : "Not available"}
                             </Typography>
 
                             <Typography variant="body2" fontWeight={500} sx={{ mt: 2 }}>
-                                Équipes disponibles:
+                                Available Teams:
                             </Typography>
                             <AffectTeamTable
                                 ref={affectRef}
@@ -427,15 +427,15 @@ const IncidentsSidebar: FC<Props> = ({
                             />
                         </>
                     ) : (
-                        <Typography>Aucun incident sélectionné.</Typography>
+                        <Typography>No incident selected.</Typography>
                     )}
                 </DialogContent>
 
                 <DialogActions>
                     <Button onClick={() => affectRef.current?.affect()} disabled={teamsLoading}>
-                        Affecter
+                        Assign
                     </Button>
-                    <Button onClick={handleCloseAffect}>Fermer</Button>
+                    <Button onClick={handleCloseAffect}>Close</Button>
                 </DialogActions>
             </Dialog>
 

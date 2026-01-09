@@ -30,6 +30,9 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
 	implementation("org.springframework.boot:spring-boot-starter-amqp")
 	
+	// Keycloak Admin Client (version must match Keycloak server version)
+	implementation("org.keycloak:keycloak-admin-client:26.0.5")
+	
 	implementation("org.springframework.security:spring-security-oauth2-jose")
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("com.fasterxml.jackson.core:jackson-annotations")

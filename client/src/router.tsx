@@ -1,6 +1,9 @@
 import { Routes, Route } from "react-router-dom";
 
 import Home from "./pages/home";
+import Dashboard from "./pages/dashboard";
+import Notifications from "./pages/notifications";
+import Incidents from "./pages/incidents";
 import Profile from "./pages/profile";
 import Admin from "./pages/admin";
 import NotFound from "./pages/not-found";
@@ -15,6 +18,9 @@ const Router = () => {
     return (
         <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/incidents" element={<Incidents />} />
             <Route path="/profile" element={<Profile />} />
 
             {/* Protected Admin Route - requires FRONT_ADMIN role */}

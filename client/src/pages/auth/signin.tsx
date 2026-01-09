@@ -77,15 +77,15 @@ const SignIn = () => {
                             <Stack spacing={3}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
-                                        Connexion
+                                        Sign In
                                     </Typography>
                                     <Typography variant="body1" color="text.secondary">
-                                        Connectez-vous via Keycloak pour accéder à l'application
+                                        Sign in via Keycloak to access the application
                                     </Typography>
                                 </Box>
 
                                 <Divider>
-                                    <Chip label="Authentification sécurisée" size="small" />
+                                    <Chip label="Secure Authentication" size="small" />
                                 </Divider>
 
                                 <Button
@@ -106,7 +106,7 @@ const SignIn = () => {
                                         },
                                     }}
                                 >
-                                    Se connecter avec Keycloak
+                                    Sign in with Keycloak
                                 </Button>
 
                                 <Box
@@ -120,7 +120,7 @@ const SignIn = () => {
                                     }}
                                 >
                                     <Typography variant="body2" textAlign="center" color="info.dark">
-                                        <strong>Info:</strong> Vous serez redirigé vers la page de connexion Keycloak.
+                                        <strong>Info:</strong> You will be redirected to the Keycloak login page.
                                     </Typography>
                                 </Box>
                             </Stack>
@@ -128,10 +128,10 @@ const SignIn = () => {
                             <Stack spacing={3}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
-                                        Déjà connecté
+                                        Already Signed In
                                     </Typography>
                                     <Typography variant="body1" color="text.secondary">
-                                        Vous êtes actuellement authentifié
+                                        You are currently authenticated
                                     </Typography>
                                 </Box>
 
@@ -145,7 +145,7 @@ const SignIn = () => {
                                                     <BadgeIcon color="primary" />
                                                     <Box>
                                                         <Typography variant="caption" color="text.secondary">
-                                                            Nom d'utilisateur
+                                                            Username
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
                                                             {user.username || "N/A"}
@@ -173,7 +173,7 @@ const SignIn = () => {
                                                     <PersonIcon color="primary" />
                                                     <Box>
                                                         <Typography variant="caption" color="text.secondary">
-                                                            Nom complet
+                                                            Full Name
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
                                                             {user.name || "N/A"}
@@ -225,7 +225,7 @@ const SignIn = () => {
                                         },
                                     }}
                                 >
-                                    Se déconnecter
+                                    Sign Out
                                 </Button>
                             </Stack>
                         )}
@@ -243,7 +243,7 @@ const SignIn = () => {
                         }}
                     >
                         <Typography variant="caption" color="text.secondary">
-                            © 2026 SDMIS - Système de gestion des données d'incidents
+                            © 2026 SDMIS - Incident Data Management System
                         </Typography>
                     </Box>
                 </Card>

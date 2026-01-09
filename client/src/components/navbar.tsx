@@ -1,5 +1,6 @@
 import React, { type FC } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useNotifications } from "@/hooks/use-notifications";
 import {
     AppBar,
     Box,
@@ -16,10 +17,13 @@ import {
     Divider,
     useTheme,
     useMediaQuery,
+    Badge,
 } from "@mui/material";
 import {
     Menu as MenuIcon,
     Home as HomeIcon,
+    Dashboard as DashboardIcon,
+    Notifications as NotificationsIcon,
     AccountCircle as AccountIcon,
     AdminPanelSettings as AdminIcon,
     VpnKey as VpnKeyIcon,
@@ -48,6 +52,7 @@ const NavBar: FC = () => {
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
     const location = useLocation();
     const isDevelopment = import.meta.env.MODE === 'development' || import.meta.env.DEV;
+    const { unreadCount } = useNotifications();
 
     const handleDrawerToggle = () => {
         setMobileOpen(!mobileOpen);
@@ -62,6 +67,18 @@ const NavBar: FC = () => {
             items: [
                 { text: 'Home', icon: <HomeIcon />, path: '/' },
                 { text: 'Profile', icon: <AccountIcon />, path: '/profile' },
+                { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+                { 
+                    text: 'Notifications', 
+                    icon: unreadCount > 0 ? (
+                        <Badge badgeContent={unreadCount} color="error">
+                            <NotificationsIcon />
+                        </Badge>
+                    ) : (
+                        <NotificationsIcon />
+                    ), 
+                    path: '/notifications' 
+                },
             ]
         },
         // Conditionally show Admin section only if user has FRONT_ADMIN role

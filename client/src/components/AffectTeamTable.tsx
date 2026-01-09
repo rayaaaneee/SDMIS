@@ -100,7 +100,7 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
         return (
             <Box sx={{ p: 2, textAlign: "center" }}>
                 <Typography variant="body2" color="text.secondary">
-                    Aucune équipe disponible
+                    No teams available
                 </Typography>
             </Box>
         );
@@ -122,9 +122,9 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                 />
                             </TableCell>
                             <TableCell>ID</TableCell>
-                            <TableCell>Nom radio</TableCell>
-                            <TableCell>Statut</TableCell>
-                            <TableCell>Disponibilité</TableCell>
+                            <TableCell>Radio Name</TableCell>
+                            <TableCell>Status</TableCell>
+                            <TableCell>Availability</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -142,7 +142,7 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                         checked={team.id ? selectedIds.has(team.id) : false}
                                         onChange={() => handleToggleSelect(team.id)}
                                         disabled={!isSelectable(team)}
-                                        inputProps={{ 'aria-label': isSelectable(team) ? 'sélectionner' : 'indisponible' }}
+                                        inputProps={{ 'aria-label': isSelectable(team) ? 'select' : 'unavailable' }}
                                     />
                                 </TableCell>
                                 <TableCell>{team.id}</TableCell>

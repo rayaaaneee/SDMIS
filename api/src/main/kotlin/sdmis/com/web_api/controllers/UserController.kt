@@ -3,6 +3,9 @@ package sdmis.com.web_api.controllers
 import org.springframework.web.bind.annotation.*
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import sdmis.com.web_api.services.KeycloakAdminService
 
 data class UserProfileResponse(
     val username: String,
@@ -13,7 +16,8 @@ data class UserProfileResponse(
 )
 
 data class UpdateProfileRequest(
-    val name: String?,
+    val firstName: String?,
+    val lastName: String?,
     val email: String?
 )
 
@@ -34,7 +38,9 @@ data class Verify2FARequest(
 
 @RestController
 @RequestMapping("/api/user")
-class UserController {
+class UserController(
+    private val keycloakAdminService: KeycloakAdminService
+) {
 
     @GetMapping("/profile")
     fun getUserProfile(authentication: Authentication): UserProfileResponse {
@@ -53,32 +59,56 @@ class UserController {
     fun updateUserProfile(
         @RequestBody request: UpdateProfileRequest,
         authentication: Authentication
-    ): Map<String, String> {
-        // TODO: Implement Keycloak Admin API call to update user
-        // For now, just return success message
-        return mapOf(
-            "message" to "Profile update not yet implemented. This requires Keycloak Admin API integration."
+    ): ResponseEntity<Map<String, String>> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        val success = keycloakAdminService.updateUserProfile(
+            username = username,
+            email = request.email,
+            firstName = request.firstName,
+            lastName = request.lastName
         )
+
+        return if (success) {
+            ResponseEntity.ok(mapOf(
+                "message" to "Profile updated successfully."
+            ))
+        } else {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf(
+                "message" to "Failed to update profile. Please try again later."
+            ))
+        }
     }
 
     @PostMapping("/change-password")
     fun changePassword(
         @RequestBody request: ChangePasswordRequest,
         authentication: Authentication
-    ): Map<String, String> {
-        // TODO: Implement Keycloak Admin API call to change password
-        // For now, return a placeholder response
+    ): ResponseEntity<Map<String, String>> {
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
 
-        // In a real implementation:
-        // 1. Verify current password with Keycloak
-        // 2. Update to new password via Keycloak Admin API
-        // 3. Optionally invalidate all sessions except current
+        // Verify current password
+        val isCurrentPasswordValid = keycloakAdminService.verifyPassword(username, request.currentPassword)
+        if (!isCurrentPasswordValid) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(mapOf(
+                "message" to "Current password is incorrect"
+            ))
+        }
 
-        return mapOf(
-            "message" to "Password changed successfully for user: $username"
-        )
+        // Update to new password
+        val success = keycloakAdminService.changePassword(username, request.newPassword)
+
+        return if (success) {
+            ResponseEntity.ok(mapOf(
+                "message" to "Password changed successfully"
+            ))
+        } else {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf(
+                "message" to "Failed to change password. Please try again later."
+            ))
+        }
     }
 
     @PostMapping("/2fa/enable")

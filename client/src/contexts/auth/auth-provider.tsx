@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import keycloak, { initKeycloak, updateToken } from "@/auth/keycloak";
 import { AuthContext } from "./auth-context";
+import { getUserProfile } from "@/lib/userApi";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -165,8 +166,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
     };
 
+    const refreshUser = async () => {
+        if (!isAuthenticated) return;
+        
+        try {
+            const profileData = await getUserProfile();
+            setUser({
+                username: profileData.username,
+                email: profileData.email ?? undefined,
+                name: (profileData.name ?? `${profileData.firstName ?? ''} ${profileData.lastName ?? ''}`.trim()) || undefined,
+            });
+        } catch (error) {
+            console.error("Failed to refresh user data:", error);
+        }
+    };
+
     return (
-        <AuthContext.Provider value={{ isAuthenticated, isLoading, token, user, login, logout }}>
+        <AuthContext.Provider value={{ isAuthenticated, isLoading, token, user, login, logout, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

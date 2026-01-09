@@ -1,0 +1,167 @@
+import { type FC } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+    Box,
+    Container,
+    Typography,
+    Grid,
+    Card,
+    CardContent,
+    Stack,
+    useTheme,
+} from "@mui/material";
+import {
+    Dashboard as DashboardIcon,
+    LocalFireDepartment as FireIcon,
+    DirectionsCar as VehicleIcon,
+    Apartment as BarracksIcon,
+    Warning as IncidentIcon,
+} from "@mui/icons-material";
+
+const Dashboard: FC = () => {
+    const theme = useTheme();
+    const navigate = useNavigate();
+
+    const stats = [
+        {
+            title: "Active Incidents",
+            value: "0",
+            icon: <IncidentIcon sx={{ fontSize: 40 }} />,
+            color: theme.palette.error.main,
+            link: "/incidents",
+        },
+        {
+            title: "Available Vehicles",
+            value: "0",
+            icon: <VehicleIcon sx={{ fontSize: 40 }} />,
+            color: theme.palette.info.main,
+        },
+        {
+            title: "Firefighters",
+            value: "0",
+            icon: <FireIcon sx={{ fontSize: 40 }} />,
+            color: theme.palette.warning.main,
+        },
+        {
+            title: "Barracks",
+            value: "0",
+            icon: <BarracksIcon sx={{ fontSize: 40 }} />,
+            color: theme.palette.success.main,
+        },
+    ];
+
+    return (
+        <Container maxWidth="xl" sx={{ py: 4 }}>
+            {/* Page Header */}
+            <Stack spacing={3} sx={{ mb: 4 }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                    <DashboardIcon
+                        sx={{
+                            fontSize: 40,
+                            background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+                            color: "white",
+                            p: 1,
+                            borderRadius: 2,
+                        }}
+                    />
+                    <Box>
+                        <Typography
+                            variant="h3"
+                            sx={{
+                                fontWeight: 700,
+                                background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+                                backgroundClip: "text",
+                                WebkitBackgroundClip: "text",
+                                WebkitTextFillColor: "transparent",
+                            }}
+                        >
+                            Dashboard
+                        </Typography>
+                        <Typography variant="h6" color="text.secondary">
+                            System Overview and Statistics
+                        </Typography>
+                    </Box>
+                </Box>
+            </Stack>
+
+            {/* Statistics Cards */}
+            <Grid container spacing={3}>
+                {stats.map((stat) => (
+                    <Grid item xs={12} sm={6} md={3} key={stat.title}>
+                        <Card
+                            elevation={3}
+                            onClick={() => stat.link && navigate(stat.link)}
+                            sx={{
+                                height: "100%",
+                                transition: "transform 0.2s, box-shadow 0.2s",
+                                cursor: stat.link ? "pointer" : "default",
+                                "&:hover": {
+                                    transform: "translateY(-4px)",
+                                    boxShadow: theme.shadows[8],
+                                },
+                            }}
+                        >
+                            <CardContent>
+                                <Stack spacing={2}>
+                                    <Box
+                                        sx={{
+                                            display: "flex",
+                                            justifyContent: "space-between",
+                                            alignItems: "flex-start",
+                                        }}
+                                    >
+                                        <Box>
+                                            <Typography
+                                                variant="overline"
+                                                color="text.secondary"
+                                                sx={{ fontWeight: 600 }}
+                                            >
+                                                {stat.title}
+                                            </Typography>
+                                            <Typography
+                                                variant="h3"
+                                                sx={{
+                                                    fontWeight: 700,
+                                                    color: stat.color,
+                                                }}
+                                            >
+                                                {stat.value}
+                                            </Typography>
+                                        </Box>
+                                        <Box
+                                            sx={{
+                                                color: stat.color,
+                                                opacity: 0.8,
+                                            }}
+                                        >
+                                            {stat.icon}
+                                        </Box>
+                                    </Box>
+                                </Stack>
+                            </CardContent>
+                        </Card>
+                    </Grid>
+                ))}
+            </Grid>
+
+            {/* Coming Soon Section */}
+            <Box sx={{ mt: 4 }}>
+                <Card elevation={3}>
+                    <CardContent>
+                        <Stack spacing={2} alignItems="center" sx={{ py: 4 }}>
+                            <DashboardIcon sx={{ fontSize: 60, color: "text.secondary" }} />
+                            <Typography variant="h5" color="text.secondary">
+                                More Dashboard Features Coming Soon
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                Charts, graphs, and real-time statistics will be added here.
+                            </Typography>
+                        </Stack>
+                    </CardContent>
+                </Card>
+            </Box>
+        </Container>
+    );
+};
+
+export default Dashboard;

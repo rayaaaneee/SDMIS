@@ -74,6 +74,9 @@ const Admin = () => {
     const [addVehicleOpen, setAddVehicleOpen] = useState(false);
     const [addBarrackOpen, setAddBarrackOpen] = useState(false);
     const [addFirefighterOpen, setAddFirefighterOpen] = useState(false);
+    const [isAddingVehicle, setIsAddingVehicle] = useState(false);
+    const [isAddingBarrack, setIsAddingBarrack] = useState(false);
+    const [isAddingFirefighter, setIsAddingFirefighter] = useState(false);
 
     // Delete modal states
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -82,6 +85,7 @@ const Admin = () => {
         id: number;
         name: string;
     } | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Helper functions for snackbar
     const showSuccess = (message: string) => {
@@ -131,7 +135,7 @@ const Admin = () => {
             setFirefighters(firefightersData);
         } catch (err) {
             console.error("Error fetching data:", err);
-            showError("Erreur lors du chargement des données. Veuillez réessayer.");
+            showError("Error loading data. Please try again.");
         } finally {
             setLoading(false);
         }
@@ -158,10 +162,10 @@ const Admin = () => {
                 setVehicles(vehicles.map((v) => (v.id === editingVehicle ? updated : v)));
                 setEditingVehicle(null);
                 setEditVehicleData(null);
-                showSuccess("Véhicule mis à jour avec succès");
+                showSuccess("Vehicle updated successfully");
             } catch (err) {
                 console.error("Error updating vehicle:", err);
-                showError("Erreur lors de la mise à jour du véhicule");
+                showError("Error updating vehicle");
             }
         }
     };
@@ -178,10 +182,10 @@ const Admin = () => {
                 setBarracks(barracks.map((b) => (b.id === editingBarrack ? updated : b)));
                 setEditingBarrack(null);
                 setEditBarrackData(null);
-                showSuccess("Caserne mise à jour avec succès");
+                showSuccess("Barrack updated successfully");
             } catch (err) {
                 console.error("Error updating barrack:", err);
-                showError("Erreur lors de la mise à jour de la caserne");
+                showError("Error updating barrack");
             }
         }
     };
@@ -202,10 +206,10 @@ const Admin = () => {
                 setFirefighters(firefighters.map((f) => (f.id === editingFirefighter ? updated : f)));
                 setEditingFirefighter(null);
                 setEditFirefighterData(null);
-                showSuccess("Pompier mis à jour avec succès");
+                showSuccess("Firefighter updated successfully");
             } catch (err) {
                 console.error("Error updating firefighter:", err);
-                showError("Erreur lors de la mise à jour du pompier");
+                showError("Error updating firefighter");
             }
         }
     };
@@ -217,30 +221,32 @@ const Admin = () => {
     };
 
     const handleConfirmDelete = async () => {
-        if (!deleteTarget) return;
+        if (!deleteTarget || isDeleting) return;
 
+        setIsDeleting(true);
         try {
             switch (deleteTarget.type) {
                 case "vehicle":
                     await deleteVehicle(deleteTarget.id);
                     setVehicles(vehicles.filter((v) => v.id !== deleteTarget.id));
-                    showSuccess("Véhicule supprimé avec succès");
+                    showSuccess("Vehicle deleted successfully");
                     break;
                 case "barrack":
                     await deleteBarracks(deleteTarget.id);
                     setBarracks(barracks.filter((b) => b.id !== deleteTarget.id));
-                    showSuccess("Caserne supprimée avec succès");
+                    showSuccess("Barrack deleted successfully");
                     break;
                 case "firefighter":
                     await deleteFirefighter(deleteTarget.id);
                     setFirefighters(firefighters.filter((f) => f.id !== deleteTarget.id));
-                    showSuccess("Pompier supprimé avec succès");
+                    showSuccess("Firefighter deleted successfully");
                     break;
             }
         } catch (err) {
             console.error("Error deleting:", err);
-            showError("Erreur lors de la suppression");
+            showError("Error deleting");
         } finally {
+            setIsDeleting(false);
             setDeleteModalOpen(false);
             setDeleteTarget(null);
         }
@@ -249,10 +255,13 @@ const Admin = () => {
     // Add handlers
     const handleAddVehicle = async () => {
         if (!vehicleForm.licensePlate.trim()) {
-            showError("Veuillez remplir tous les champs obligatoires");
+            showError("Please fill in all required fields");
             return;
         }
 
+        if (isAddingVehicle) return;
+
+        setIsAddingVehicle(true);
         try {
             const newVehicle = await createVehicle({
                 licensePlate: vehicleForm.licensePlate,
@@ -262,10 +271,12 @@ const Admin = () => {
             setVehicles([...vehicles, newVehicle]);
             setVehicleForm({ availability: "available", status: "CASERNE", licensePlate: "" });
             setAddVehicleOpen(false);
-            showSuccess("Véhicule ajouté avec succès");
+            showSuccess("Vehicle added successfully");
         } catch (err) {
             console.error("Error adding vehicle:", err);
-            showError("Erreur lors de l'ajout du véhicule");
+            showError("Error adding vehicle");
+        } finally {
+            setIsAddingVehicle(false);
         }
     };
 
@@ -276,10 +287,13 @@ const Admin = () => {
             !barracksForm.latitude ||
             !barracksForm.longitude
         ) {
-            showError("Veuillez remplir tous les champs");
+            showError("Please fill in all fields");
             return;
         }
 
+        if (isAddingBarrack) return;
+
+        setIsAddingBarrack(true);
         try {
             const newBarrack = await createBarracks({
                 name: barracksForm.name,
@@ -290,19 +304,24 @@ const Admin = () => {
             setBarracks([...barracks, newBarrack]);
             setBarracksForm({ name: "", parkingCapacity: "", latitude: "", longitude: "" });
             setAddBarrackOpen(false);
-            showSuccess("Caserne ajoutée avec succès");
+            showSuccess("Barrack added successfully");
         } catch (err) {
             console.error("Error adding barrack:", err);
-            showError("Erreur lors de l'ajout de la caserne");
+            showError("Error adding barrack");
+        } finally {
+            setIsAddingBarrack(false);
         }
     };
 
     const handleAddFirefighter = async () => {
         if (!firefighterForm.name.trim() || !firefighterForm.surname.trim() || !firefighterForm.caserneId) {
-            showError("Veuillez remplir tous les champs obligatoires");
+            showError("Please fill in all required fields");
             return;
         }
 
+        if (isAddingFirefighter) return;
+
+        setIsAddingFirefighter(true);
         try {
             const caserneId = Number(firefighterForm.caserneId);
             const selectedBarrack = barracks.find((b) => b.id === caserneId);
@@ -316,10 +335,12 @@ const Admin = () => {
             setFirefighters([...firefighters, newFirefighter]);
             setFirefighterForm({ name: "", surname: "", caserneId: "" });
             setAddFirefighterOpen(false);
-            showSuccess("Pompier ajouté avec succès");
+            showSuccess("Firefighter added successfully");
         } catch (err) {
             console.error("Error adding firefighter:", err);
-            showError("Erreur lors de l'ajout du pompier");
+            showError("Error adding firefighter");
+        } finally {
+            setIsAddingFirefighter(false);
         }
     };
 
@@ -345,7 +366,7 @@ const Admin = () => {
                             Administration
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
-                            Gérez les véhicules, casernes et pompiers du système
+                            Manage vehicles, barracks, and firefighters in the system
                         </Typography>
                     </Box>
 
@@ -372,7 +393,7 @@ const Admin = () => {
                             <Box>
                                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
                                     <Typography variant="h5" fontWeight={600} color="primary">
-                                        Véhicules
+                                        Vehicles
                                     </Typography>
                                 </Box>
                                 <Grid container spacing={2}>
@@ -483,7 +504,7 @@ const Admin = () => {
                                                     <AddIcon fontSize="large" />
                                                 </IconButton>
                                                 <Typography variant="body1" color="primary" fontWeight={500}>
-                                                    Ajouter un véhicule
+                                                    Add a vehicle
                                                 </Typography>
                                             </CardContent>
                                         </Card>
@@ -495,7 +516,7 @@ const Admin = () => {
                             <Box>
                                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
                                     <Typography variant="h5" fontWeight={600} color="primary">
-                                        Casernes
+                                        Barracks
                                     </Typography>
                                 </Box>
                                 <Grid container spacing={2}>
@@ -619,7 +640,7 @@ const Admin = () => {
                                                     <AddIcon fontSize="large" />
                                                 </IconButton>
                                                 <Typography variant="body1" color="primary" fontWeight={500}>
-                                                    Ajouter une caserne
+                                                    Add a barrack
                                                 </Typography>
                                             </CardContent>
                                         </Card>
@@ -631,7 +652,7 @@ const Admin = () => {
                             <Box>
                                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
                                     <Typography variant="h5" fontWeight={600} color="primary">
-                                        Pompiers
+                                        Firefighters
                                     </Typography>
                                 </Box>
                                 <Grid container spacing={2}>
@@ -643,7 +664,7 @@ const Admin = () => {
                                                         <Stack spacing={2}>
                                                             <TextField
                                                                 size="small"
-                                                                label="Prénom"
+                                                                label="First Name"
                                                                 value={editFirefighterData?.firstName || ""}
                                                                 onChange={(e) =>
                                                                     setEditFirefighterData({
@@ -654,7 +675,7 @@ const Admin = () => {
                                                             />
                                                             <TextField
                                                                 size="small"
-                                                                label="Nom"
+                                                                label="Last Name"
                                                                 value={editFirefighterData?.surname || ""}
                                                                 onChange={(e) =>
                                                                     setEditFirefighterData({
@@ -746,7 +767,7 @@ const Admin = () => {
                                                     <AddIcon fontSize="large" />
                                                 </IconButton>
                                                 <Typography variant="body1" color="primary" fontWeight={500}>
-                                                    Ajouter un pompier
+                                                    Add a firefighter
                                                 </Typography>
                                             </CardContent>
                                         </Card>
@@ -755,8 +776,19 @@ const Admin = () => {
                             </Box>
 
                             {/* Add Vehicle Modal */}
-                            <Dialog open={addVehicleOpen} onClose={() => setAddVehicleOpen(false)} maxWidth="sm" fullWidth>
-                                <DialogTitle>Ajouter un Véhicule</DialogTitle>
+                            <Dialog 
+                                open={addVehicleOpen} 
+                                onClose={() => setAddVehicleOpen(false)} 
+                                maxWidth="sm" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAddingVehicle) {
+                                        e.preventDefault();
+                                        handleAddVehicle();
+                                    }
+                                }}
+                            >
+                                <DialogTitle>Add a Vehicle</DialogTitle>
                                 <DialogContent>
                                     <Stack spacing={3} sx={{ mt: 2 }}>
                                         <TextField
@@ -787,25 +819,36 @@ const Admin = () => {
                                                 onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value as string })}
                                                 label="Status"
                                             >
-                                                <MenuItem value="CASERNE">Caserne</MenuItem>
-                                                <MenuItem value="EN_ROUTE">En route</MenuItem>
-                                                <MenuItem value="SUR_SITE">Sur site</MenuItem>
+                                                <MenuItem value="CASERNE">At Barrack</MenuItem>
+                                                <MenuItem value="EN_ROUTE">En Route</MenuItem>
+                                                <MenuItem value="SUR_SITE">On Site</MenuItem>
                                                 <MenuItem value="MAINTENANCE">Maintenance</MenuItem>
                                             </Select>
                                         </FormControl>
                                     </Stack>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setAddVehicleOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleAddVehicle} variant="contained" color="primary">
-                                        Ajouter
+                                    <Button onClick={() => setAddVehicleOpen(false)} disabled={isAddingVehicle}>Cancel</Button>
+                                    <Button onClick={handleAddVehicle} variant="contained" color="primary" disabled={isAddingVehicle}>
+                                        {isAddingVehicle ? "Adding..." : "Add"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>
 
                             {/* Add Barrack Modal */}
-                            <Dialog open={addBarrackOpen} onClose={() => setAddBarrackOpen(false)} maxWidth="sm" fullWidth>
-                                <DialogTitle>Ajouter une Caserne</DialogTitle>
+                            <Dialog 
+                                open={addBarrackOpen} 
+                                onClose={() => setAddBarrackOpen(false)} 
+                                maxWidth="sm" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAddingBarrack) {
+                                        e.preventDefault();
+                                        handleAddBarrack();
+                                    }
+                                }}
+                            >
+                                <DialogTitle>Add a Barrack</DialogTitle>
                                 <DialogContent>
                                     <Stack spacing={3} sx={{ mt: 2 }}>
                                         <TextField
@@ -829,7 +872,7 @@ const Admin = () => {
                                             label="Latitude"
                                             value={barracksForm.latitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, latitude: e.target.value })}
-                                            placeholder="ex: 45.764043"
+                                            placeholder="e.g., 45.764043"
                                             inputProps={{ step: "any" }}
                                         />
                                         <TextField
@@ -838,48 +881,59 @@ const Admin = () => {
                                             label="Longitude"
                                             value={barracksForm.longitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, longitude: e.target.value })}
-                                            placeholder="ex: 4.835659"
+                                            placeholder="e.g., 4.835659"
                                             inputProps={{ step: "any" }}
                                         />
                                     </Stack>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setAddBarrackOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleAddBarrack} variant="contained" color="primary">
-                                        Ajouter
+                                    <Button onClick={() => setAddBarrackOpen(false)} disabled={isAddingBarrack}>Cancel</Button>
+                                    <Button onClick={handleAddBarrack} variant="contained" color="primary" disabled={isAddingBarrack}>
+                                        {isAddingBarrack ? "Adding..." : "Add"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>
 
                             {/* Add Firefighter Modal */}
-                            <Dialog open={addFirefighterOpen} onClose={() => setAddFirefighterOpen(false)} maxWidth="sm" fullWidth>
-                                <DialogTitle>Ajouter un Pompier</DialogTitle>
+                            <Dialog 
+                                open={addFirefighterOpen} 
+                                onClose={() => setAddFirefighterOpen(false)} 
+                                maxWidth="sm" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAddingFirefighter) {
+                                        e.preventDefault();
+                                        handleAddFirefighter();
+                                    }
+                                }}
+                            >
+                                <DialogTitle>Add a Firefighter</DialogTitle>
                                 <DialogContent>
                                     <Stack spacing={3} sx={{ mt: 2 }}>
                                         <TextField
                                             fullWidth
-                                            label="Prénom"
+                                            label="First Name"
                                             value={firefighterForm.name}
                                             onChange={(e) => setFirefighterForm({ ...firefighterForm, name: e.target.value })}
-                                            placeholder="ex: Jean"
+                                            placeholder="e.g., John"
                                             required
                                         />
                                         <TextField
                                             fullWidth
-                                            label="Nom"
+                                            label="Last Name"
                                             value={firefighterForm.surname}
                                             onChange={(e) => setFirefighterForm({ ...firefighterForm, surname: e.target.value })}
-                                            placeholder="ex: Dupont"
+                                            placeholder="e.g., Smith"
                                             required
                                         />
                                         <FormControl fullWidth required>
-                                            <InputLabel>Caserne</InputLabel>
+                                            <InputLabel>Barrack</InputLabel>
                                             <Select
                                                 value={firefighterForm.caserneId}
                                                 onChange={(e) =>
                                                     setFirefighterForm({ ...firefighterForm, caserneId: e.target.value as string })
                                                 }
-                                                label="Caserne"
+                                                label="Barrack"
                                             >
                                                 {barracks.map((barrack) => (
                                                     <MenuItem key={barrack.id} value={barrack.id}>
@@ -891,28 +945,39 @@ const Admin = () => {
                                     </Stack>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setAddFirefighterOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleAddFirefighter} variant="contained" color="primary">
-                                        Ajouter
+                                    <Button onClick={() => setAddFirefighterOpen(false)} disabled={isAddingFirefighter}>Cancel</Button>
+                                    <Button onClick={handleAddFirefighter} variant="contained" color="primary" disabled={isAddingFirefighter}>
+                                        {isAddingFirefighter ? "Adding..." : "Add"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>
 
                             {/* Delete Confirmation Modal */}
-                            <Dialog open={deleteModalOpen} onClose={() => setDeleteModalOpen(false)} maxWidth="xs" fullWidth>
-                                <DialogTitle>Confirmer la suppression</DialogTitle>
+                            <Dialog 
+                                open={deleteModalOpen} 
+                                onClose={() => setDeleteModalOpen(false)} 
+                                maxWidth="xs" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isDeleting) {
+                                        e.preventDefault();
+                                        handleConfirmDelete();
+                                    }
+                                }}
+                            >
+                                <DialogTitle>Confirm Deletion</DialogTitle>
                                 <DialogContent>
                                     <Typography>
-                                        Êtes-vous sûr de vouloir supprimer <strong>{deleteTarget?.name}</strong> ?
+                                        Are you sure you want to delete <strong>{deleteTarget?.name}</strong>?
                                     </Typography>
                                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                                        Cette action est irréversible.
+                                        This action is irreversible.
                                     </Typography>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setDeleteModalOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleConfirmDelete} variant="contained" color="error">
-                                        Supprimer
+                                    <Button onClick={() => setDeleteModalOpen(false)} disabled={isDeleting}>Cancel</Button>
+                                    <Button onClick={handleConfirmDelete} variant="contained" color="error" disabled={isDeleting}>
+                                        {isDeleting ? "Deleting..." : "Delete"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>

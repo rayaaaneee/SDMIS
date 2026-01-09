@@ -19,13 +19,15 @@ const ApiTest = () => {
     const [error, setError] = useState<string | null>(null);
     const [lastFetch, setLastFetch] = useState<Date | null>(null);
 
+    const endpoint = "/api";
+
     const fetchApiRoot = async () => {
         setLoading(true);
         setError(null);
         setResponse(null);
 
         try {
-            const url = getApiUrl("/api");
+            const url = getApiUrl(endpoint);
             const res = await fetchWithAuth(url);
 
             if (!res.ok) {
@@ -79,7 +81,7 @@ const ApiTest = () => {
                             Endpoint:
                         </Typography>
                         <Typography variant="body2" fontFamily="monospace" sx={{ bgcolor: "grey.100", p: 1, borderRadius: 1 }}>
-                            {getApiUrl("/")}
+                            {getApiUrl(endpoint)}
                         </Typography>
                     </Box>
 

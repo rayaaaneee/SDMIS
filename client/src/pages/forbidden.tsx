@@ -16,10 +16,10 @@ const Forbidden = () => {
                         403
                     </Typography>
                     <Typography variant="h5" gutterBottom fontWeight={600}>
-                        Accès Refusé
+                        Access Denied
                     </Typography>
                     <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-                        Vous n'avez pas les permissions nécessaires pour accéder à cette page.
+                        You do not have the necessary permissions to access this page.
                     </Typography>
                     <Button
                         variant="contained"
@@ -27,7 +27,7 @@ const Forbidden = () => {
                         onClick={() => navigate('/')}
                         sx={{ minWidth: 200 }}
                     >
-                        Retour à l'accueil
+                        Return to Home
                     </Button>
                 </CardContent>
             </Card>

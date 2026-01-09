@@ -21,6 +21,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 class SecurityConfig {
 
     // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
+    // EXCEPT /api/user/** which requires authentication
     @Bean
     @Order(1)
     fun permitGetAndOptionsApiChain(http: HttpSecurity): SecurityFilterChain {
@@ -33,10 +34,18 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
+                // User endpoints require authentication (even for GET)
+                auth.requestMatchers("/api/user/**").authenticated()
                 // Permit GET and OPTIONS under /api/** explicitly
                 auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                 auth.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                 auth.anyRequest().permitAll()
+            }
+            .oauth2ResourceServer { oauth2 ->
+                oauth2.jwt { jwt ->
+                    jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter())
+                }
+                oauth2.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
             }
             .build()
     }

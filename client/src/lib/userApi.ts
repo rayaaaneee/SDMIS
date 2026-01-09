@@ -14,7 +14,8 @@ export interface UserProfile {
 }
 
 export interface UpdateProfileRequest {
-    name?: string;
+    firstName?: string;
+    lastName?: string;
     email?: string;
 }
 
@@ -60,7 +61,8 @@ export const changePassword = async (currentPassword: string, newPassword: strin
     });
     
     if (!response.ok) {
-        throw new Error(`Failed to change password: ${response.statusText}`);
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || `Failed to change password: ${response.statusText}`);
     }
     
     return await response.json();

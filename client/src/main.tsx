@@ -8,6 +8,7 @@ import "@/assets/css/maps.css";
 import App from "./app";
 
 import { AuthProvider } from "./contexts/auth/auth-provider";
+import { NotificationsProvider } from "./contexts/notifications/notifications-context";
 import { ModalProvider } from "./contexts/modal/modal-provider";
 
 createRoot(document.getElementById("root") as HTMLElement).render(
@@ -15,7 +16,9 @@ createRoot(document.getElementById("root") as HTMLElement).render(
         <BrowserRouter>
             <ModalProvider>
                 <AuthProvider>
-                    <App />
+                    <NotificationsProvider>
+                        <App />
+                    </NotificationsProvider>
                 </AuthProvider>
             </ModalProvider>
         </BrowserRouter>

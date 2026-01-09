@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useModal } from "@/hooks/use-modal";
 import {
     getUserProfile,
     updateUserProfile,
@@ -48,8 +47,7 @@ import {
 } from "@mui/icons-material";
 
 const Profile = () => {
-    const { isLoading } = useAuth();
-    const { showModal } = useModal();
+    const { isLoading, refreshUser } = useAuth();
 
     const [isEditing, setIsEditing] = useState(false);
     const [profile, setProfile] = useState<ApiUserProfile | null>(null);
@@ -57,7 +55,8 @@ const Profile = () => {
     const [formData, setFormData] = useState({
         username: "",
         email: "",
-        name: "",
+        firstName: "",
+        lastName: "",
     });
 
     // Snackbar state for notifications
@@ -119,7 +118,8 @@ const Profile = () => {
                 setFormData({
                     username: profileData.username,
                     email: profileData.email || "",
-                    name: profileData.name || "",
+                    firstName: profileData.firstName || "",
+                    lastName: profileData.lastName || "",
                 });
 
                 // Fetch 2FA status
@@ -127,7 +127,7 @@ const Profile = () => {
                 setTwoFAEnabled(twoFAStatus.enabled);
             } catch (err) {
                 console.error("Error fetching profile:", err);
-                showError("Erreur lors du chargement du profil. Veuillez réessayer.");
+                showError("Error loading profile. Please try again.");
                 // Set empty profile to allow page to display
                 setProfile({
                     username: "",
@@ -153,44 +153,53 @@ const Profile = () => {
         if (profile) {
             setFormData({
                 username: profile.username,
+                firstName: profile.firstName || "",
+                lastName: profile.lastName || "",
                 email: profile.email || "",
-                name: profile.name || "",
             });
         }
     };
 
-    const handleSave = () => {
-        showModal(
-            "Enregistrer les modifications",
-            "Voulez-vous vraiment enregistrer ces modifications ?",
-            {
-                confirmText: "Enregistrer",
-                cancelText: "Annuler",
-                onConfirm: async () => {
-                    try {
-                        const result = await updateUserProfile({
-                            name: formData.name || undefined,
-                            email: formData.email || undefined,
-                        });
-
-                        // Update local profile state
-                        if (profile) {
-                            setProfile({
-                                ...profile,
-                                name: formData.name,
-                                email: formData.email,
-                            });
-                        }
-
-                        setIsEditing(false);
-                        showSuccess(result.message || "Vos informations ont été mises à jour !");
-                    } catch (error) {
-                        console.error("Error updating profile:", error);
-                        showError("Impossible de sauvegarder les modifications.");
-                    }
-                },
+    const handleSave = async () => {
+        // Check if any changes were made
+        if (profile) {
+            const hasChanges = 
+                formData.firstName !== (profile.firstName || "") ||
+                formData.lastName !== (profile.lastName || "") ||
+                formData.email !== (profile.email || "");
+            
+            if (!hasChanges) {
+                setIsEditing(false);
+                setSnackbar({ open: true, message: "No changes to save", severity: "info" });
+                return;
             }
-        );
+        }
+
+        try {
+            const result = await updateUserProfile({
+                firstName: formData.firstName || undefined,
+                lastName: formData.lastName || undefined,
+                email: formData.email || undefined,
+            });
+
+            // Update local profile state
+            if (profile) {
+                setProfile({
+                    ...profile,
+                    firstName: formData.firstName,
+                    lastName: formData.lastName,
+                    email: formData.email,
+                    name: `${formData.firstName} ${formData.lastName}`.trim() || null,
+                });
+            }
+            // Refresh user data in AuthContext
+            await refreshUser();
+            setIsEditing(false);
+            showSuccess(result.message || "Your information has been updated!");
+        } catch (error) {
+            console.error("Error updating profile:", error);
+            showError("Unable to save changes.");
+        }
     };
 
     const handleChange = (field: string, value: string) => {
@@ -218,17 +227,17 @@ const Profile = () => {
 
         // Validation
         if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
-            setPasswordError("Veuillez remplir tous les champs");
+            setPasswordError("Please fill in all fields");
             return;
         }
 
         if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-            setPasswordError("Les mots de passe ne correspondent pas");
+            setPasswordError("Passwords do not match");
             return;
         }
 
         if (passwordForm.newPassword.length < 8) {
-            setPasswordError("Le nouveau mot de passe doit contenir au moins 8 caractères");
+            setPasswordError("New password must be at least 8 characters long");
             return;
         }
 
@@ -236,10 +245,11 @@ const Profile = () => {
         try {
             const result = await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
             setPasswordDialogOpen(false);
-            showSuccess(result.message || "Votre mot de passe a été modifié avec succès !");
+            showSuccess(result.message || "Your password has been changed successfully!");
         } catch (error) {
             console.error("Error changing password:", error);
-            setPasswordError("Erreur lors du changement de mot de passe. Vérifiez votre mot de passe actuel.");
+            const errorMessage = error instanceof Error ? error.message : "Error changing password. Check your current password.";
+            setPasswordError(errorMessage);
         } finally {
             setPasswordLoading(false);
         }
@@ -261,7 +271,7 @@ const Profile = () => {
                 setTwoFAData(data);
             } catch (error) {
                 console.error("Error enabling 2FA:", error);
-                setTwoFAError("Erreur lors de l'activation de 2FA");
+                setTwoFAError("Error enabling 2FA");
             } finally {
                 setTwoFALoading(false);
             }
@@ -278,7 +288,7 @@ const Profile = () => {
         setTwoFAError(null);
 
         if (!twoFACode || twoFACode.length !== 6) {
-            setTwoFAError("Veuillez entrer un code à 6 chiffres");
+            setTwoFAError("Please enter a 6-digit code");
             return;
         }
 
@@ -288,13 +298,13 @@ const Profile = () => {
             if (result.success === "true") {
                 setTwoFAEnabled(true);
                 setTwoFADialogOpen(false);
-                showSuccess(result.message || "Authentification à deux facteurs activée avec succès !");
+                showSuccess(result.message || "Two-factor authentication enabled successfully!");
             } else {
-                setTwoFAError(result.message || "Code invalide. Veuillez réessayer.");
+                setTwoFAError(result.message || "Invalid code. Please try again.");
             }
         } catch (error) {
             console.error("Error verifying 2FA:", error);
-            setTwoFAError("Erreur lors de la vérification du code");
+            setTwoFAError("Error verifying code");
         } finally {
             setTwoFALoading(false);
         }
@@ -306,10 +316,10 @@ const Profile = () => {
             const result = await disable2FA();
             setTwoFAEnabled(false);
             setTwoFADialogOpen(false);
-            showSuccess(result.message || "Authentification à deux facteurs désactivée !");
+            showSuccess(result.message || "Two-factor authentication disabled!");
         } catch (error) {
             console.error("Error disabling 2FA:", error);
-            setTwoFAError("Erreur lors de la désactivation de 2FA");
+            setTwoFAError("Error disabling 2FA");
         } finally {
             setTwoFALoading(false);
         }
@@ -330,7 +340,7 @@ const Profile = () => {
             >
                 <CircularProgress size={60} />
                 <Typography variant="h6" color="text.secondary" sx={{ mt: 3 }}>
-                    Chargement...
+                    Loading...
                 </Typography>
             </Box>
         );
@@ -359,7 +369,7 @@ const Profile = () => {
                             Mon Profil
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
-                            Gérez vos informations personnelles
+                            Manage your personal information
                         </Typography>
                     </Box>
 
@@ -379,7 +389,7 @@ const Profile = () => {
                                         <Stack spacing={2} alignItems="center">
                                             <CircularProgress />
                                             <Typography variant="body2" color="text.secondary">
-                                                Chargement du profil...
+                                                Loading profile...
                                             </Typography>
                                         </Stack>
                                     </Box>
@@ -403,10 +413,10 @@ const Profile = () => {
                                         {/* Username Field (Read-only) */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                Nom d'utilisateur
+                                                Username
                                             </Typography>
                                             <Typography variant="body1" color="text.primary">
-                                                {profile?.username || "Non défini"}
+                                                {profile?.username || "Not set"}
                                             </Typography>
                                         </Box>
 
@@ -425,27 +435,47 @@ const Profile = () => {
                                                 />
                                             ) : (
                                                 <Typography variant="body1" color="text.primary">
-                                                    {profile?.email || "Non défini"}
+                                                    {profile?.email || "Not set"}
                                                 </Typography>
                                             )}
                                         </Box>
 
-                                        {/* Name Field */}
+                                        {/* First Name Field */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                Nom complet
+                                                First Name
                                             </Typography>
                                             {isEditing ? (
                                                 <TextField
                                                     fullWidth
                                                     type="text"
-                                                    value={formData.name}
-                                                    onChange={(e) => handleChange("name", e.target.value)}
+                                                    value={formData.firstName}
+                                                    onChange={(e) => handleChange("firstName", e.target.value)}
                                                     variant="outlined"
                                                 />
                                             ) : (
                                                 <Typography variant="body1" color="text.primary">
-                                                    {profile?.name || "Non défini"}
+                                                    {profile?.firstName || "Not set"}
+                                                </Typography>
+                                            )}
+                                        </Box>
+
+                                        {/* Last Name Field */}
+                                        <Box>
+                                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                                Last Name
+                                            </Typography>
+                                            {isEditing ? (
+                                                <TextField
+                                                    fullWidth
+                                                    type="text"
+                                                    value={formData.lastName}
+                                                    onChange={(e) => handleChange("lastName", e.target.value)}
+                                                    variant="outlined"
+                                                />
+                                            ) : (
+                                                <Typography variant="body1" color="text.primary">
+                                                    {profile?.lastName || "Not set"}
                                                 </Typography>
                                             )}
                                         </Box>
@@ -462,7 +492,7 @@ const Profile = () => {
                                                         startIcon={<CancelIcon />}
                                                         onClick={handleCancel}
                                                     >
-                                                        Annuler
+                                                        Cancel
                                                     </Button>
                                                     <Button
                                                         variant="contained"
@@ -470,7 +500,7 @@ const Profile = () => {
                                                         startIcon={<SaveIcon />}
                                                         onClick={handleSave}
                                                     >
-                                                        Enregistrer
+                                                        Save
                                                     </Button>
                                                 </>
                                             ) : (
@@ -480,7 +510,7 @@ const Profile = () => {
                                                     startIcon={<EditIcon />}
                                                     onClick={handleEdit}
                                                 >
-                                                    Modifier
+                                                    Edit
                                                 </Button>
                                             )}
                                         </Box>
@@ -497,32 +527,32 @@ const Profile = () => {
                                 <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
                                     <SecurityIcon color="primary" sx={{ mr: 1 }} />
                                     <Typography variant="h6" fontWeight={600} color="primary">
-                                        Sécurité
+                                        Security
                                     </Typography>
                                 </Box>
                                 <Stack spacing={2}>
                                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                             <LockIcon fontSize="small" color="action" />
-                                            <Typography variant="body1">Mot de passe</Typography>
+                                            <Typography variant="body1">Password</Typography>
                                         </Box>
                                         <Button variant="outlined" size="small" onClick={handlePasswordDialogOpen}>
-                                            Modifier
+                                            Change
                                         </Button>
                                     </Box>
                                     <Divider />
                                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                             <SecurityIcon fontSize="small" color="action" />
-                                            <Typography variant="body1">Authentification à deux facteurs</Typography>
+                                            <Typography variant="body1">Two-Factor Authentication</Typography>
                                             {twoFAEnabled ? (
-                                                <Chip label="Activé" color="success" size="small" icon={<CheckCircleIcon />} />
+                                                <Chip label="Enabled" color="success" size="small" icon={<CheckCircleIcon />} />
                                             ) : (
-                                                <Chip label="Désactivé" color="warning" size="small" icon={<WarningIcon />} />
+                                                <Chip label="Disabled" color="warning" size="small" icon={<WarningIcon />} />
                                             )}
                                         </Box>
                                         <Button variant="outlined" size="small" onClick={handle2FADialogOpen}>
-                                            {twoFAEnabled ? "Gérer" : "Activer"}
+                                            {twoFAEnabled ? "Manage" : "Enable"}
                                         </Button>
                                     </Box>
                                 </Stack>
@@ -531,18 +561,29 @@ const Profile = () => {
                     </Paper>
 
                     {/* Password Change Dialog */}
-                    <Dialog open={passwordDialogOpen} onClose={handlePasswordDialogClose} maxWidth="sm" fullWidth>
+                    <Dialog
+                        open={passwordDialogOpen}
+                        onClose={handlePasswordDialogClose}
+                        maxWidth="sm"
+                        fullWidth
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" && !passwordLoading) {
+                                e.preventDefault();
+                                handlePasswordChange();
+                            }
+                        }}
+                    >
                         <DialogTitle>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <LockIcon color="primary" />
-                                <Typography variant="h6">Changer le mot de passe</Typography>
+                                <Typography variant="h6">Change Password</Typography>
                             </Box>
                         </DialogTitle>
                         <DialogContent>
                             <Stack spacing={3} sx={{ mt: 2 }}>
                                 {passwordError && <Alert severity="error">{passwordError}</Alert>}
                                 <TextField
-                                    label="Mot de passe actuel"
+                                    label="Current Password"
                                     type={showPasswords.current ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.currentPassword}
@@ -566,13 +607,13 @@ const Profile = () => {
                                     }}
                                 />
                                 <TextField
-                                    label="Nouveau mot de passe"
+                                    label="New Password"
                                     type={showPasswords.new ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.newPassword}
                                     onChange={(e) => setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
                                     required
-                                    helperText="Au moins 8 caractères"
+                                    helperText="At least 8 characters"
                                     InputProps={{
                                         endAdornment: (
                                             <InputAdornment position="end">
@@ -587,7 +628,7 @@ const Profile = () => {
                                     }}
                                 />
                                 <TextField
-                                    label="Confirmer le nouveau mot de passe"
+                                    label="Confirm New Password"
                                     type={showPasswords.confirm ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.confirmPassword}
@@ -614,7 +655,7 @@ const Profile = () => {
                         </DialogContent>
                         <DialogActions sx={{ p: 3 }}>
                             <Button onClick={handlePasswordDialogClose} disabled={passwordLoading}>
-                                Annuler
+                                Cancel
                             </Button>
                             <Button
                                 onClick={handlePasswordChange}
@@ -622,28 +663,42 @@ const Profile = () => {
                                 disabled={passwordLoading}
                                 startIcon={passwordLoading ? <CircularProgress size={20} /> : <SaveIcon />}
                             >
-                                Enregistrer
+                                Save
                             </Button>
                         </DialogActions>
                     </Dialog>
 
                     {/* 2FA Dialog */}
-                    <Dialog open={twoFADialogOpen} onClose={handle2FADialogClose} maxWidth="sm" fullWidth>
+                    <Dialog
+                        open={twoFADialogOpen}
+                        onClose={handle2FADialogClose}
+                        maxWidth="sm"
+                        fullWidth
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" && !twoFALoading) {
+                                e.preventDefault();
+                                if (twoFAStep === "setup" && !twoFAEnabled && twoFAData && twoFACode) {
+                                    handleVerify2FA();
+                                } else if (twoFAStep === "initial" && twoFAEnabled) {
+                                    handleDisable2FA();
+                                }
+                            }
+                        }}
+                    >
                         <DialogTitle>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <SecurityIcon color="primary" />
-                                <Typography variant="h6">Authentification à deux facteurs</Typography>
+                                <Typography variant="h6">Two-Factor Authentication</Typography>
                             </Box>
                         </DialogTitle>
                         <DialogContent>
                             {twoFAStep === "initial" && twoFAEnabled && (
                                 <Stack spacing={3} sx={{ mt: 2 }}>
                                     <Alert severity="success">
-                                        L'authentification à deux facteurs est actuellement activée sur votre compte.
+                                        Two-factor authentication is currently enabled on your account.
                                     </Alert>
                                     <Typography variant="body2" color="text.secondary">
-                                        Vous pouvez désactiver l'authentification à deux facteurs si vous ne souhaitez plus
-                                        l'utiliser.
+                                        You can disable two-factor authentication if you no longer wish to use it.
                                     </Typography>
                                 </Stack>
                             )}
@@ -658,8 +713,7 @@ const Profile = () => {
                                     ) : twoFAData ? (
                                         <>
                                             <Alert severity="info">
-                                                Scannez ce QR code avec votre application d'authentification (Google Authenticator,
-                                                Authy, etc.)
+                                                Scan this QR code with your authentication app (Google Authenticator, Authy, etc.)
                                             </Alert>
                                             <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
                                                 <img
@@ -672,18 +726,18 @@ const Profile = () => {
                                             </Box>
                                             <Paper sx={{ p: 2, bgcolor: "grey.100" }}>
                                                 <Typography variant="caption" color="text.secondary">
-                                                    Secret manuel (si vous ne pouvez pas scanner le QR code) :
+                                                    Manual secret (if you can't scan the QR code):
                                                 </Typography>
                                                 <Typography variant="body2" fontFamily="monospace" sx={{ mt: 1, wordBreak: "break-all" }}>
                                                     {twoFAData.secret}
                                                 </Typography>
                                             </Paper>
                                             <TextField
-                                                label="Code de vérification"
+                                                label="Verification Code"
                                                 fullWidth
                                                 value={twoFACode}
                                                 onChange={(e) => setTwoFACode(e.target.value)}
-                                                helperText="Entrez le code à 6 chiffres de votre application"
+                                                helperText="Enter the 6-digit code from your app"
                                                 inputProps={{ maxLength: 6 }}
                                             />
                                         </>
@@ -693,7 +747,7 @@ const Profile = () => {
                         </DialogContent>
                         <DialogActions sx={{ p: 3 }}>
                             <Button onClick={handle2FADialogClose} disabled={twoFALoading}>
-                                Annuler
+                                Cancel
                             </Button>
 
                             {twoFAStep === "initial" && twoFAEnabled && (
@@ -704,7 +758,7 @@ const Profile = () => {
                                     disabled={twoFALoading}
                                     startIcon={twoFALoading ? <CircularProgress size={20} /> : null}
                                 >
-                                    Désactiver
+                                    Disable
                                 </Button>
                             )}
 
@@ -715,7 +769,7 @@ const Profile = () => {
                                     disabled={twoFALoading || !twoFACode}
                                     startIcon={twoFALoading ? <CircularProgress size={20} /> : <CheckCircleIcon />}
                                 >
-                                    Vérifier et Activer
+                                    Verify and Enable
                                 </Button>
                             )}
                         </DialogActions>
