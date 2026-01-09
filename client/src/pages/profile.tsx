@@ -1,17 +1,16 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useModal } from "@/hooks/use-modal";
-import keycloak from "@/auth/keycloak";
-import { 
-    getUserProfile, 
-    updateUserProfile, 
+import {
+    getUserProfile,
+    updateUserProfile,
     changePassword,
     enable2FA,
     verify2FA,
     disable2FA,
     get2FAStatus,
     type UserProfile as ApiUserProfile,
-    type Enable2FAResponse
+    type Enable2FAResponse,
 } from "@/lib/userApi";
 import {
     Container,
@@ -49,9 +48,9 @@ import {
 } from "@mui/icons-material";
 
 const Profile = () => {
-    const { user, isLoading } = useAuth();
+    const { isLoading } = useAuth();
     const { showModal } = useModal();
-    
+
     const [isEditing, setIsEditing] = useState(false);
     const [profile, setProfile] = useState<ApiUserProfile | null>(null);
     const [loading, setProfileLoading] = useState(true);
@@ -65,7 +64,7 @@ const Profile = () => {
     const [snackbar, setSnackbar] = useState<{
         open: boolean;
         message: string;
-        severity: 'success' | 'error' | 'info' | 'warning';
+        severity: "success" | "error" | "info" | "warning";
     }>({ open: false, message: "", severity: "info" });
 
     // Password change dialog state
@@ -102,7 +101,7 @@ const Profile = () => {
     };
 
     const handleCloseSnackbar = () => {
-        setSnackbar(prev => ({ ...prev, open: false }));
+        setSnackbar((prev) => ({ ...prev, open: false }));
     };
 
     // Fetch user profile on mount
@@ -110,10 +109,10 @@ const Profile = () => {
         if (isLoading) {
             return;
         }
-        
+
         const fetchProfile = async () => {
             setProfileLoading(true);
-            
+
             try {
                 const profileData = await getUserProfile();
                 setProfile(profileData);
@@ -141,7 +140,7 @@ const Profile = () => {
                 setProfileLoading(false);
             }
         };
-        
+
         fetchProfile();
     }, [isLoading]);
 
@@ -193,9 +192,9 @@ const Profile = () => {
             }
         );
     };
-    
+
     const handleChange = (field: string, value: string) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+        setFormData((prev) => ({ ...prev, [field]: value }));
     };
 
     // Password change handlers
@@ -321,12 +320,12 @@ const Profile = () => {
         return (
             <Box
                 sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: '100vh',
-                    bgcolor: 'background.default',
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minHeight: "100vh",
+                    bgcolor: "background.default",
                 }}
             >
                 <CircularProgress size={60} />
@@ -339,11 +338,11 @@ const Profile = () => {
 
     // Always show the page, even if profile failed to load
     return (
-        <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', py: 4 }}>
+        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: 4 }}>
             <Container maxWidth="lg">
                 <Stack spacing={4}>
                     {/* Header */}
-                    <Box sx={{ textAlign: 'center', mb: 2 }}>
+                    <Box sx={{ textAlign: "center", mb: 2 }}>
                         <Typography
                             variant="h3"
                             component="h1"
@@ -352,9 +351,9 @@ const Profile = () => {
                                 fontWeight: 700,
                                 background: (theme) =>
                                     `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-                                backgroundClip: 'text',
-                                WebkitBackgroundClip: 'text',
-                                WebkitTextFillColor: 'transparent',
+                                backgroundClip: "text",
+                                WebkitBackgroundClip: "text",
+                                WebkitTextFillColor: "transparent",
                             }}
                         >
                             Mon Profil
@@ -366,10 +365,17 @@ const Profile = () => {
 
                     {/* Profile Section */}
                     <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
-                        <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
+                        <Card elevation={0} sx={{ bgcolor: "background.default", borderRadius: 2 }}>
                             <CardContent>
                                 {loading ? (
-                                    <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
+                                    <Box
+                                        sx={{
+                                            display: "flex",
+                                            justifyContent: "center",
+                                            alignItems: "center",
+                                            minHeight: 400,
+                                        }}
+                                    >
                                         <Stack spacing={2} alignItems="center">
                                             <CircularProgress />
                                             <Typography variant="body2" color="text.secondary">
@@ -378,107 +384,107 @@ const Profile = () => {
                                         </Stack>
                                     </Box>
                                 ) : (
-                                <Stack spacing={3}>
-                                    {/* Avatar Section */}
-                                    <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-                                        <Avatar
-                                            sx={{
-                                                width: 120,
-                                                height: 120,
-                                                bgcolor: 'primary.main',
-                                                fontSize: '3rem',
-                                                fontWeight: 700,
-                                            }}
-                                        >
-                                            {profile.username?.charAt(0).toUpperCase() || "U"}
-                                        </Avatar>
-                                    </Box>
+                                    <Stack spacing={3}>
+                                        {/* Avatar Section */}
+                                        <Box sx={{ display: "flex", justifyContent: "center", mb: 2 }}>
+                                            <Avatar
+                                                sx={{
+                                                    width: 120,
+                                                    height: 120,
+                                                    bgcolor: "primary.main",
+                                                    fontSize: "3rem",
+                                                    fontWeight: 700,
+                                                }}
+                                            >
+                                                {profile?.username?.charAt(0).toUpperCase() || "U"}
+                                            </Avatar>
+                                        </Box>
 
-                                    {/* Username Field (Read-only) */}
-                                    <Box>
-                                        <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                            Nom d'utilisateur
-                                        </Typography>
-                                        <Typography variant="body1" color="text.primary">
-                                            {profile.username || "Non défini"}
-                                        </Typography>
-                                    </Box>
-
-                                    {/* Email Field */}
-                                    <Box>
-                                        <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                            Email
-                                        </Typography>
-                                        {isEditing ? (
-                                            <TextField
-                                                fullWidth
-                                                type="email"
-                                                value={formData.email}
-                                                onChange={(e) => handleChange("email", e.target.value)}
-                                                variant="outlined"
-                                            />
-                                        ) : (
-                                            <Typography variant="body1" color="text.primary">
-                                                {profile.email || "Non défini"}
+                                        {/* Username Field (Read-only) */}
+                                        <Box>
+                                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                                Nom d'utilisateur
                                             </Typography>
-                                        )}
-                                    </Box>
-
-                                    {/* Name Field */}
-                                    <Box>
-                                        <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                            Nom complet
-                                        </Typography>
-                                        {isEditing ? (
-                                            <TextField
-                                                fullWidth
-                                                type="text"
-                                                value={formData.name}
-                                                onChange={(e) => handleChange("name", e.target.value)}
-                                                variant="outlined"
-                                            />
-                                        ) : (
                                             <Typography variant="body1" color="text.primary">
-                                                {profile.name || "Non défini"}
+                                                {profile?.username || "Non défini"}
                                             </Typography>
-                                        )}
-                                    </Box>
+                                        </Box>
 
-                                    <Divider sx={{ my: 2 }} />
-
-                                    {/* Action Buttons */}
-                                    <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
-                                        {isEditing ? (
-                                            <>
-                                                <Button
+                                        {/* Email Field */}
+                                        <Box>
+                                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                                Email
+                                            </Typography>
+                                            {isEditing ? (
+                                                <TextField
+                                                    fullWidth
+                                                    type="email"
+                                                    value={formData.email}
+                                                    onChange={(e) => handleChange("email", e.target.value)}
                                                     variant="outlined"
-                                                    color="inherit"
-                                                    startIcon={<CancelIcon />}
-                                                    onClick={handleCancel}
-                                                >
-                                                    Annuler
-                                                </Button>
+                                                />
+                                            ) : (
+                                                <Typography variant="body1" color="text.primary">
+                                                    {profile?.email || "Non défini"}
+                                                </Typography>
+                                            )}
+                                        </Box>
+
+                                        {/* Name Field */}
+                                        <Box>
+                                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                                Nom complet
+                                            </Typography>
+                                            {isEditing ? (
+                                                <TextField
+                                                    fullWidth
+                                                    type="text"
+                                                    value={formData.name}
+                                                    onChange={(e) => handleChange("name", e.target.value)}
+                                                    variant="outlined"
+                                                />
+                                            ) : (
+                                                <Typography variant="body1" color="text.primary">
+                                                    {profile?.name || "Non défini"}
+                                                </Typography>
+                                            )}
+                                        </Box>
+
+                                        <Divider sx={{ my: 2 }} />
+
+                                        {/* Action Buttons */}
+                                        <Box sx={{ display: "flex", gap: 2, justifyContent: "flex-end" }}>
+                                            {isEditing ? (
+                                                <>
+                                                    <Button
+                                                        variant="outlined"
+                                                        color="inherit"
+                                                        startIcon={<CancelIcon />}
+                                                        onClick={handleCancel}
+                                                    >
+                                                        Annuler
+                                                    </Button>
+                                                    <Button
+                                                        variant="contained"
+                                                        color="primary"
+                                                        startIcon={<SaveIcon />}
+                                                        onClick={handleSave}
+                                                    >
+                                                        Enregistrer
+                                                    </Button>
+                                                </>
+                                            ) : (
                                                 <Button
                                                     variant="contained"
                                                     color="primary"
-                                                    startIcon={<SaveIcon />}
-                                                    onClick={handleSave}
+                                                    startIcon={<EditIcon />}
+                                                    onClick={handleEdit}
                                                 >
-                                                    Enregistrer
+                                                    Modifier
                                                 </Button>
-                                            </>
-                                        ) : (
-                                            <Button
-                                                variant="contained"
-                                                color="primary"
-                                                startIcon={<EditIcon />}
-                                                onClick={handleEdit}
-                                            >
-                                                Modifier
-                                            </Button>
-                                        )}
-                                    </Box>
-                                </Stack>
+                                            )}
+                                        </Box>
+                                    </Stack>
                                 )}
                             </CardContent>
                         </Card>
@@ -486,54 +492,36 @@ const Profile = () => {
 
                     {/* Security Card */}
                     <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
-                        <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
+                        <Card elevation={0} sx={{ bgcolor: "background.default", borderRadius: 2 }}>
                             <CardContent>
-                                <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+                                <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
                                     <SecurityIcon color="primary" sx={{ mr: 1 }} />
                                     <Typography variant="h6" fontWeight={600} color="primary">
                                         Sécurité
                                     </Typography>
                                 </Box>
                                 <Stack spacing={2}>
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                             <LockIcon fontSize="small" color="action" />
                                             <Typography variant="body1">Mot de passe</Typography>
                                         </Box>
-                                        <Button
-                                            variant="outlined"
-                                            size="small"
-                                            onClick={handlePasswordDialogOpen}
-                                        >
+                                        <Button variant="outlined" size="small" onClick={handlePasswordDialogOpen}>
                                             Modifier
                                         </Button>
                                     </Box>
                                     <Divider />
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                             <SecurityIcon fontSize="small" color="action" />
                                             <Typography variant="body1">Authentification à deux facteurs</Typography>
                                             {twoFAEnabled ? (
-                                                <Chip
-                                                    label="Activé"
-                                                    color="success"
-                                                    size="small"
-                                                    icon={<CheckCircleIcon />}
-                                                />
+                                                <Chip label="Activé" color="success" size="small" icon={<CheckCircleIcon />} />
                                             ) : (
-                                                <Chip
-                                                    label="Désactivé"
-                                                    color="warning"
-                                                    size="small"
-                                                    icon={<WarningIcon />}
-                                                />
+                                                <Chip label="Désactivé" color="warning" size="small" icon={<WarningIcon />} />
                                             )}
                                         </Box>
-                                        <Button
-                                            variant="outlined"
-                                            size="small"
-                                            onClick={handle2FADialogOpen}
-                                        >
+                                        <Button variant="outlined" size="small" onClick={handle2FADialogOpen}>
                                             {twoFAEnabled ? "Gérer" : "Activer"}
                                         </Button>
                                     </Box>
@@ -545,28 +533,30 @@ const Profile = () => {
                     {/* Password Change Dialog */}
                     <Dialog open={passwordDialogOpen} onClose={handlePasswordDialogClose} maxWidth="sm" fullWidth>
                         <DialogTitle>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <LockIcon color="primary" />
                                 <Typography variant="h6">Changer le mot de passe</Typography>
                             </Box>
                         </DialogTitle>
                         <DialogContent>
                             <Stack spacing={3} sx={{ mt: 2 }}>
-                                {passwordError && (
-                                    <Alert severity="error">{passwordError}</Alert>
-                                )}
+                                {passwordError && <Alert severity="error">{passwordError}</Alert>}
                                 <TextField
                                     label="Mot de passe actuel"
                                     type={showPasswords.current ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.currentPassword}
-                                    onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
+                                    onChange={(e) =>
+                                        setPasswordForm((prev) => ({ ...prev, currentPassword: e.target.value }))
+                                    }
                                     required
                                     InputProps={{
                                         endAdornment: (
                                             <InputAdornment position="end">
                                                 <IconButton
-                                                    onClick={() => setShowPasswords(prev => ({ ...prev, current: !prev.current }))}
+                                                    onClick={() =>
+                                                        setShowPasswords((prev) => ({ ...prev, current: !prev.current }))
+                                                    }
                                                     edge="end"
                                                 >
                                                     {showPasswords.current ? <VisibilityOffIcon /> : <VisibilityIcon />}
@@ -580,14 +570,14 @@ const Profile = () => {
                                     type={showPasswords.new ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.newPassword}
-                                    onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                                    onChange={(e) => setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
                                     required
                                     helperText="Au moins 8 caractères"
                                     InputProps={{
                                         endAdornment: (
                                             <InputAdornment position="end">
                                                 <IconButton
-                                                    onClick={() => setShowPasswords(prev => ({ ...prev, new: !prev.new }))}
+                                                    onClick={() => setShowPasswords((prev) => ({ ...prev, new: !prev.new }))}
                                                     edge="end"
                                                 >
                                                     {showPasswords.new ? <VisibilityOffIcon /> : <VisibilityIcon />}
@@ -601,13 +591,17 @@ const Profile = () => {
                                     type={showPasswords.confirm ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.confirmPassword}
-                                    onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                                    onChange={(e) =>
+                                        setPasswordForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
+                                    }
                                     required
                                     InputProps={{
                                         endAdornment: (
                                             <InputAdornment position="end">
                                                 <IconButton
-                                                    onClick={() => setShowPasswords(prev => ({ ...prev, confirm: !prev.confirm }))}
+                                                    onClick={() =>
+                                                        setShowPasswords((prev) => ({ ...prev, confirm: !prev.confirm }))
+                                                    }
                                                     edge="end"
                                                 >
                                                     {showPasswords.confirm ? <VisibilityOffIcon /> : <VisibilityIcon />}
@@ -636,11 +630,9 @@ const Profile = () => {
                     {/* 2FA Dialog */}
                     <Dialog open={twoFADialogOpen} onClose={handle2FADialogClose} maxWidth="sm" fullWidth>
                         <DialogTitle>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <SecurityIcon color="primary" />
-                                <Typography variant="h6">
-                                    Authentification à deux facteurs
-                                </Typography>
+                                <Typography variant="h6">Authentification à deux facteurs</Typography>
                             </Box>
                         </DialogTitle>
                         <DialogContent>
@@ -650,36 +642,39 @@ const Profile = () => {
                                         L'authentification à deux facteurs est actuellement activée sur votre compte.
                                     </Alert>
                                     <Typography variant="body2" color="text.secondary">
-                                        Vous pouvez désactiver l'authentification à deux facteurs si vous ne souhaitez plus l'utiliser.
+                                        Vous pouvez désactiver l'authentification à deux facteurs si vous ne souhaitez plus
+                                        l'utiliser.
                                     </Typography>
                                 </Stack>
                             )}
+
                             {twoFAStep === "setup" && !twoFAEnabled && (
                                 <Stack spacing={3} sx={{ mt: 2 }}>
-                                    {twoFAError && (
-                                        <Alert severity="error">{twoFAError}</Alert>
-                                    )}
+                                    {twoFAError && <Alert severity="error">{twoFAError}</Alert>}
                                     {twoFALoading ? (
-                                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                        <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
                                             <CircularProgress />
                                         </Box>
                                     ) : twoFAData ? (
                                         <>
                                             <Alert severity="info">
-                                                Scannez ce QR code avec votre application d'authentification (Google Authenticator, Authy, etc.)
+                                                Scannez ce QR code avec votre application d'authentification (Google Authenticator,
+                                                Authy, etc.)
                                             </Alert>
-                                            <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-                                                <img 
-                                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(twoFAData.qrCode)}`}
+                                            <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
+                                                <img
+                                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+                                                        twoFAData.qrCode
+                                                    )}`}
                                                     alt="QR Code"
-                                                    style={{ maxWidth: '200px' }}
+                                                    style={{ maxWidth: "200px" }}
                                                 />
                                             </Box>
-                                            <Paper sx={{ p: 2, bgcolor: 'grey.100' }}>
+                                            <Paper sx={{ p: 2, bgcolor: "grey.100" }}>
                                                 <Typography variant="caption" color="text.secondary">
                                                     Secret manuel (si vous ne pouvez pas scanner le QR code) :
                                                 </Typography>
-                                                <Typography variant="body2" fontFamily="monospace" sx={{ mt: 1, wordBreak: 'break-all' }}>
+                                                <Typography variant="body2" fontFamily="monospace" sx={{ mt: 1, wordBreak: "break-all" }}>
                                                     {twoFAData.secret}
                                                 </Typography>
                                             </Paper>
@@ -700,6 +695,7 @@ const Profile = () => {
                             <Button onClick={handle2FADialogClose} disabled={twoFALoading}>
                                 Annuler
                             </Button>
+
                             {twoFAStep === "initial" && twoFAEnabled && (
                                 <Button
                                     onClick={handleDisable2FA}
@@ -711,6 +707,7 @@ const Profile = () => {
                                     Désactiver
                                 </Button>
                             )}
+
                             {twoFAStep === "setup" && !twoFAEnabled && twoFAData && (
                                 <Button
                                     onClick={handleVerify2FA}
@@ -729,14 +726,9 @@ const Profile = () => {
                         open={snackbar.open}
                         autoHideDuration={5000}
                         onClose={handleCloseSnackbar}
-                        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                     >
-                        <Alert
-                            onClose={handleCloseSnackbar}
-                            severity={snackbar.severity}
-                            variant="filled"
-                            sx={{ width: '100%' }}
-                        >
+                        <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} variant="filled" sx={{ width: "100%" }}>
                             {snackbar.message}
                         </Alert>
                     </Snackbar>

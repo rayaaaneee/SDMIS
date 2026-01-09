@@ -16,7 +16,6 @@ import {
     Chip,
     Alert,
     AlertTitle,
-    Paper,
 } from "@mui/material";
 import {
     Refresh as RefreshIcon,
@@ -28,8 +27,21 @@ import {
     Code as CodeIcon,
     Lightbulb as LightbulbIcon,
 } from "@mui/icons-material";
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { materialLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { materialLight } from "react-syntax-highlighter/dist/esm/styles/prism";
+
+type StatusChipProps = { status: boolean };
+
+function StatusChip({ status }: StatusChipProps) {
+    return (
+        <Chip
+            icon={status ? <CheckIcon /> : <CancelIcon />}
+            label={status ? "Oui" : "Non"}
+            color={status ? "success" : "error"}
+            size="small"
+        />
+    );
+}
 
 /**
  * Debug page to troubleshoot user data and authentication issues
@@ -41,27 +53,18 @@ const AuthDebug = () => {
         window.location.reload();
     };
 
-    const StatusChip = ({ status }: { status: boolean }) => (
-        <Chip
-            icon={status ? <CheckIcon /> : <CancelIcon />}
-            label={status ? "Oui" : "Non"}
-            color={status ? "success" : "error"}
-            size="small"
-        />
-    );
-
     return (
         <Box
             sx={{
-                minHeight: '100vh',
-                bgcolor: 'background.default',
+                minHeight: "100vh",
+                bgcolor: "background.default",
                 py: 4,
             }}
         >
             <Container maxWidth="lg">
                 <Stack spacing={4}>
                     {/* Header */}
-                    <Box sx={{ textAlign: 'center' }}>
+                    <Box sx={{ textAlign: "center" }}>
                         <Typography
                             variant="h3"
                             component="h1"
@@ -70,9 +73,9 @@ const AuthDebug = () => {
                                 fontWeight: 700,
                                 background: (theme) =>
                                     `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-                                backgroundClip: 'text',
-                                WebkitBackgroundClip: 'text',
-                                WebkitTextFillColor: 'transparent',
+                                backgroundClip: "text",
+                                WebkitBackgroundClip: "text",
+                                WebkitTextFillColor: "transparent",
                             }}
                         >
                             Débogage d'Authentification
@@ -146,19 +149,19 @@ const AuthDebug = () => {
                                         <TableBody>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>Nom d'utilisateur</TableCell>
-                                                <TableCell sx={{ color: user.username ? 'text.primary' : 'error.main' }}>
+                                                <TableCell sx={{ color: user.username ? "text.primary" : "error.main" }}>
                                                     {user.username || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
-                                                <TableCell sx={{ color: user.email ? 'text.primary' : 'error.main' }}>
+                                                <TableCell sx={{ color: user.email ? "text.primary" : "error.main" }}>
                                                     {user.email || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>Nom complet</TableCell>
-                                                <TableCell sx={{ color: user.name ? 'text.primary' : 'error.main' }}>
+                                                <TableCell sx={{ color: user.name ? "text.primary" : "error.main" }}>
                                                     {user.name || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
@@ -166,9 +169,7 @@ const AuthDebug = () => {
                                     </Table>
                                 </TableContainer>
                             ) : (
-                                <Alert severity="error">
-                                    L'objet utilisateur est null ou undefined
-                                </Alert>
+                                <Alert severity="error">L'objet utilisateur est null ou undefined</Alert>
                             )}
                         </CardContent>
                     </Card>
@@ -224,41 +225,49 @@ const AuthDebug = () => {
                                         <TableBody>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>preferred_username</TableCell>
-                                                <TableCell sx={{ color: keycloak.tokenParsed.preferred_username ? 'text.primary' : 'error.main' }}>
+                                                <TableCell
+                                                    sx={{
+                                                        color: keycloak.tokenParsed.preferred_username
+                                                            ? "text.primary"
+                                                            : "error.main",
+                                                    }}
+                                                >
                                                     {keycloak.tokenParsed.preferred_username || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>email</TableCell>
-                                                <TableCell sx={{ color: keycloak.tokenParsed.email ? 'text.primary' : 'error.main' }}>
+                                                <TableCell
+                                                    sx={{
+                                                        color: keycloak.tokenParsed.email ? "text.primary" : "error.main",
+                                                    }}
+                                                >
                                                     {keycloak.tokenParsed.email || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>name</TableCell>
-                                                <TableCell sx={{ color: keycloak.tokenParsed.name ? 'text.primary' : 'error.main' }}>
+                                                <TableCell
+                                                    sx={{
+                                                        color: keycloak.tokenParsed.name ? "text.primary" : "error.main",
+                                                    }}
+                                                >
                                                     {keycloak.tokenParsed.name || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>given_name</TableCell>
-                                                <TableCell>
-                                                    {keycloak.tokenParsed.given_name || "N/A"}
-                                                </TableCell>
+                                                <TableCell>{keycloak.tokenParsed.given_name || "N/A"}</TableCell>
                                             </TableRow>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>family_name</TableCell>
-                                                <TableCell>
-                                                    {keycloak.tokenParsed.family_name || "N/A"}
-                                                </TableCell>
+                                                <TableCell>{keycloak.tokenParsed.family_name || "N/A"}</TableCell>
                                             </TableRow>
                                         </TableBody>
                                     </Table>
                                 </TableContainer>
                             ) : (
-                                <Alert severity="error">
-                                    Le token analysé est null ou undefined
-                                </Alert>
+                                <Alert severity="error">Le token analysé est null ou undefined</Alert>
                             )}
                         </CardContent>
                     </Card>
@@ -275,21 +284,21 @@ const AuthDebug = () => {
                             <Box
                                 sx={{
                                     borderRadius: 2,
-                                    overflow: 'hidden',
+                                    overflow: "hidden",
                                     border: 1,
-                                    borderColor: 'grey.300',
-                                    '& pre': {
-                                        margin: '0 !important',
-                                        borderRadius: '8px !important',
-                                    }
+                                    borderColor: "grey.300",
+                                    "& pre": {
+                                        margin: "0 !important",
+                                        borderRadius: "8px !important",
+                                    },
                                 }}
                             >
                                 <SyntaxHighlighter
                                     language="json"
                                     style={materialLight}
                                     customStyle={{
-                                        fontSize: '0.875rem',
-                                        maxHeight: '400px',
+                                        fontSize: "0.875rem",
+                                        maxHeight: "400px",
                                         margin: 0,
                                     }}
                                 >
@@ -300,7 +309,7 @@ const AuthDebug = () => {
                     </Card>
 
                     {/* Recommendations */}
-                    <Card elevation={3} sx={{ borderLeft: 4, borderColor: 'warning.main' }}>
+                    <Card elevation={3} sx={{ borderLeft: 4, borderColor: "warning.main" }}>
                         <CardContent>
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
                                 <LightbulbIcon color="warning" />
@@ -319,24 +328,30 @@ const AuthDebug = () => {
                                         <strong>Token non analysé</strong> - Vérifiez l'initialisation de Keycloak
                                     </Alert>
                                 )}
-                                {isAuthenticated && keycloak.tokenParsed && !keycloak.tokenParsed.preferred_username && (
-                                    <Alert severity="warning">
-                                        <strong>Nom d'utilisateur manquant</strong> - Vérifiez les mappeurs utilisateur Keycloak
-                                    </Alert>
-                                )}
+                                {isAuthenticated &&
+                                    keycloak.tokenParsed &&
+                                    !keycloak.tokenParsed.preferred_username && (
+                                        <Alert severity="warning">
+                                            <strong>Nom d'utilisateur manquant</strong> - Vérifiez les mappeurs utilisateur
+                                            Keycloak
+                                        </Alert>
+                                    )}
                                 {isAuthenticated && keycloak.tokenParsed && !keycloak.tokenParsed.email && (
                                     <Alert severity="warning">
-                                        <strong>Email manquant</strong> - Vérifiez le profil utilisateur et les mappeurs Keycloak
+                                        <strong>Email manquant</strong> - Vérifiez le profil utilisateur et les mappeurs
+                                        Keycloak
                                     </Alert>
                                 )}
                                 {isAuthenticated && user && !user.username && !user.email && !user.name && (
                                     <Alert severity="error">
-                                        <strong>Tous les champs utilisateur sont null</strong> - Les revendications du token sont manquantes, vérifiez les mappeurs client Keycloak
+                                        <strong>Tous les champs utilisateur sont null</strong> - Les revendications du token
+                                        sont manquantes, vérifiez les mappeurs client Keycloak
                                     </Alert>
                                 )}
                                 {isAuthenticated && !user && (
                                     <Alert severity="error">
-                                        <strong>Le contexte utilisateur est null</strong> - L'AuthProvider ne définit peut-être pas correctement l'état de l'utilisateur
+                                        <strong>Le contexte utilisateur est null</strong> - L'AuthProvider ne définit peut-être
+                                        pas correctement l'état de l'utilisateur
                                     </Alert>
                                 )}
                                 {!isLoading && isAuthenticated && user && user.username && (

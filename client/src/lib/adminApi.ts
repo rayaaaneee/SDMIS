@@ -6,6 +6,35 @@ import type { Vehicle, Barracks, Firefighter } from "@/model/database";
  * Admin API service for managing vehicles, barracks, and firefighters
  */
 
+type ApiVehicle = {
+    id: number;
+    licensePlate?: string | null;
+    availability?: boolean | null;
+    status?: string | null;
+    barracks?: unknown;
+    latitude?: number | null;
+    longitude?: number | null;
+};
+
+type ApiBarracks = {
+    id: number;
+    name: string;
+    parkingCapacity: number;
+    latitude: number;
+    longitude: number;
+};
+
+type ApiFirefighter = {
+    id: number;
+    firstName?: string | null;
+    surname?: string | null;
+    barracks?: unknown;
+};
+
+function asArray<T>(value: unknown): T[] {
+    return Array.isArray(value) ? (value as T[]) : [];
+}
+
 // ============= VEHICLES =============
 
 export const getAllVehicles = async (): Promise<Vehicle[]> => {
@@ -13,17 +42,19 @@ export const getAllVehicles = async (): Promise<Vehicle[]> => {
     if (!response.ok) {
         throw new Error(`Failed to fetch vehicles: ${response.statusText}`);
     }
-    const data = await response.json();
-    
+
+    const raw: unknown = await response.json();
+    const data = asArray<ApiVehicle>(raw);
+
     // Map API response to frontend Vehicle type
-    return data.map((v: any) => ({
+    return data.map((v) => ({
         id: v.id,
-        licensePlate: v.licensePlate || "",
+        licensePlate: v.licensePlate ?? "",
         availability: v.availability ? "available" : "unavailable",
-        status: v.status || "",
-        barracks: v.barracks || {},
-        latitude: v.latitude,
-        longitude: v.longitude,
+        status: v.status ?? "",
+        barracks: (v.barracks ?? {}) as Barracks,
+        latitude: v.latitude ?? undefined,
+        longitude: v.longitude ?? undefined,
     }));
 };
 
@@ -42,13 +73,15 @@ export const createVehicle = async (vehicle: Omit<Vehicle, "id">): Promise<Vehic
         throw new Error(`Failed to create vehicle: ${response.statusText}`);
     }
 
-    const data = await response.json();
+    const data: unknown = await response.json();
+    const v = data as ApiVehicle;
+
     return {
-        id: data.id,
-        licensePlate: data.licensePlate || "",
-        availability: data.availability ? "available" : "unavailable",
-        status: data.status || "",
-        barracks: data.barracks || {},
+        id: v.id,
+        licensePlate: v.licensePlate ?? "",
+        availability: v.availability ? "available" : "unavailable",
+        status: v.status ?? "",
+        barracks: (v.barracks ?? {}) as Barracks,
     };
 };
 
@@ -65,13 +98,15 @@ export const updateVehicle = async (id: number, vehicle: Partial<Vehicle>): Prom
         throw new Error(`Failed to update vehicle: ${response.statusText}`);
     }
 
-    const data = await response.json();
+    const data: unknown = await response.json();
+    const v = data as ApiVehicle;
+
     return {
-        id: data.id,
-        licensePlate: data.licensePlate || "",
-        availability: data.availability ? "available" : "unavailable",
-        status: data.status || "",
-        barracks: data.barracks || {},
+        id: v.id,
+        licensePlate: v.licensePlate ?? "",
+        availability: v.availability ? "available" : "unavailable",
+        status: v.status ?? "",
+        barracks: (v.barracks ?? {}) as Barracks,
     };
 };
 
@@ -92,10 +127,12 @@ export const getAllBarracks = async (): Promise<Barracks[]> => {
     if (!response.ok) {
         throw new Error(`Failed to fetch barracks: ${response.statusText}`);
     }
-    const data = await response.json();
-    
+
+    const raw: unknown = await response.json();
+    const data = asArray<ApiBarracks>(raw);
+
     // Map API response to frontend Barracks type
-    return data.map((c: any) => ({
+    return data.map((c) => ({
         id: c.id,
         name: c.name,
         parkingCapacity: c.parkingCapacity,
@@ -119,13 +156,15 @@ export const createBarracks = async (barracks: Omit<Barracks, "id">): Promise<Ba
         throw new Error(`Failed to create barracks: ${response.statusText}`);
     }
 
-    const data = await response.json();
+    const data: unknown = await response.json();
+    const c = data as ApiBarracks;
+
     return {
-        id: data.id,
-        name: data.name,
-        parkingCapacity: data.parkingCapacity,
-        latitude: data.latitude,
-        longitude: data.longitude,
+        id: c.id,
+        name: c.name,
+        parkingCapacity: c.parkingCapacity,
+        latitude: c.latitude,
+        longitude: c.longitude,
     };
 };
 
@@ -144,13 +183,15 @@ export const updateBarracks = async (id: number, barracks: Partial<Barracks>): P
         throw new Error(`Failed to update barracks: ${response.statusText}`);
     }
 
-    const data = await response.json();
+    const data: unknown = await response.json();
+    const c = data as ApiBarracks;
+
     return {
-        id: data.id,
-        name: data.name,
-        parkingCapacity: data.parkingCapacity,
-        latitude: data.latitude,
-        longitude: data.longitude,
+        id: c.id,
+        name: c.name,
+        parkingCapacity: c.parkingCapacity,
+        latitude: c.latitude,
+        longitude: c.longitude,
     };
 };
 
@@ -171,14 +212,16 @@ export const getAllFirefighters = async (): Promise<Firefighter[]> => {
     if (!response.ok) {
         throw new Error(`Failed to fetch firefighters: ${response.statusText}`);
     }
-    const data = await response.json();
-    
+
+    const raw: unknown = await response.json();
+    const data = asArray<ApiFirefighter>(raw);
+
     // Map API response to frontend Firefighter type
-    return data.map((u: any) => ({
+    return data.map((u) => ({
         id: u.id,
-        firstName: u.firstName || "",
-        surname: u.surname || "",
-        barracks: u.barracks || {},
+        firstName: u.firstName ?? "",
+        surname: u.surname ?? "",
+        barracks: (u.barracks ?? {}) as Barracks,
     }));
 };
 
@@ -198,12 +241,14 @@ export const createFirefighter = async (firefighter: Omit<Firefighter, "id">): P
         throw new Error(`Failed to create firefighter: ${response.statusText}`);
     }
 
-    const data = await response.json();
+    const data: unknown = await response.json();
+    const u = data as ApiFirefighter;
+
     return {
-        id: data.id,
-        firstName: data.firstName || "",
-        surname: data.surname || "",
-        barracks: data.barracks || {},
+        id: u.id,
+        firstName: u.firstName ?? "",
+        surname: u.surname ?? "",
+        barracks: (u.barracks ?? {}) as Barracks,
     };
 };
 
@@ -221,12 +266,14 @@ export const updateFirefighter = async (id: number, firefighter: Partial<Firefig
         throw new Error(`Failed to update firefighter: ${response.statusText}`);
     }
 
-    const data = await response.json();
+    const data: unknown = await response.json();
+    const u = data as ApiFirefighter;
+
     return {
-        id: data.id,
-        firstName: data.firstName || "",
-        surname: data.surname || "",
-        barracks: data.barracks || {},
+        id: u.id,
+        firstName: u.firstName ?? "",
+        surname: u.surname ?? "",
+        barracks: (u.barracks ?? {}) as Barracks,
     };
 };
 
