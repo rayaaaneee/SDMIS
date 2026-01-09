@@ -25,7 +25,7 @@ const ApiTest = () => {
         setResponse(null);
 
         try {
-            const url = getApiUrl("/");
+            const url = getApiUrl("/api");
             const res = await fetchWithAuth(url);
 
             if (!res.ok) {
@@ -47,7 +47,7 @@ const ApiTest = () => {
         fetchApiRoot();
     }, []);
 
-    const isSuccess = response === "Hello world";
+    const isSuccess = response === "Hello World!";
 
     return (
         <Box sx={{ p: 3 }}>
@@ -88,7 +88,7 @@ const ApiTest = () => {
                             Expected Response:
                         </Typography>
                         <Typography variant="body2" fontFamily="monospace" sx={{ bgcolor: "grey.100", p: 1, borderRadius: 1 }}>
-                            Hello world
+                            Hello world!
                         </Typography>
                     </Box>
 
