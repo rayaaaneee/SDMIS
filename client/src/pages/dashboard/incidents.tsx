@@ -30,6 +30,8 @@ import {
   Speed as SpeedIcon,
 } from "@mui/icons-material";
 import { useState } from "react";
+import { BackButton } from "@/components/BackButton";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 interface Incident {
   id: string;
@@ -42,6 +44,7 @@ interface Incident {
 }
 
 export default function DashboardIncidents() {
+  usePageTitle("Incidents");
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [tabValue, setTabValue] = useState(0);
@@ -153,17 +156,17 @@ export default function DashboardIncidents() {
       color: theme.palette.primary.main,
     },
     {
-      label: "Active",
+      label: "Actifs",
       value: incidents.filter((i) => i.status === "active").length,
       color: theme.palette.error.main,
     },
     {
-      label: "Pending",
+      label: "En Attente",
       value: incidents.filter((i) => i.status === "pending").length,
       color: theme.palette.warning.main,
     },
     {
-      label: "Resolved Today",
+      label: "Résolus Aujourd'hui",
       value: incidents.filter((i) => i.status === "resolved").length,
       color: theme.palette.success.main,
     },
@@ -174,19 +177,21 @@ export default function DashboardIncidents() {
       <Stack spacing={3}>
         {/* Header */}
         <Box>
-          <Box
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 56,
-              height: 56,
-              borderRadius: 2,
-              background: `linear-gradient(135deg, ${theme.palette.error.main} 0%, ${theme.palette.error.dark} 100%)`,
-              mb: 2,
-            }}
-          >
-            <IncidentIcon sx={{ fontSize: 32, color: "white" }} />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+            <BackButton to="/dashboard" tooltip="Retour au Tableau de Bord" color={theme.palette.error.main} />
+            <Box
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 56,
+                height: 56,
+                borderRadius: 2,
+                background: `linear-gradient(135deg, ${theme.palette.error.main} 0%, ${theme.palette.error.dark} 100%)`,
+              }}
+            >
+              <IncidentIcon sx={{ fontSize: 32, color: "white" }} />
+            </Box>
           </Box>
           <Typography
             variant="h3"
@@ -201,7 +206,7 @@ export default function DashboardIncidents() {
             Incidents
           </Typography>
           <Typography variant="h6" color="text.secondary">
-            Monitor and manage emergency incidents
+            Surveiller et gérer les incidents d'urgence
           </Typography>
         </Box>
 
@@ -232,7 +237,7 @@ export default function DashboardIncidents() {
             <Stack spacing={2}>
               <TextField
                 fullWidth
-                placeholder="Search by ID, type, or location..."
+                placeholder="Rechercher par ID, type ou localisation..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 InputProps={{
@@ -247,16 +252,24 @@ export default function DashboardIncidents() {
                 value={tabValue}
                 onChange={(_, newValue) => setTabValue(newValue)}
                 variant="fullWidth"
+                sx={{
+                  "& .MuiTab-root.Mui-selected": {
+                    color: theme.palette.error.main,
+                  },
+                  "& .MuiTabs-indicator": {
+                    backgroundColor: theme.palette.error.main,
+                  },
+                }}
               >
-                <Tab label={`All (${incidents.length})`} />
+                <Tab label={`Tous (${incidents.length})`} />
                 <Tab
-                  label={`Active (${incidents.filter((i) => i.status === "active").length})`}
+                  label={`Actifs (${incidents.filter((i) => i.status === "active").length})`}
                 />
                 <Tab
-                  label={`Pending (${incidents.filter((i) => i.status === "pending").length})`}
+                  label={`En Attente (${incidents.filter((i) => i.status === "pending").length})`}
                 />
                 <Tab
-                  label={`Resolved (${incidents.filter((i) => i.status === "resolved").length})`}
+                  label={`Résolus (${incidents.filter((i) => i.status === "resolved").length})`}
                 />
               </Tabs>
             </Stack>
@@ -270,7 +283,7 @@ export default function DashboardIncidents() {
               <TableHead>
                 <TableRow
                   sx={{
-                    backgroundColor: theme.palette.primary.main,
+                    backgroundColor: theme.palette.error.main,
                     "& th": { color: "white", fontWeight: 600 },
                   }}
                 >
@@ -291,12 +304,12 @@ export default function DashboardIncidents() {
                       <Stack spacing={2} alignItems="center">
                         <IncidentIcon sx={{ fontSize: 60, color: "text.secondary" }} />
                         <Typography variant="h6" color="text.secondary">
-                          No incidents found
+                          Aucun incident trouvé
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
                           {searchQuery
-                            ? "Try adjusting your search criteria"
-                            : "No incidents match the selected filter"}
+                            ? "Essayez d'ajuster vos critères de recherche"
+                            : "Aucun incident ne correspond au filtre sélectionné"}
                         </Typography>
                       </Stack>
                     </TableCell>
@@ -342,7 +355,7 @@ export default function DashboardIncidents() {
                       </TableCell>
                       <TableCell>
                         <Chip
-                          label={`${incident.teams} ${incident.teams === 1 ? "team" : "teams"}`}
+                          label={`${incident.teams} ${incident.teams === 1 ? "équipe" : "équipes"}`}
                           variant="outlined"
                           size="small"
                         />

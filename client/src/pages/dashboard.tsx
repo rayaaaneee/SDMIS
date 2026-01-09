@@ -17,8 +17,10 @@ import {
     Apartment as BarracksIcon,
     Warning as IncidentIcon,
 } from "@mui/icons-material";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const Dashboard: FC = () => {
+    usePageTitle("Tableau de Bord");
     const theme = useTheme();
     const navigate = useNavigate();
 

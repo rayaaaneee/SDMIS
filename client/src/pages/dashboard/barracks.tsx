@@ -26,8 +26,11 @@ import {
 import { useState, useEffect } from "react";
 import { getAllBarracks } from "@/lib/adminApi";
 import type { Barracks } from "@/model/database";
+import { BackButton } from "@/components/BackButton";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 export default function DashboardBarracks() {
+  usePageTitle("Casernes");
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [barracks, setBarracks] = useState<Barracks[]>([]);
@@ -86,19 +89,21 @@ export default function DashboardBarracks() {
       <Stack spacing={3}>
         {/* Header */}
         <Box>
-          <Box
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 56,
-              height: 56,
-              borderRadius: 2,
-              background: `linear-gradient(135deg, ${theme.palette.success.main} 0%, ${theme.palette.success.dark} 100%)`,
-              mb: 2,
-            }}
-          >
-            <BarrackIcon sx={{ fontSize: 32, color: "white" }} />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+            <BackButton to="/dashboard" tooltip="Retour au Tableau de Bord" color={theme.palette.success.main} />
+            <Box
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 56,
+                height: 56,
+                borderRadius: 2,
+                background: `linear-gradient(135deg, ${theme.palette.success.main} 0%, ${theme.palette.success.dark} 100%)`,
+              }}
+            >
+              <BarrackIcon sx={{ fontSize: 32, color: "white" }} />
+            </Box>
           </Box>
           <Typography
             variant="h3"
@@ -113,7 +118,7 @@ export default function DashboardBarracks() {
             Casernes
           </Typography>
           <Typography variant="h6" color="text.secondary">
-            Gérer les installations et emplacements des casernes
+            Gérer les installations des casernes
           </Typography>
         </Box>
 
@@ -143,7 +148,7 @@ export default function DashboardBarracks() {
           <CardContent>
             <TextField
               fullWidth
-              placeholder="Rechercher par nom de caserne..."
+              placeholder="Rechercher par nom..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               InputProps={{
@@ -164,7 +169,7 @@ export default function DashboardBarracks() {
               <TableHead>
                 <TableRow
                   sx={{
-                    backgroundColor: theme.palette.primary.main,
+                    backgroundColor: theme.palette.success.main,
                     "& th": { color: "white", fontWeight: 600 },
                   }}
                 >

@@ -29,6 +29,7 @@ import {
     Lightbulb as LightbulbIcon,
     ContentCopy as CopyIcon,
 } from "@mui/icons-material";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { materialLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
@@ -50,6 +51,7 @@ import { useState } from "react";
  * Debug page to troubleshoot user data and authentication issues
  */
 const AuthDebug = () => {
+    usePageTitle("Debug Auth");
     const { user, isAuthenticated, isLoading } = useAuth();
     const [copied, setCopied] = useState(false);
 

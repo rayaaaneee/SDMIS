@@ -25,9 +25,12 @@ import {
 } from "@mui/icons-material";
 import { useState, useEffect } from "react";
 import { getAllFirefighters } from "@/lib/adminApi";
+import { BackButton } from "@/components/BackButton";
 import type { Firefighter } from "@/model/database";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 export default function DashboardFirefighters() {
+  usePageTitle("Pompiers");
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [firefighters, setFirefighters] = useState<Firefighter[]>([]);
@@ -86,19 +89,21 @@ export default function DashboardFirefighters() {
       <Stack spacing={3}>
         {/* Header */}
         <Box>
-          <Box
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 56,
-              height: 56,
-              borderRadius: 2,
-              background: `linear-gradient(135deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.dark} 100%)`,
-              mb: 2,
-            }}
-          >
-            <FireIcon sx={{ fontSize: 32, color: "white" }} />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+            <BackButton to="/dashboard" tooltip="Retour au Tableau de Bord" color={theme.palette.warning.main} />
+            <Box
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 56,
+                height: 56,
+                borderRadius: 2,
+                background: `linear-gradient(135deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.dark} 100%)`,
+              }}
+            >
+              <FirefighterIcon sx={{ fontSize: 32, color: "white" }} />
+            </Box>
           </Box>
           <Typography
             variant="h3"
@@ -110,10 +115,10 @@ export default function DashboardFirefighters() {
               fontWeight: 700,
             }}
           >
-            Firefighters
+            Pompiers
           </Typography>
           <Typography variant="h6" color="text.secondary">
-            Manage firefighter personnel and roles
+            Gérer le personnel de pompiers
           </Typography>
         </Box>
 
@@ -144,7 +149,7 @@ export default function DashboardFirefighters() {
             <Stack spacing={2}>
               <TextField
                 fullWidth
-                placeholder="Search by first name or surname..."
+                placeholder="Rechercher par prénom ou nom..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 InputProps={{
@@ -166,14 +171,14 @@ export default function DashboardFirefighters() {
               <TableHead>
                 <TableRow
                   sx={{
-                    backgroundColor: theme.palette.primary.main,
+                    backgroundColor: theme.palette.warning.main,
                     "& th": { color: "white", fontWeight: 600 },
                   }}
                 >
                   <TableCell>ID</TableCell>
-                  <TableCell>First Name</TableCell>
-                  <TableCell>Last Name</TableCell>
-                  <TableCell>Barrack</TableCell>
+                  <TableCell>Prénom</TableCell>
+                  <TableCell>Nom</TableCell>
+                  <TableCell>Caserne</TableCell>
                   <TableCell>Actions</TableCell>
                 </TableRow>
               </TableHead>
@@ -181,7 +186,7 @@ export default function DashboardFirefighters() {
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={4} align="center" sx={{ py: 4 }}>
-                      <Typography>Loading firefighters...</Typography>
+                      <Typography>Chargement des pompiers...</Typography>
                     </TableCell>
                   </TableRow>
                 ) : filteredFirefighters.length === 0 ? (
@@ -192,12 +197,12 @@ export default function DashboardFirefighters() {
                           sx={{ fontSize: 60, color: "text.secondary" }}
                         />
                         <Typography variant="h6" color="text.secondary">
-                          No firefighters found
+                          Aucun pompier trouvé
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
                           {searchQuery
-                            ? "Try adjusting your search criteria"
-                            : "No firefighters match the selected filter"}
+                            ? "Essayez d'ajuster vos critères de recherche"
+                            : "Aucun pompier ne correspond au filtre sélectionné"}
                         </Typography>
                       </Stack>
                     </TableCell>

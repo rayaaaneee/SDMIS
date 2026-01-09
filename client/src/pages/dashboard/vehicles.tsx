@@ -24,13 +24,15 @@ import {
   DirectionsCar as VehicleIcon,
   Search as SearchIcon,
   Edit as EditIcon,
-  LocalFireDepartment as FireTruckIcon,
 } from "@mui/icons-material";
 import { useState, useEffect } from "react";
 import { getAllVehicles } from "@/lib/adminApi";
 import type { Vehicle } from "@/model/database";
+import { BackButton } from "@/components/BackButton";
+import { usePageTitle } from "@/hooks/use-page-title";
 
-export default function DashboardVehicles() {
+const DashboardVehicles = () => {
+  usePageTitle("Véhicules");
   const theme = useTheme();
   const [searchQuery, setSearchQuery] = useState("");
   const [tabValue, setTabValue] = useState(0);
@@ -102,18 +104,18 @@ export default function DashboardVehicles() {
 
   const stats = [
     {
-      label: "Total Vehicles",
+      label: "Total Véhicules",
       value: vehicles.length,
       color: theme.palette.primary.main,
     },
     {
-      label: "Available",
+      label: "Disponibles",
       value: vehicles.filter((v) => v.availability?.toLowerCase() === "available")
         .length,
       color: theme.palette.success.main,
     },
     {
-      label: "Busy",
+      label: "Occupés",
       value: vehicles.filter((v) => v.availability?.toLowerCase() === "busy").length,
       color: theme.palette.error.main,
     },
@@ -130,19 +132,21 @@ export default function DashboardVehicles() {
       <Stack spacing={3}>
         {/* Header */}
         <Box>
-          <Box
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 56,
-              height: 56,
-              borderRadius: 2,
-              background: `linear-gradient(135deg, ${theme.palette.info.main} 0%, ${theme.palette.info.dark} 100%)`,
-              mb: 2,
-            }}
-          >
-            <FireTruckIcon sx={{ fontSize: 32, color: "white" }} />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 2 }}>
+            <BackButton to="/dashboard" tooltip="Retour au Tableau de Bord" color={theme.palette.info.main} />
+            <Box
+              sx={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 56,
+                height: 56,
+                borderRadius: 2,
+                background: `linear-gradient(135deg, ${theme.palette.info.main} 0%, ${theme.palette.info.dark} 100%)`,
+              }}
+            >
+              <VehicleIcon sx={{ fontSize: 32, color: "white" }} />
+            </Box>
           </Box>
           <Typography
             variant="h3"
@@ -154,10 +158,10 @@ export default function DashboardVehicles() {
               fontWeight: 700,
             }}
           >
-            Vehicles
+            Véhicules
           </Typography>
           <Typography variant="h6" color="text.secondary">
-            Manage and monitor fleet vehicles
+            Gérer et surveiller la flotte de véhicules
           </Typography>
         </Box>
 
@@ -188,7 +192,7 @@ export default function DashboardVehicles() {
             <Stack spacing={2}>
               <TextField
                 fullWidth
-                placeholder="Search by license plate, status, or availability..."
+                placeholder="Rechercher par plaque, statut ou disponibilité..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 InputProps={{
@@ -203,13 +207,21 @@ export default function DashboardVehicles() {
                 value={tabValue}
                 onChange={(_, newValue) => setTabValue(newValue)}
                 variant="fullWidth"
+                sx={{
+                  "& .MuiTab-root.Mui-selected": {
+                    color: theme.palette.info.main,
+                  },
+                  "& .MuiTabs-indicator": {
+                    backgroundColor: theme.palette.info.main,
+                  },
+                }}
               >
-                <Tab label={`All (${vehicles.length})`} />
+                <Tab label={`Tous (${vehicles.length})`} />
                 <Tab
-                  label={`Available (${vehicles.filter((v) => v.availability?.toLowerCase() === "available").length})`}
+                  label={`Disponibles (${vehicles.filter((v) => v.availability?.toLowerCase() === "available").length})`}
                 />
                 <Tab
-                  label={`Busy (${vehicles.filter((v) => v.availability?.toLowerCase() === "busy").length})`}
+                  label={`Occupés (${vehicles.filter((v) => v.availability?.toLowerCase() === "busy").length})`}
                 />
                 <Tab
                   label={`Maintenance (${vehicles.filter((v) => v.availability?.toLowerCase() === "maintenance").length})`}
@@ -226,7 +238,7 @@ export default function DashboardVehicles() {
               <TableHead>
                 <TableRow
                   sx={{
-                    backgroundColor: theme.palette.primary.main,
+                    backgroundColor: theme.palette.info.main,
                     "& th": { color: "white", fontWeight: 600 },
                   }}
                 >
@@ -241,7 +253,7 @@ export default function DashboardVehicles() {
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={5} align="center" sx={{ py: 4 }}>
-                      <Typography>Loading vehicles...</Typography>
+                      <Typography>Chargement des véhicules...</Typography>
                     </TableCell>
                   </TableRow>
                 ) : filteredVehicles.length === 0 ? (
@@ -250,12 +262,12 @@ export default function DashboardVehicles() {
                       <Stack spacing={2} alignItems="center">
                         <VehicleIcon sx={{ fontSize: 60, color: "text.secondary" }} />
                         <Typography variant="h6" color="text.secondary">
-                          No vehicles found
+                          Aucun véhicule trouvé
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
                           {searchQuery
-                            ? "Try adjusting your search criteria"
-                            : "No vehicles match the selected filter"}
+                            ? "Essayez d'ajuster vos critères de recherche"
+                            : "Aucun véhicule ne correspond au filtre sélectionné"}
                         </Typography>
                       </Stack>
                     </TableCell>
@@ -304,3 +316,5 @@ export default function DashboardVehicles() {
     </Container>
   );
 }
+
+export default DashboardVehicles;

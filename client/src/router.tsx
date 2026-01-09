@@ -27,6 +27,7 @@ const Router = () => {
             <Route path="/dashboard/firefighters" element={<DashboardFirefighters />} />
             <Route path="/dashboard/barracks" element={<DashboardBarracks />} />
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/notifications/history" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
 
             {/* Protected Admin Route - requires FRONT_ADMIN role */}

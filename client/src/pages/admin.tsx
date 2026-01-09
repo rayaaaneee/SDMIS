@@ -29,6 +29,7 @@ import {
     Cancel as CancelIcon,
     Add as AddIcon,
 } from "@mui/icons-material";
+import { usePageTitle } from "@/hooks/use-page-title";
 import type { Vehicle, Barracks, Firefighter } from "@/model/database";
 import {
     getAllVehicles,
@@ -46,6 +47,7 @@ import {
 } from "@/lib/adminApi";
 
 const Admin = () => {
+    usePageTitle("Administration");
     // Data states
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [barracks, setBarracks] = useState<Barracks[]>([]);

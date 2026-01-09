@@ -12,14 +12,18 @@ import {
 import { Refresh as RefreshIcon, CheckCircle as CheckCircleIcon } from "@mui/icons-material";
 import { getApiUrl } from "@/lib/apiConfig";
 import { fetchWithAuth } from "@/lib/fetchWithAuth";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const ApiTest = () => {
+    usePageTitle("Test API");
     const [loading, setLoading] = useState(false);
     const [response, setResponse] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [lastFetch, setLastFetch] = useState<Date | null>(null);
 
     const endpoint = "/api";
+
+    const expectedResponse = "Hello World!";
 
     const fetchApiRoot = async () => {
         setLoading(true);
@@ -49,7 +53,7 @@ const ApiTest = () => {
         fetchApiRoot();
     }, []);
 
-    const isSuccess = response === "Hello World!";
+    const isSuccess = response === expectedResponse;
 
     return (
         <Box sx={{ p: 3 }}>
@@ -90,7 +94,7 @@ const ApiTest = () => {
                             Réponse attendue:
                         </Typography>
                         <Typography variant="body2" fontFamily="monospace" sx={{ bgcolor: "grey.100", p: 1, borderRadius: 1 }}>
-                            Hello world!
+                            {expectedResponse}
                         </Typography>
                     </Box>
 

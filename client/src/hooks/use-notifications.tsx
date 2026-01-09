@@ -1,6 +1,13 @@
 import { useContext } from "react";
 import { NotificationsContext } from "@/contexts/notifications/notifications-context";
 
+export interface Notification {
+    id: string;
+    message: string;
+    type: "info" | "success" | "warning" | "error";
+    duration?: number; // in milliseconds
+}
+
 export const useNotifications = () => {
     const context = useContext(NotificationsContext);
     if (context === undefined) {

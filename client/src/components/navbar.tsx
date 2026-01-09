@@ -139,7 +139,8 @@ const NavBar: FC = () => {
 
                         {/* Section Items */}
                         {section.items.map((item) => {
-                            const isActive = location.pathname === item.path;
+                            const isActive = location.pathname === item.path || 
+                                             location.pathname.startsWith(item.path + '/');
                             return (
                                 <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
                                     <ListItemButton

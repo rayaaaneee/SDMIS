@@ -1,6 +1,8 @@
 import keycloak from "../../auth/keycloak";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const SignUp = () => {
+    usePageTitle("Inscription");
     const handleSignUp = () => {
         keycloak.register();  // ← ouvre la page d’inscription Keycloak
     };

@@ -1,8 +1,10 @@
 import { Container, Box, Typography, Button, Card, CardContent } from "@mui/material";
 import { Block as BlockIcon } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const Forbidden = () => {
+    usePageTitle("Accès Refusé");
     const navigate = useNavigate();
 
     return (

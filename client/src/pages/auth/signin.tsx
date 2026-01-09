@@ -17,8 +17,10 @@ import {
     Email as EmailIcon,
     Badge as BadgeIcon,
 } from "@mui/icons-material";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const SignIn = () => {
+    usePageTitle("Connexion");
     const { isAuthenticated, user, login, logout } = useAuth();
 
     const handleLogin = () => {

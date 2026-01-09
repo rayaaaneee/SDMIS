@@ -13,7 +13,6 @@ import {
     OverlayView,
     useJsApiLoader,
 } from "@react-google-maps/api";
-import { IoMdClose } from "react-icons/io";
 
 import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
@@ -27,7 +26,7 @@ import { useIncidents } from "./utils/useIncidents";
 import { useCasernes, type Caserne } from "./utils/useCasernes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 import { InputAdornment, Paper, TextField } from "@mui/material";
-import { Search as SearchIcon } from "@mui/icons-material";
+import { Search as SearchIcon, Close as CloseIcon } from "@mui/icons-material";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -308,7 +307,7 @@ const MapView: FC = () => {
                     mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
                 >
                     <div className="relative bg-white p-4 rounded-lg shadow-lg">
-                        <IoMdClose
+                        <CloseIcon
                             className="absolute top-2 right-2 cursor-pointer"
                             onClick={() => setPlace(null)}
                         />

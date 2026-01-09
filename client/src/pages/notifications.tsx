@@ -1,5 +1,6 @@
 import { type FC } from "react";
-import { useNotifications } from "@/hooks/use-notifications";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useNotifications, type Notification } from "@/hooks/use-notifications";
 import {
     Box,
     Container,
@@ -16,6 +17,8 @@ import {
     ListItemIcon,
     Badge,
     Divider,
+    Tabs,
+    Tab,
 } from "@mui/material";
 import {
     Notifications as NotificationsIcon,
@@ -24,12 +27,37 @@ import {
     CheckCircle as SuccessIcon,
     Delete as DeleteIcon,
     MarkEmailRead as MarkReadIcon,
+    History as HistoryIcon,
 } from "@mui/icons-material";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const Notifications: FC = () => {
+    usePageTitle("Notifications");
     const theme = useTheme();
+    const navigate = useNavigate();
+    const location = useLocation();
     const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } =
         useNotifications();
+    
+    // Determine tab value based on URL (derived state, no useState needed)
+    const isHistoryRoute = location.pathname === "/notifications/history";
+    const tabValue = isHistoryRoute ? 1 : 0;
+
+    // Separate notifications into current (last 24 hours or unread) and history
+    const now = new Date();
+    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    
+    const currentNotifications = notifications.filter((n) => {
+        const notificationTime = new Date(n.timestamp);
+        return !n.read || notificationTime > oneDayAgo;
+    });
+    
+    const historyNotifications = notifications.filter((n) => {
+        const notificationTime = new Date(n.timestamp);
+        return n.read && notificationTime <= oneDayAgo;
+    });
+
+    const displayedNotifications = tabValue === 0 ? currentNotifications : historyNotifications;
 
     const getNotificationIcon = (type: Notification["type"]) => {
         switch (type) {
@@ -101,21 +129,52 @@ const Notifications: FC = () => {
                         </IconButton>
                     )}
                 </Box>
+
+                {/* Tabs for Current / History */}
+                <Card elevation={3}>
+                    <Tabs
+                        value={tabValue}
+                        onChange={(_, newValue) => {
+                            navigate(newValue === 0 ? "/notifications" : "/notifications/history");
+                        }}
+                        variant="fullWidth"
+                        sx={{ borderBottom: 1, borderColor: "divider" }}
+                    >
+                        <Tab
+                            icon={<NotificationsIcon />}
+                            iconPosition="start"
+                            label={`Récentes (${currentNotifications.length})`}
+                        />
+                        <Tab
+                            icon={<HistoryIcon />}
+                            iconPosition="start"
+                            label={`Historique (${historyNotifications.length})`}
+                        />
+                    </Tabs>
+                </Card>
             </Stack>
 
             {/* Notifications List */}
-            {notifications.length === 0 ? (
+            {displayedNotifications.length === 0 ? (
                 <Card elevation={3}>
                     <CardContent>
                         <Stack spacing={2} alignItems="center" sx={{ py: 8 }}>
-                            <NotificationsIcon
-                                sx={{ fontSize: 80, color: "text.secondary" }}
-                            />
+                            {tabValue === 0 ? (
+                                <NotificationsIcon
+                                    sx={{ fontSize: 80, color: "text.secondary" }}
+                                />
+                            ) : (
+                                <HistoryIcon
+                                    sx={{ fontSize: 80, color: "text.secondary" }}
+                                />
+                            )}
                             <Typography variant="h5" color="text.secondary">
-                                Aucune Notification
+                                {tabValue === 0 ? "Aucune Notification Récente" : "Aucun Historique"}
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
-                                Vous êtes à jour ! Aucune nouvelle notification pour le moment.
+                                {tabValue === 0
+                                    ? "Vous êtes à jour ! Aucune nouvelle notification pour le moment."
+                                    : "Aucune notification ancienne à afficher."}
                             </Typography>
                         </Stack>
                     </CardContent>
@@ -123,7 +182,7 @@ const Notifications: FC = () => {
             ) : (
                 <Card elevation={3}>
                     <List sx={{ p: 0 }}>
-                        {notifications.map((notification, index) => (
+                        {displayedNotifications.map((notification, index) => (
                             <Box key={notification.id}>
                                 <ListItem
                                     sx={{
@@ -204,7 +263,7 @@ const Notifications: FC = () => {
                                         }
                                     />
                                 </ListItem>
-                                {index < notifications.length - 1 && <Divider />}
+                                {index < displayedNotifications.length - 1 && <Divider />}
                             </Box>
                         ))}
                     </List>

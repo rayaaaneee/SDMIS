@@ -5,8 +5,11 @@ import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.http.MediaType
 import org.springframework.validation.annotation.Validated
+import org.springframework.core.io.InputStreamResource
 import sdmis.com.web_api.services.KeycloakAdminService
+import sdmis.com.web_api.services.ProfilePictureService
 import jakarta.validation.Valid
 import jakarta.validation.constraints.*
 
@@ -54,9 +57,11 @@ data class Verify2FARequest(
 
 @RestController
 @RequestMapping("/api/user")
+@CrossOrigin(originPatterns = ["*"], allowCredentials = "true")
 @Validated
 class UserController(
-    private val keycloakAdminService: KeycloakAdminService
+    private val keycloakAdminService: KeycloakAdminService,
+    private val profilePictureService: ProfilePictureService
 ) {
 
     @GetMapping("/profile")
@@ -203,4 +208,113 @@ class UserController(
             "enabled" to false
         )
     }
+
+    @PostMapping("/profile-picture", consumes = ["multipart/form-data"])
+    @CrossOrigin(
+        originPatterns = ["*"],
+        allowCredentials = "true",
+        methods = [RequestMethod.POST, RequestMethod.OPTIONS],
+        allowedHeaders = ["*"]
+    )
+    fun uploadProfilePicture(
+        @RequestParam("profilePicture") file: org.springframework.web.multipart.MultipartFile,
+        authentication: Authentication
+    ): ResponseEntity<Map<String, String>> {
+        // Get username from JWT token
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        // Validate file
+        if (file.isEmpty) {
+            return ResponseEntity.badRequest().body(
+                mapOf("message" to "No file provided")
+            )
+        }
+
+        // Validate file type (only images)
+        val contentType = file.contentType
+        if (contentType == null || !contentType.startsWith("image/")) {
+            return ResponseEntity.badRequest().body(
+                mapOf("message" to "File must be an image")
+            )
+        }
+
+        // Validate file size (max 5MB)
+        val maxSize = 5 * 1024 * 1024 // 5MB in bytes
+        if (file.size > maxSize) {
+            return ResponseEntity.badRequest().body(
+                mapOf("message" to "File size must not exceed 5MB")
+            )
+        }
+
+        return try {
+            // Store profile picture in MongoDB GridFS
+            val profilePicture = profilePictureService.storeProfilePicture(username, file)
+            
+            // Return success with image URL
+            ResponseEntity.ok(
+                mapOf(
+                    "message" to "Profile picture uploaded successfully",
+                    "imageUrl" to "/api/user/profile-picture/$username"
+                )
+            )
+        } catch (e: Exception) {
+            println("Error uploading profile picture for user $username: ${e.message}")
+            e.printStackTrace()
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                mapOf("message" to "Failed to upload profile picture. Please try again.")
+            )
+        }
+    }
+
+    @GetMapping("/profile-picture/{username}")
+    fun getProfilePicture(@PathVariable username: String): ResponseEntity<*> {
+        return try {
+            // Get profile picture metadata
+            val profilePicture = profilePictureService.getProfilePictureMetadata(username)
+                ?: return ResponseEntity.notFound().build<Any>()
+
+            // Get file from GridFS
+            val (gridFsFile, inputStream) = profilePictureService.getProfilePictureFile(profilePicture.gridFsId)
+                ?: return ResponseEntity.notFound().build<Any>()
+
+            // Return file with appropriate content type
+            ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(profilePicture.contentType))
+                .contentLength(profilePicture.size)
+                .header("Content-Disposition", "inline; filename=\"${profilePicture.filename}\"")
+                .body(InputStreamResource(inputStream))
+        } catch (e: Exception) {
+            println("Error retrieving profile picture for user $username: ${e.message}")
+            e.printStackTrace()
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build<Any>()
+        }
+    }
+
+    @DeleteMapping("/profile-picture")
+    fun deleteProfilePicture(authentication: Authentication): ResponseEntity<Map<String, String>> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        return try {
+            val deleted = profilePictureService.deleteProfilePicture(username)
+            
+            if (deleted) {
+                ResponseEntity.ok(
+                    mapOf("message" to "Profile picture deleted successfully")
+                )
+            } else {
+                ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    mapOf("message" to "No profile picture found")
+                )
+            }
+        } catch (e: Exception) {
+            println("Error deleting profile picture for user $username: ${e.message}")
+            e.printStackTrace()
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                mapOf("message" to "Failed to delete profile picture. Please try again.")
+            )
+        }
+    }
 }
+

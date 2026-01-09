@@ -8,6 +8,7 @@ import {
     verify2FA,
     disable2FA,
     get2FAStatus,
+    uploadProfilePicture,
     type UserProfile as ApiUserProfile,
     type Enable2FAResponse,
 } from "@/lib/userApi";
@@ -19,7 +20,6 @@ import {
     CardContent,
     TextField,
     Button,
-    Avatar,
     Divider,
     CircularProgress,
     Alert,
@@ -45,8 +45,13 @@ import {
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
 } from "@mui/icons-material";
+import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const Profile = () => {
+
+    usePageTitle("Profil");
+
     const { isLoading, refreshUser } = useAuth();
 
     const [isEditing, setIsEditing] = useState(false);
@@ -101,6 +106,29 @@ const Profile = () => {
 
     const handleCloseSnackbar = () => {
         setSnackbar((prev) => ({ ...prev, open: false }));
+    };
+
+    // Profile picture change handler
+    const handleProfilePictureChange = async (croppedImage: Blob) => {
+        try {
+            const result = await uploadProfilePicture(croppedImage);
+            
+            // Update local profile state with new image URL
+            if (profile) {
+                setProfile({
+                    ...profile,
+                    profilePictureUrl: result.imageUrl,
+                });
+            }
+            
+            // Refresh user data in AuthContext
+            await refreshUser();
+            
+            showSuccess("Photo de profil mise à jour avec succès!");
+        } catch (error) {
+            console.error("Error uploading profile picture:", error);
+            showError(error instanceof Error ? error.message : "Erreur lors du téléchargement de la photo de profil");
+        }
     };
 
     // Fetch user profile on mount
@@ -395,19 +423,12 @@ const Profile = () => {
                                     </Box>
                                 ) : (
                                     <Stack spacing={3}>
-                                        {/* Avatar Section */}
+                                        {/* Profile Picture Section */}
                                         <Box sx={{ display: "flex", justifyContent: "center", mb: 2 }}>
-                                            <Avatar
-                                                sx={{
-                                                    width: 120,
-                                                    height: 120,
-                                                    bgcolor: "primary.main",
-                                                    fontSize: "3rem",
-                                                    fontWeight: 700,
-                                                }}
-                                            >
-                                                {profile?.username?.charAt(0).toUpperCase() || "U"}
-                                            </Avatar>
+                                            <ProfilePictureUpload
+                                                currentImageUrl={profile?.profilePictureUrl ?? undefined}
+                                                onImageChange={handleProfilePictureChange}
+                                            />
                                         </Box>
 
                                         {/* Username Field (Read-only) */}
