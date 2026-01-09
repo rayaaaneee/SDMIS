@@ -85,11 +85,34 @@ class VehicleController(
             barracksId = barracks.id,
             licensePlate = dto.licensePlate,
             radioName = dto.radioName,
-            waterCapacity = dto.waterCapacity
-            // Map other fields if needed
+            waterCapacity = dto.waterCapacity,
+            porteeEchelle = dto.porteeEchelle,
+            estMedicalise = dto.estMedicalise,
+            placesAssis = dto.placesAssis,
+            height = dto.height,
+            weight = dto.weight,
+            status = "CASERNE",
+            availability = true,
+            latitude = barracks.latitude,
+            longitude = barracks.longitude
         )
 
-        return ResponseEntity.ok(vehicleRepo.save(vehicle))
+        val savedVehicle = vehicleRepo.save(vehicle)
+        
+        // Créer une position initiale
+        if (savedVehicle.id != null) {
+            val initialPosition = VehiclePosition(
+                vehicleId = savedVehicle.id!!,
+                latitude = barracks.latitude,
+                longitude = barracks.longitude,
+                timestamp = LocalDateTime.now()
+            )
+            posRepo.save(initialPosition)
+        }
+
+        println("✅ [POST] createVehicle id=${savedVehicle.id} type=${dto.type} estMedicalise=${savedVehicle.estMedicalise}")
+
+        return ResponseEntity.ok(savedVehicle)
     }
 
     @DeleteMapping("/{id}")

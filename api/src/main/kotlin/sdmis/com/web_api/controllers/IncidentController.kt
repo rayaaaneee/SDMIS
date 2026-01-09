@@ -15,6 +15,7 @@ import sdmis.com.web_api.services.IncidentWsPublisher
 class IncidentController(
     private val repository: IncidentRepository,
     private val historiqueRepo: HistoriqueIncidentRepository,
+    private val typeIncidentRepository: TypeIncidentRepository,
     private val incidentWsPublisher: IncidentWsPublisher
 ) {
 
@@ -40,9 +41,15 @@ class IncidentController(
 
     @PostMapping
     fun createIncident(@RequestBody incident: Incident): ResponseEntity<Incident> {
+        // Map type string to TypeIncident entity
+        if (incident.type != null && incident.typeIncident == null) {
+            val typeIncident = typeIncidentRepository.findByNomIgnoreCase(incident.type!!)
+            incident.typeIncident = typeIncident
+        }
+        
         val savedIncident = repository.save(incident)
 
-        println("✅ [POST] createIncident id=${savedIncident.id} status=${savedIncident.status}")
+        println("✅ [POST] createIncident id=${savedIncident.id} status=${savedIncident.status} type=${savedIncident.type} typeIncident=${savedIncident.typeIncident?.nom}")
         incidentWsPublisher.publishIncidentChanged(savedIncident)
 
         return ResponseEntity.status(HttpStatus.CREATED).body(savedIncident)
@@ -70,13 +77,32 @@ class IncidentController(
                 this.longitude = incidentDetails.longitude
                 this.severity = incidentDetails.severity ?: this.severity
                 this.status = incidentDetails.status
+                this.besoinEau = incidentDetails.besoinEau
+                this.besoinEchelle = incidentDetails.besoinEchelle
+                this.besoinMedecin = incidentDetails.besoinMedecin
+                
+                // Map type string to TypeIncident entity if provided
+                if (incidentDetails.type != null && incidentDetails.typeIncident == null) {
+                    val typeIncident = typeIncidentRepository.findByNomIgnoreCase(incidentDetails.type!!)
+                    this.typeIncident = typeIncident
+                }
             }
             val saved = repository.save(updatedIncident)
 
-            println("✅ [PUT] updateIncident id=${saved.id} status=${saved.status}")
+            println("✅ [PUT] updateIncident id=${saved.id} status=${saved.status} type=${saved.type} typeIncident=${saved.typeIncident?.nom}")
             incidentWsPublisher.publishIncidentChanged(saved)
 
             ResponseEntity.ok(saved)
+        }.orElse(ResponseEntity.notFound().build())
+    }
+
+    @DeleteMapping("/{id}")
+    fun deleteIncident(@PathVariable id: Int): ResponseEntity<Any> {
+        return repository.findById(id).map { incident ->
+            repository.delete(incident)
+            println("✅ [DELETE] deleteIncident id=${id}")
+            incidentWsPublisher.publishIncidentChanged(incident.copy(status = "DELETED"))
+            ResponseEntity.ok(mapOf("message" to "Incident supprimé", "id" to id) as Any)
         }.orElse(ResponseEntity.notFound().build())
     }
 }
