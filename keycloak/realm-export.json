@@ -304,7 +304,27 @@
       "security-admin-console": [],
       "admin-cli": [],
       "account-console": [],
-      "sdmis-frontend": [],
+      "sdmis-frontend": [
+        {
+          "id": "6461b375-7c1b-4160-a56e-dd860f504e1b",
+          "name": "FRONT_OPERATOR",
+          "description": "Operator role for frontend dashboard user access control.",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "407b1c00-d316-4d7a-9fa2-aeb783ae76cb",
+          "attributes": {}
+        },
+        {
+          "id": "c6dff07c-7b7b-4c62-beff-0268aa8c5b39",
+          "name": "FRONT_ADMIN",
+          "description": "Admin role for frontend dashboard user access control.",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "407b1c00-d316-4d7a-9fa2-aeb783ae76cb",
+          "attributes": {}
+        }
+      ],
+      "sdmis-simulator": [],
       "broker": [
         {
           "id": "960d78a5-2138-489f-a676-ebc9a883a5fb",
@@ -460,6 +480,24 @@
   "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister": false,
   "webAuthnPolicyPasswordlessAcceptableAaguids": [],
   "webAuthnPolicyPasswordlessExtraOrigins": [],
+  "users": [
+    {
+      "id": "a02e9523-240e-4a47-9877-da6d1a9a726e",
+      "username": "service-account-sdmis-simulator",
+      "emailVerified": false,
+      "enabled": true,
+      "createdTimestamp": 1767946717464,
+      "totp": false,
+      "serviceAccountClientId": "sdmis-simulator",
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-sdmis-realm"
+      ],
+      "notBefore": 0,
+      "groups": []
+    }
+  ],
   "scopeMappings": [
     {
       "clientScope": "offline_access",
