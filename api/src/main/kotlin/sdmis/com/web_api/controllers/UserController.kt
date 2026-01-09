@@ -5,7 +5,10 @@ import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.validation.annotation.Validated
 import sdmis.com.web_api.services.KeycloakAdminService
+import jakarta.validation.Valid
+import jakarta.validation.constraints.*
 
 data class UserProfileResponse(
     val username: String,
@@ -16,13 +19,24 @@ data class UserProfileResponse(
 )
 
 data class UpdateProfileRequest(
+    @field:Size(min = 1, max = 50, message = "First name must be between 1 and 50 characters")
     val firstName: String?,
+    
+    @field:Size(min = 1, max = 50, message = "Last name must be between 1 and 50 characters")
     val lastName: String?,
+    
+    @field:Email(message = "Email must be valid")
+    @field:Size(max = 100, message = "Email must not exceed 100 characters")
     val email: String?
 )
 
 data class ChangePasswordRequest(
+    @field:NotBlank(message = "Current password is required")
+    @field:Size(min = 1, max = 100, message = "Current password must be between 1 and 100 characters")
     val currentPassword: String,
+    
+    @field:NotBlank(message = "New password is required")
+    @field:Size(min = 8, max = 100, message = "New password must be between 8 and 100 characters")
     val newPassword: String
 )
 
@@ -33,11 +47,14 @@ data class Enable2FAResponse(
 )
 
 data class Verify2FARequest(
+    @field:NotBlank(message = "Verification code is required")
+    @field:Pattern(regexp = "^[0-9]{6}$", message = "Verification code must be exactly 6 digits")
     val code: String
 )
 
 @RestController
 @RequestMapping("/api/user")
+@Validated
 class UserController(
     private val keycloakAdminService: KeycloakAdminService
 ) {
@@ -57,7 +74,7 @@ class UserController(
 
     @PutMapping("/profile")
     fun updateUserProfile(
-        @RequestBody request: UpdateProfileRequest,
+        @Valid @RequestBody request: UpdateProfileRequest,
         authentication: Authentication
     ): ResponseEntity<Map<String, String>> {
         val jwt = authentication.principal as Jwt
@@ -83,7 +100,7 @@ class UserController(
 
     @PostMapping("/change-password")
     fun changePassword(
-        @RequestBody request: ChangePasswordRequest,
+        @Valid @RequestBody request: ChangePasswordRequest,
         authentication: Authentication
     ): ResponseEntity<Map<String, String>> {
         val jwt = authentication.principal as Jwt

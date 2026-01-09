@@ -1,7 +1,7 @@
 const NotFound = () => {
     return (
         <div>
-            Not Found
+            Page Non Trouvée
         </div>
     )
 }

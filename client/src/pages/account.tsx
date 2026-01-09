@@ -231,7 +231,7 @@ const Account = () => {
                                 bgcolor: 'background.paper',
                             }}
                         >
-                            <Tab label="Profile" />
+                            <Tab label="Profil" />
                             <Tab label="Admin" />
                         </Tabs>
 
@@ -499,27 +499,27 @@ const AdminTab = () => {
                         <Stack spacing={3}>
                             <TextField
                                 fullWidth
-                                label="Availability"
+                                label="Disponibilité"
                                 value={vehicleForm.availability}
                                 onChange={(e) => setVehicleForm({ ...vehicleForm, availability: e.target.value })}
                                 required
-                                placeholder="e.g. available, in maintenance"
+                                placeholder="ex. disponible, en maintenance"
                             />
                             <TextField
                                 fullWidth
-                                label="Status"
+                                label="Statut"
                                 value={vehicleForm.status}
                                 onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value })}
                                 required
-                                placeholder="e.g. active, inactive"
+                                placeholder="ex. actif, inactif"
                             />
                             <TextField
                                 fullWidth
-                                label="License Plate"
+                                label="Plaque d'immatriculation"
                                 value={vehicleForm.licensePlate}
                                 onChange={(e) => setVehicleForm({ ...vehicleForm, licensePlate: e.target.value })}
                                 required
-                                placeholder="e.g. ABC-123"
+                                placeholder="ex. ABC-123"
                             />
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                                 <Button
@@ -546,20 +546,20 @@ const AdminTab = () => {
                         <Stack spacing={3}>
                             <TextField
                                 fullWidth
-                                label="Name"
+                                label="Nom"
                                 value={barracksForm.name}
                                 onChange={(e) => setBarracksForm({ ...barracksForm, name: e.target.value })}
                                 required
-                                placeholder="e.g. Lyon Center Station"
+                                placeholder="ex. Caserne Lyon Centre"
                             />
                             <TextField
                                 fullWidth
                                 type="number"
-                                label="Parking Capacity"
+                                label="Capacité de stationnement"
                                 value={barracksForm.parkingCapacity}
                                 onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
                                 required
-                                placeholder="e.g. 15"
+                                placeholder="ex. 15"
                             />
                             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
                                 <TextField

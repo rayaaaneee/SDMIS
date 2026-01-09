@@ -8,7 +8,7 @@ const SignUp = () => {
     return (
         <div>
             <h1>Créer un compte</h1>
-            <button onClick={handleSignUp}>Sign Up</button>
+            <button onClick={handleSignUp}>S'inscrire</button>
         </div>
     );
 };

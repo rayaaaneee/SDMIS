@@ -63,11 +63,11 @@ const NavBar: FC = () => {
 
     const menuItems = [
         {
-            section: 'User',
+            section: 'Utilisateur',
             items: [
-                { text: 'Home', icon: <HomeIcon />, path: '/' },
-                { text: 'Profile', icon: <AccountIcon />, path: '/profile' },
-                { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+                { text: 'Accueil', icon: <HomeIcon />, path: '/' },
+                { text: 'Profil', icon: <AccountIcon />, path: '/profile' },
+                { text: 'Tableau de bord', icon: <DashboardIcon />, path: '/dashboard' },
                 { 
                     text: 'Notifications', 
                     icon: unreadCount > 0 ? (
@@ -83,16 +83,16 @@ const NavBar: FC = () => {
         },
         // Conditionally show Admin section only if user has FRONT_ADMIN role
         ...(isAdmin ? [{
-            section: 'Admin',
+            section: 'Administration',
             items: [
-                { text: 'Admin', icon: <AdminIcon />, path: '/admin' },
+                { text: 'Administration', icon: <AdminIcon />, path: '/admin' },
             ]
         }] : []),
         ...(isDevelopment ? [{
-            section: 'Development',
+            section: 'Développement',
             items: [
-                { text: 'Authentication', icon: <VpnKeyIcon />, path: '/auth/debug' },
-                { text: 'API Test', icon: <ApiIcon />, path: '/api-test' }
+                { text: 'Authentification', icon: <VpnKeyIcon />, path: '/auth/debug' },
+                { text: 'Test API', icon: <ApiIcon />, path: '/api-test' }
             ]
         }] : []),
     ];
@@ -212,7 +212,7 @@ const NavBar: FC = () => {
                         }
                     }}
                 >
-                    Logout
+                    Se déconnecter
                 </Button>
             </Box>
         </Box>

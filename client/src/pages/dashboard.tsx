@@ -24,29 +24,32 @@ const Dashboard: FC = () => {
 
     const stats = [
         {
-            title: "Active Incidents",
+            title: "Incidents actifs",
             value: "0",
             icon: <IncidentIcon sx={{ fontSize: 40 }} />,
             color: theme.palette.error.main,
-            link: "/incidents",
+            link: "/dashboard/incidents",
         },
         {
-            title: "Available Vehicles",
+            title: "Véhicules disponibles",
             value: "0",
             icon: <VehicleIcon sx={{ fontSize: 40 }} />,
             color: theme.palette.info.main,
+            link: "/dashboard/vehicles",
         },
         {
-            title: "Firefighters",
+            title: "Pompiers",
             value: "0",
             icon: <FireIcon sx={{ fontSize: 40 }} />,
             color: theme.palette.warning.main,
+            link: "/dashboard/firefighters",
         },
         {
-            title: "Barracks",
+            title: "Casernes",
             value: "0",
             icon: <BarracksIcon sx={{ fontSize: 40 }} />,
             color: theme.palette.success.main,
+            link: "/dashboard/barracks",
         },
     ];
 
@@ -75,10 +78,10 @@ const Dashboard: FC = () => {
                                 WebkitTextFillColor: "transparent",
                             }}
                         >
-                            Dashboard
+                            Tableau de bord
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
-                            System Overview and Statistics
+                            Aperçu du système et statistiques
                         </Typography>
                     </Box>
                 </Box>
@@ -87,7 +90,7 @@ const Dashboard: FC = () => {
             {/* Statistics Cards */}
             <Grid container spacing={3}>
                 {stats.map((stat) => (
-                    <Grid item xs={12} sm={6} md={3} key={stat.title}>
+                    <Grid size={{ xs: 12, sm: 6, md: 3 }} key={stat.title}>
                         <Card
                             elevation={3}
                             onClick={() => stat.link && navigate(stat.link)}

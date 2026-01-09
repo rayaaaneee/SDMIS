@@ -340,7 +340,7 @@ const Profile = () => {
             >
                 <CircularProgress size={60} />
                 <Typography variant="h6" color="text.secondary" sx={{ mt: 3 }}>
-                    Loading...
+                    Chargement...
                 </Typography>
             </Box>
         );
@@ -369,7 +369,7 @@ const Profile = () => {
                             Mon Profil
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
-                            Manage your personal information
+                            Gérez vos informations personnelles
                         </Typography>
                     </Box>
 
@@ -389,7 +389,7 @@ const Profile = () => {
                                         <Stack spacing={2} alignItems="center">
                                             <CircularProgress />
                                             <Typography variant="body2" color="text.secondary">
-                                                Loading profile...
+                                                Chargement du profil...
                                             </Typography>
                                         </Stack>
                                     </Box>
@@ -413,17 +413,17 @@ const Profile = () => {
                                         {/* Username Field (Read-only) */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                Username
+                                                Nom d'utilisateur
                                             </Typography>
                                             <Typography variant="body1" color="text.primary">
-                                                {profile?.username || "Not set"}
+                                                {profile?.username || "Non défini"}
                                             </Typography>
                                         </Box>
 
                                         {/* Email Field */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                Email
+                                                E-mail
                                             </Typography>
                                             {isEditing ? (
                                                 <TextField
@@ -435,7 +435,7 @@ const Profile = () => {
                                                 />
                                             ) : (
                                                 <Typography variant="body1" color="text.primary">
-                                                    {profile?.email || "Not set"}
+                                                    {profile?.email || "Non défini"}
                                                 </Typography>
                                             )}
                                         </Box>
@@ -443,7 +443,7 @@ const Profile = () => {
                                         {/* First Name Field */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                First Name
+                                                Prénom
                                             </Typography>
                                             {isEditing ? (
                                                 <TextField
@@ -455,7 +455,7 @@ const Profile = () => {
                                                 />
                                             ) : (
                                                 <Typography variant="body1" color="text.primary">
-                                                    {profile?.firstName || "Not set"}
+                                                    {profile?.firstName || "Non défini"}
                                                 </Typography>
                                             )}
                                         </Box>
@@ -463,7 +463,7 @@ const Profile = () => {
                                         {/* Last Name Field */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                Last Name
+                                                Nom
                                             </Typography>
                                             {isEditing ? (
                                                 <TextField
@@ -475,7 +475,7 @@ const Profile = () => {
                                                 />
                                             ) : (
                                                 <Typography variant="body1" color="text.primary">
-                                                    {profile?.lastName || "Not set"}
+                                                    {profile?.lastName || "Non défini"}
                                                 </Typography>
                                             )}
                                         </Box>
@@ -492,7 +492,7 @@ const Profile = () => {
                                                         startIcon={<CancelIcon />}
                                                         onClick={handleCancel}
                                                     >
-                                                        Cancel
+                                                        Annuler
                                                     </Button>
                                                     <Button
                                                         variant="contained"
@@ -500,7 +500,7 @@ const Profile = () => {
                                                         startIcon={<SaveIcon />}
                                                         onClick={handleSave}
                                                     >
-                                                        Save
+                                                        Enregistrer
                                                     </Button>
                                                 </>
                                             ) : (
@@ -510,7 +510,7 @@ const Profile = () => {
                                                     startIcon={<EditIcon />}
                                                     onClick={handleEdit}
                                                 >
-                                                    Edit
+                                                    Modifier
                                                 </Button>
                                             )}
                                         </Box>
@@ -527,32 +527,32 @@ const Profile = () => {
                                 <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
                                     <SecurityIcon color="primary" sx={{ mr: 1 }} />
                                     <Typography variant="h6" fontWeight={600} color="primary">
-                                        Security
+                                        Sécurité
                                     </Typography>
                                 </Box>
                                 <Stack spacing={2}>
                                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                             <LockIcon fontSize="small" color="action" />
-                                            <Typography variant="body1">Password</Typography>
+                                            <Typography variant="body1">Mot de passe</Typography>
                                         </Box>
                                         <Button variant="outlined" size="small" onClick={handlePasswordDialogOpen}>
-                                            Change
+                                            Modifier
                                         </Button>
                                     </Box>
                                     <Divider />
                                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                             <SecurityIcon fontSize="small" color="action" />
-                                            <Typography variant="body1">Two-Factor Authentication</Typography>
+                                            <Typography variant="body1">Authentification à deux facteurs</Typography>
                                             {twoFAEnabled ? (
-                                                <Chip label="Enabled" color="success" size="small" icon={<CheckCircleIcon />} />
+                                                <Chip label="Activé" color="success" size="small" icon={<CheckCircleIcon />} />
                                             ) : (
-                                                <Chip label="Disabled" color="warning" size="small" icon={<WarningIcon />} />
+                                                <Chip label="Désactivé" color="warning" size="small" icon={<WarningIcon />} />
                                             )}
                                         </Box>
                                         <Button variant="outlined" size="small" onClick={handle2FADialogOpen}>
-                                            {twoFAEnabled ? "Manage" : "Enable"}
+                                            {twoFAEnabled ? "Gérer" : "Activer"}
                                         </Button>
                                     </Box>
                                 </Stack>
@@ -576,14 +576,14 @@ const Profile = () => {
                         <DialogTitle>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <LockIcon color="primary" />
-                                <Typography variant="h6">Change Password</Typography>
+                                <Typography variant="h6">Changer le mot de passe</Typography>
                             </Box>
                         </DialogTitle>
                         <DialogContent>
                             <Stack spacing={3} sx={{ mt: 2 }}>
                                 {passwordError && <Alert severity="error">{passwordError}</Alert>}
                                 <TextField
-                                    label="Current Password"
+                                    label="Mot de passe actuel"
                                     type={showPasswords.current ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.currentPassword}
@@ -607,13 +607,13 @@ const Profile = () => {
                                     }}
                                 />
                                 <TextField
-                                    label="New Password"
+                                    label="Nouveau mot de passe"
                                     type={showPasswords.new ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.newPassword}
                                     onChange={(e) => setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
                                     required
-                                    helperText="At least 8 characters"
+                                    helperText="Au moins 8 caractères"
                                     InputProps={{
                                         endAdornment: (
                                             <InputAdornment position="end">
@@ -628,7 +628,7 @@ const Profile = () => {
                                     }}
                                 />
                                 <TextField
-                                    label="Confirm New Password"
+                                    label="Confirmer le nouveau mot de passe"
                                     type={showPasswords.confirm ? "text" : "password"}
                                     fullWidth
                                     value={passwordForm.confirmPassword}
@@ -655,7 +655,7 @@ const Profile = () => {
                         </DialogContent>
                         <DialogActions sx={{ p: 3 }}>
                             <Button onClick={handlePasswordDialogClose} disabled={passwordLoading}>
-                                Cancel
+                                Annuler
                             </Button>
                             <Button
                                 onClick={handlePasswordChange}
@@ -663,7 +663,7 @@ const Profile = () => {
                                 disabled={passwordLoading}
                                 startIcon={passwordLoading ? <CircularProgress size={20} /> : <SaveIcon />}
                             >
-                                Save
+                                Enregistrer
                             </Button>
                         </DialogActions>
                     </Dialog>
@@ -688,17 +688,17 @@ const Profile = () => {
                         <DialogTitle>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <SecurityIcon color="primary" />
-                                <Typography variant="h6">Two-Factor Authentication</Typography>
+                                <Typography variant="h6">Authentification à deux facteurs</Typography>
                             </Box>
                         </DialogTitle>
                         <DialogContent>
                             {twoFAStep === "initial" && twoFAEnabled && (
                                 <Stack spacing={3} sx={{ mt: 2 }}>
                                     <Alert severity="success">
-                                        Two-factor authentication is currently enabled on your account.
+                                        L'authentification à deux facteurs est actuellement activée sur votre compte.
                                     </Alert>
                                     <Typography variant="body2" color="text.secondary">
-                                        You can disable two-factor authentication if you no longer wish to use it.
+                                        Vous pouvez désactiver l'authentification à deux facteurs si vous ne souhaitez plus l'utiliser.
                                     </Typography>
                                 </Stack>
                             )}
@@ -713,7 +713,7 @@ const Profile = () => {
                                     ) : twoFAData ? (
                                         <>
                                             <Alert severity="info">
-                                                Scan this QR code with your authentication app (Google Authenticator, Authy, etc.)
+                                                Scannez ce code QR avec votre application d'authentification (Google Authenticator, Authy, etc.)
                                             </Alert>
                                             <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
                                                 <img
@@ -726,18 +726,18 @@ const Profile = () => {
                                             </Box>
                                             <Paper sx={{ p: 2, bgcolor: "grey.100" }}>
                                                 <Typography variant="caption" color="text.secondary">
-                                                    Manual secret (if you can't scan the QR code):
+                                                    Secret manuel (si vous ne pouvez pas scanner le code QR) :
                                                 </Typography>
                                                 <Typography variant="body2" fontFamily="monospace" sx={{ mt: 1, wordBreak: "break-all" }}>
                                                     {twoFAData.secret}
                                                 </Typography>
                                             </Paper>
                                             <TextField
-                                                label="Verification Code"
+                                                label="Code de vérification"
                                                 fullWidth
                                                 value={twoFACode}
                                                 onChange={(e) => setTwoFACode(e.target.value)}
-                                                helperText="Enter the 6-digit code from your app"
+                                                helperText="Entrez le code à 6 chiffres de votre application"
                                                 inputProps={{ maxLength: 6 }}
                                             />
                                         </>
@@ -747,7 +747,7 @@ const Profile = () => {
                         </DialogContent>
                         <DialogActions sx={{ p: 3 }}>
                             <Button onClick={handle2FADialogClose} disabled={twoFALoading}>
-                                Cancel
+                                Annuler
                             </Button>
 
                             {twoFAStep === "initial" && twoFAEnabled && (
@@ -758,7 +758,7 @@ const Profile = () => {
                                     disabled={twoFALoading}
                                     startIcon={twoFALoading ? <CircularProgress size={20} /> : null}
                                 >
-                                    Disable
+                                    Désactiver
                                 </Button>
                             )}
 
@@ -769,7 +769,7 @@ const Profile = () => {
                                     disabled={twoFALoading || !twoFACode}
                                     startIcon={twoFALoading ? <CircularProgress size={20} /> : <CheckCircleIcon />}
                                 >
-                                    Verify and Enable
+                                    Vérifier et activer
                                 </Button>
                             )}
                         </DialogActions>

@@ -39,7 +39,7 @@ import { useState } from "react";
     const StatusChip = ({ status }: StatusChipProps) => (
         <Chip
             icon={status ? <CheckIcon /> : <CancelIcon />}
-            label={status ? "Yes" : "No"}
+            label={status ? "Oui" : "Non"}
             color={status ? "success" : "error"}
             size="small"
         />
@@ -108,10 +108,10 @@ const AuthDebug = () => {
                                 WebkitTextFillColor: "transparent",
                             }}
                         >
-                            Authentication Debugging
+                            Débogage de l'authentification
                         </Typography>
                         <Typography variant="h6" color="text.secondary" gutterBottom>
-                            Diagnose authentication and user data issues
+                            Diagnostiquer les problèmes d'authentification et de données utilisateur
                         </Typography>
                         <Button
                             variant="contained"
@@ -119,7 +119,7 @@ const AuthDebug = () => {
                             onClick={refreshData}
                             sx={{ mt: 2 }}
                         >
-                            Refresh Page
+                            Actualiser la page
                         </Button>
                     </Box>
 
@@ -129,31 +129,31 @@ const AuthDebug = () => {
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
                                 <PersonIcon color="primary" />
                                 <Typography variant="h5" fontWeight={600}>
-                                    Authentication Context Status
+                                    État du contexte d'authentification
                                 </Typography>
                             </Stack>
                             <TableContainer>
                                 <Table>
                                     <TableBody>
                                         <TableRow>
-                                            <TableCell sx={{ fontWeight: 600 }}>Loading</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>Chargement</TableCell>
                                             <TableCell>
                                                 <Chip
                                                     icon={isLoading ? <LoadingIcon /> : <CheckIcon />}
-                                                    label={isLoading ? "In Progress" : "Completed"}
+                                                    label={isLoading ? "En cours" : "Terminé"}
                                                     color={isLoading ? "warning" : "success"}
                                                     size="small"
                                                 />
                                             </TableCell>
                                         </TableRow>
                                         <TableRow>
-                                            <TableCell sx={{ fontWeight: 600 }}>Authenticated</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>Authentifié</TableCell>
                                             <TableCell>
                                                 <StatusChip status={isAuthenticated} />
                                             </TableCell>
                                         </TableRow>
                                         <TableRow>
-                                            <TableCell sx={{ fontWeight: 600 }}>User Object</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>Objet utilisateur</TableCell>
                                             <TableCell>
                                                 <StatusChip status={!!user} />
                                             </TableCell>
@@ -170,7 +170,7 @@ const AuthDebug = () => {
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
                                 <PersonIcon color="primary" />
                                 <Typography variant="h5" fontWeight={600}>
-                                    User Data (useAuth)
+                                    Données utilisateur (useAuth)
                                 </Typography>
                             </Stack>
                             {user ? (
@@ -178,28 +178,28 @@ const AuthDebug = () => {
                                     <Table>
                                         <TableBody>
                                             <TableRow>
-                                                <TableCell sx={{ fontWeight: 600 }}>Username</TableCell>
+                                                <TableCell sx={{ fontWeight: 600 }}>Nom d'utilisateur</TableCell>
                                                 <TableCell sx={{ color: user.username ? "text.primary" : "error.main" }}>
-                                                    {user.username || "❌ Not defined"}
+                                                    {user.username || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
                                                 <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
                                                 <TableCell sx={{ color: user.email ? "text.primary" : "error.main" }}>
-                                                    {user.email || "❌ Not defined"}
+                                                    {user.email || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
-                                                <TableCell sx={{ fontWeight: 600 }}>Full Name</TableCell>
+                                                <TableCell sx={{ fontWeight: 600 }}>Nom complet</TableCell>
                                                 <TableCell sx={{ color: user.name ? "text.primary" : "error.main" }}>
-                                                    {user.name || "❌ Not defined"}
+                                                    {user.name || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                         </TableBody>
                                     </Table>
                                 </TableContainer>
                             ) : (
-                                <Alert severity="error">User object is null or undefined</Alert>
+                                <Alert severity="error">L'objet utilisateur est null ou indéfini</Alert>
                             )}
                         </CardContent>
                     </Card>
@@ -210,26 +210,26 @@ const AuthDebug = () => {
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
                                 <KeyIcon color="primary" />
                                 <Typography variant="h5" fontWeight={600}>
-                                    Keycloak Instance
+                                    Instance Keycloak
                                 </Typography>
                             </Stack>
                             <TableContainer>
                                 <Table>
                                     <TableBody>
                                         <TableRow>
-                                            <TableCell sx={{ fontWeight: 600 }}>Keycloak Authenticated</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>Keycloak authentifié</TableCell>
                                             <TableCell>
                                                 <StatusChip status={!!keycloak.authenticated} />
                                             </TableCell>
                                         </TableRow>
                                         <TableRow>
-                                            <TableCell sx={{ fontWeight: 600 }}>Token Exists</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>Jeton existe</TableCell>
                                             <TableCell>
                                                 <StatusChip status={!!keycloak.token} />
                                             </TableCell>
                                         </TableRow>
                                         <TableRow>
-                                            <TableCell sx={{ fontWeight: 600 }}>Parsed Token Exists</TableCell>
+                                            <TableCell sx={{ fontWeight: 600 }}>Jeton analysé existe</TableCell>
                                             <TableCell>
                                                 <StatusChip status={!!keycloak.tokenParsed} />
                                             </TableCell>
@@ -247,7 +247,7 @@ const AuthDebug = () => {
                                 <Stack direction="row" spacing={1} alignItems="center">
                                     <KeyIcon color="primary" />
                                     <Typography variant="h5" fontWeight={600}>
-                                        JWT Token
+                                        Jeton JWT
                                     </Typography>
                                 </Stack>
                                 <Button
@@ -258,7 +258,7 @@ const AuthDebug = () => {
                                     disabled={!keycloak.token}
                                     color={copied ? "success" : "primary"}
                                 >
-                                    {copied ? "Copied!" : "Copy"}
+                                    {copied ? "Copié !" : "Copier"}
                                 </Button>
                             </Stack>
                             {keycloak.token ? (
@@ -281,7 +281,7 @@ const AuthDebug = () => {
                                 </Paper>
                             ) : (
                                 <Alert severity="error">
-                                    JWT token is not available
+                                    Le jeton JWT n'est pas disponible
                                 </Alert>
                             )}
                         </CardContent>
@@ -293,7 +293,7 @@ const AuthDebug = () => {
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
                                 <CodeIcon color="primary" />
                                 <Typography variant="h5" fontWeight={600}>
-                                    Token Data (Keycloak)
+                                    Données du jeton (Keycloak)
                                 </Typography>
                             </Stack>
                             {keycloak.tokenParsed ? (
@@ -309,7 +309,7 @@ const AuthDebug = () => {
                                                             : "error.main",
                                                     }}
                                                 >
-                                                    {keycloak.tokenParsed.preferred_username || "❌ Not defined"}
+                                                    {keycloak.tokenParsed.preferred_username || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
@@ -319,7 +319,7 @@ const AuthDebug = () => {
                                                         color: keycloak.tokenParsed.email ? "text.primary" : "error.main",
                                                     }}
                                                 >
-                                                    {keycloak.tokenParsed.email || "❌ Not defined"}
+                                                    {keycloak.tokenParsed.email || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
@@ -329,7 +329,7 @@ const AuthDebug = () => {
                                                         color: keycloak.tokenParsed.name ? "text.primary" : "error.main",
                                                     }}
                                                 >
-                                                    {keycloak.tokenParsed.name || "❌ Not defined"}
+                                                    {keycloak.tokenParsed.name || "❌ Non défini"}
                                                 </TableCell>
                                             </TableRow>
                                             <TableRow>
@@ -344,7 +344,7 @@ const AuthDebug = () => {
                                     </Table>
                                 </TableContainer>
                             ) : (
-                                <Alert severity="error">Parsed token is null or undefined</Alert>
+                                <Alert severity="error">Le jeton analysé est null ou indéfini</Alert>
                             )}
                         </CardContent>
                     </Card>
@@ -355,7 +355,7 @@ const AuthDebug = () => {
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
                                 <CodeIcon color="primary" />
                                 <Typography variant="h5" fontWeight={600}>
-                                    Raw Token (JSON)
+                                    Jeton brut (JSON)
                                 </Typography>
                             </Stack>
                             <Box
@@ -391,46 +391,46 @@ const AuthDebug = () => {
                             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2 }}>
                                 <LightbulbIcon color="warning" />
                                 <Typography variant="h5" fontWeight={600}>
-                                    Troubleshooting Recommendations
+                                    Recommandations de dépannage
                                 </Typography>
                             </Stack>
                             <Stack spacing={1.5}>
                                 {!isAuthenticated && (
                                     <Alert severity="error">
-                                        <strong>Not authenticated</strong> - Please sign in first
+                                        <strong>Non authentifié</strong> - Veuillez vous connecter d'abord
                                     </Alert>
                                 )}
                                 {isAuthenticated && !keycloak.tokenParsed && (
                                     <Alert severity="warning">
-                                        <strong>Token not parsed</strong> - Check Keycloak initialization
+                                        <strong>Jeton non analysé</strong> - Vérifiez l'initialisation de Keycloak
                                     </Alert>
                                 )}
                                 {isAuthenticated &&
                                     keycloak.tokenParsed &&
                                     !keycloak.tokenParsed.preferred_username && (
                                         <Alert severity="warning">
-                                            <strong>Username missing</strong> - Check Keycloak user mappers
+                                            <strong>Nom d'utilisateur manquant</strong> - Vérifiez les mappeurs utilisateur Keycloak
                                         </Alert>
                                     )}
                                 {isAuthenticated && keycloak.tokenParsed && !keycloak.tokenParsed.email && (
                                     <Alert severity="warning">
-                                        <strong>Email missing</strong> - Check user profile and Keycloak mappers
+                                        <strong>Email manquant</strong> - Vérifiez le profil utilisateur et les mappeurs Keycloak
                                     </Alert>
                                 )}
                                 {isAuthenticated && user && !user.username && !user.email && !user.name && (
                                     <Alert severity="error">
-                                        <strong>All user fields are null</strong> - Token claims are missing, check Keycloak client mappers
+                                        <strong>Tous les champs utilisateur sont null</strong> - Les revendications du jeton sont manquantes, vérifiez les mappeurs client Keycloak
                                     </Alert>
                                 )}
                                 {isAuthenticated && !user && (
                                     <Alert severity="error">
-                                        <strong>User context is null</strong> - AuthProvider may not be setting user state correctly
+                                        <strong>Le contexte utilisateur est null</strong> - AuthProvider ne définit peut-être pas correctement l'état utilisateur
                                     </Alert>
                                 )}
                                 {!isLoading && isAuthenticated && user && user.username && (
                                     <Alert severity="success" icon={<CheckIcon />}>
-                                        <AlertTitle>Everything works perfectly!</AlertTitle>
-                                        User data is loaded correctly
+                                        <AlertTitle>Tout fonctionne parfaitement !</AlertTitle>
+                                        Les données utilisateur sont chargées correctement
                                     </Alert>
                                 )}
                             </Stack>

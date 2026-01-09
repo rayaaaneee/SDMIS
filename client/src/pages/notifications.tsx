@@ -88,7 +88,7 @@ const Notifications: FC = () => {
                             Notifications
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
-                            Stay updated with system alerts and messages
+                            Restez informé des alertes et messages du système
                         </Typography>
                     </Box>
                     {unreadCount > 0 && (
@@ -112,10 +112,10 @@ const Notifications: FC = () => {
                                 sx={{ fontSize: 80, color: "text.secondary" }}
                             />
                             <Typography variant="h5" color="text.secondary">
-                                No Notifications
+                                Aucune Notification
                             </Typography>
                             <Typography variant="body2" color="text.secondary">
-                                You're all caught up! No new notifications at this time.
+                                Vous êtes à jour ! Aucune nouvelle notification pour le moment.
                             </Typography>
                         </Stack>
                     </CardContent>
@@ -181,7 +181,7 @@ const Notifications: FC = () => {
                                                 </Typography>
                                                 {!notification.read && (
                                                     <Chip
-                                                        label="New"
+                                                        label="Nouveau"
                                                         size="small"
                                                         color="primary"
                                                         sx={{ height: 20 }}

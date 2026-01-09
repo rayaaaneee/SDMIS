@@ -3,7 +3,10 @@ import { Routes, Route } from "react-router-dom";
 import Home from "./pages/home";
 import Dashboard from "./pages/dashboard";
 import Notifications from "./pages/notifications";
-import Incidents from "./pages/incidents";
+import DashboardIncidents from "./pages/dashboard/incidents";
+import DashboardVehicles from "./pages/dashboard/vehicles";
+import DashboardFirefighters from "./pages/dashboard/firefighters";
+import DashboardBarracks from "./pages/dashboard/barracks";
 import Profile from "./pages/profile";
 import Admin from "./pages/admin";
 import NotFound from "./pages/not-found";
@@ -19,8 +22,11 @@ const Router = () => {
         <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/dashboard/incidents" element={<DashboardIncidents />} />
+            <Route path="/dashboard/vehicles" element={<DashboardVehicles />} />
+            <Route path="/dashboard/firefighters" element={<DashboardFirefighters />} />
+            <Route path="/dashboard/barracks" element={<DashboardBarracks />} />
             <Route path="/notifications" element={<Notifications />} />
-            <Route path="/incidents" element={<Incidents />} />
             <Route path="/profile" element={<Profile />} />
 
             {/* Protected Admin Route - requires FRONT_ADMIN role */}

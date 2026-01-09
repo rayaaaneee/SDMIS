@@ -68,7 +68,7 @@ const SignIn = () => {
                             SDMIS
                         </Typography>
                         <Typography variant="subtitle1" sx={{ opacity: 0.95 }}>
-                            Smart Data Management for Incident Services
+                            Gestion Intelligente des Données pour les Services d'Incident
                         </Typography>
                     </Box>
 
@@ -77,15 +77,15 @@ const SignIn = () => {
                             <Stack spacing={3}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
-                                        Sign In
+                                        Connexion
                                     </Typography>
                                     <Typography variant="body1" color="text.secondary">
-                                        Sign in via Keycloak to access the application
+                                        Connectez-vous via Keycloak pour accéder à l'application
                                     </Typography>
                                 </Box>
 
                                 <Divider>
-                                    <Chip label="Secure Authentication" size="small" />
+                                    <Chip label="Authentification Sécurisée" size="small" />
                                 </Divider>
 
                                 <Button
@@ -106,7 +106,7 @@ const SignIn = () => {
                                         },
                                     }}
                                 >
-                                    Sign in with Keycloak
+                                    Se connecter avec Keycloak
                                 </Button>
 
                                 <Box
@@ -120,7 +120,7 @@ const SignIn = () => {
                                     }}
                                 >
                                     <Typography variant="body2" textAlign="center" color="info.dark">
-                                        <strong>Info:</strong> You will be redirected to the Keycloak login page.
+                                        <strong>Info :</strong> Vous serez redirigé vers la page de connexion Keycloak.
                                     </Typography>
                                 </Box>
                             </Stack>
@@ -128,10 +128,10 @@ const SignIn = () => {
                             <Stack spacing={3}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
-                                        Already Signed In
+                                        Déjà Connecté
                                     </Typography>
                                     <Typography variant="body1" color="text.secondary">
-                                        You are currently authenticated
+                                        Vous êtes actuellement authentifié
                                     </Typography>
                                 </Box>
 
@@ -145,7 +145,7 @@ const SignIn = () => {
                                                     <BadgeIcon color="primary" />
                                                     <Box>
                                                         <Typography variant="caption" color="text.secondary">
-                                                            Username
+                                                            Nom d'utilisateur
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
                                                             {user.username || "N/A"}
@@ -159,7 +159,7 @@ const SignIn = () => {
                                                     <EmailIcon color="primary" />
                                                     <Box>
                                                         <Typography variant="caption" color="text.secondary">
-                                                            Email
+                                                            E-mail
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
                                                             {user.email || "N/A"}
@@ -173,7 +173,7 @@ const SignIn = () => {
                                                     <PersonIcon color="primary" />
                                                     <Box>
                                                         <Typography variant="caption" color="text.secondary">
-                                                            Full Name
+                                                            Nom complet
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
                                                             {user.name || "N/A"}
@@ -243,7 +243,7 @@ const SignIn = () => {
                         }}
                     >
                         <Typography variant="caption" color="text.secondary">
-                            © 2026 SDMIS - Incident Data Management System
+                            © 2026 SDMIS - Système de Gestion des Données d'Incident
                         </Typography>
                     </Box>
                 </Card>
