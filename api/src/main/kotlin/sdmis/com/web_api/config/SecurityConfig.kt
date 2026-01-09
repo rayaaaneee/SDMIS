@@ -34,7 +34,7 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                // User endpoints require authentication (even for GET)
+                // User endpoints require authentication (including profile pictures)
                 auth.requestMatchers("/api/user/**").authenticated()
                 // Permit GET and OPTIONS under /api/** explicitly
                 auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()

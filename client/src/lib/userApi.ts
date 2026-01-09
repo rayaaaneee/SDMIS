@@ -156,3 +156,34 @@ export const uploadProfilePicture = async (imageBlob: Blob): Promise<{ message: 
     
     return await response.json();
 };
+
+/**
+ * Delete user's profile picture
+ */
+export const deleteProfilePicture = async (): Promise<{ message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/profile-picture"), {
+        method: "DELETE",
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || `Failed to delete profile picture: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Fetch profile picture with authentication and return blob URL
+ * This allows displaying images that require authentication
+ */
+export const getProfilePictureBlobUrl = async (username: string): Promise<string> => {
+    const response = await fetchWithAuth(getApiUrl(`/api/user/profile-picture/${username}`));
+    
+    if (!response.ok) {
+        throw new Error(`Failed to fetch profile picture: ${response.statusText}`);
+    }
+    
+    const blob = await response.blob();
+    return URL.createObjectURL(blob);
+};

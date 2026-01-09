@@ -9,6 +9,8 @@ import {
     disable2FA,
     get2FAStatus,
     uploadProfilePicture,
+    deleteProfilePicture,
+    getProfilePictureBlobUrl,
     type UserProfile as ApiUserProfile,
     type Enable2FAResponse,
 } from "@/lib/userApi";
@@ -33,6 +35,7 @@ import {
     Snackbar,
     InputAdornment,
     IconButton,
+    Tooltip,
 } from "@mui/material";
 import {
     Edit as EditIcon,
@@ -44,6 +47,7 @@ import {
     Warning as WarningIcon,
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
+    Delete as DeleteIcon,
 } from "@mui/icons-material";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -57,6 +61,7 @@ const Profile = () => {
     const [isEditing, setIsEditing] = useState(false);
     const [profile, setProfile] = useState<ApiUserProfile | null>(null);
     const [loading, setProfileLoading] = useState(true);
+    const [profilePictureBlobUrl, setProfilePictureBlobUrl] = useState<string | null>(null);
     const [formData, setFormData] = useState({
         username: "",
         email: "",
@@ -95,6 +100,12 @@ const Profile = () => {
     const [twoFALoading, setTwoFALoading] = useState(false);
     const [twoFAStep, setTwoFAStep] = useState<"initial" | "setup" | "verify">("initial");
 
+    // Delete profile picture dialog state
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+
+    // 
     // Snackbar helper functions
     const showSuccess = (message: string) => {
         setSnackbar({ open: true, message, severity: "success" });
@@ -119,6 +130,18 @@ const Profile = () => {
                     ...profile,
                     profilePictureUrl: result.imageUrl,
                 });
+
+                // Fetch new profile picture with auth
+                try {
+                    const blobUrl = await getProfilePictureBlobUrl(profile.username);
+                    // Revoke old blob URL to free memory
+                    if (profilePictureBlobUrl) {
+                        URL.revokeObjectURL(profilePictureBlobUrl);
+                    }
+                    setProfilePictureBlobUrl(blobUrl);
+                } catch (error) {
+                    console.error("Error fetching new profile picture:", error);
+                }
             }
             
             // Refresh user data in AuthContext
@@ -128,6 +151,40 @@ const Profile = () => {
         } catch (error) {
             console.error("Error uploading profile picture:", error);
             showError(error instanceof Error ? error.message : "Erreur lors du téléchargement de la photo de profil");
+        }
+    };
+
+    // Delete profile picture handler
+    const handleDeleteProfilePicture = async () => {
+        setIsDeleting(true);
+        setDeleteError(null);
+        try {
+            await deleteProfilePicture();
+            
+            // Revoke blob URL to free memory
+            if (profilePictureBlobUrl) {
+                URL.revokeObjectURL(profilePictureBlobUrl);
+                setProfilePictureBlobUrl(null);
+            }
+            
+            // Update local state
+            if (profile) {
+                setProfile({
+                    ...profile,
+                    profilePictureUrl: null,
+                });
+            }
+            
+            // Refresh user data in AuthContext
+            await refreshUser();
+            
+            setDeleteDialogOpen(false);
+            showSuccess("Photo de profil supprimée avec succès!");
+        } catch (error) {
+            console.error("Error deleting profile picture:", error);
+            setDeleteError(error instanceof Error ? error.message : "Erreur lors de la suppression de la photo de profil");
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -153,6 +210,17 @@ const Profile = () => {
                 // Fetch 2FA status
                 const twoFAStatus = await get2FAStatus();
                 setTwoFAEnabled(twoFAStatus.enabled);
+
+                // Fetch profile picture with authentication if user has one
+                if (profileData.profilePictureUrl) {
+                    try {
+                        const blobUrl = await getProfilePictureBlobUrl(profileData.username);
+                        setProfilePictureBlobUrl(blobUrl);
+                    } catch (error) {
+                        console.error("Error fetching profile picture:", error);
+                        // Don't block profile load if picture fetch fails
+                    }
+                }
             } catch (err) {
                 console.error("Error fetching profile:", err);
                 showError("Error loading profile. Please try again.");
@@ -394,7 +462,7 @@ const Profile = () => {
                                 WebkitTextFillColor: "transparent",
                             }}
                         >
-                            Mon Profil
+                            Profil
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
                             Gérez vos informations personnelles
@@ -425,10 +493,40 @@ const Profile = () => {
                                     <Stack spacing={3}>
                                         {/* Profile Picture Section */}
                                         <Box sx={{ display: "flex", justifyContent: "center", mb: 2 }}>
-                                            <ProfilePictureUpload
-                                                currentImageUrl={profile?.profilePictureUrl ?? undefined}
-                                                onImageChange={handleProfilePictureChange}
-                                            />
+                                            <Box sx={{ position: "relative" }}>
+                                                <ProfilePictureUpload
+                                                    currentImageUrl={profilePictureBlobUrl || undefined}
+                                                    onImageChange={handleProfilePictureChange}
+                                                />
+                                                {profile?.profilePictureUrl && (
+                                                    <Tooltip title="Supprimer la photo" arrow placement="left">
+                                                        <IconButton
+                                                            onClick={() => setDeleteDialogOpen(true)}
+                                                            component="span"
+                                                            size="small"
+                                                            sx={{
+                                                                position: "absolute",
+                                                                bottom: 0,
+                                                                left: 0,
+                                                                bgcolor: "error.main",
+                                                                color: "white",
+                                                                width: 40,
+                                                                height: 40,
+                                                                border: "3px solid",
+                                                                borderColor: "background.paper",
+                                                                boxShadow: 2,
+                                                                "&:hover": {
+                                                                    bgcolor: "error.dark",
+                                                                    transform: "scale(1.1)",
+                                                                },
+                                                                transition: "all 0.2s",
+                                                            }}
+                                                        >
+                                                            <DeleteIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                )}
+                                            </Box>
                                         </Box>
 
                                         {/* Username Field (Read-only) */}
@@ -749,7 +847,11 @@ const Profile = () => {
                                                 <Typography variant="caption" color="text.secondary">
                                                     Secret manuel (si vous ne pouvez pas scanner le code QR) :
                                                 </Typography>
-                                                <Typography variant="body2" fontFamily="monospace" sx={{ mt: 1, wordBreak: "break-all" }}>
+                                                <Typography
+                                                    variant="body2"
+                                                    fontFamily="monospace"
+                                                    sx={{ mt: 1, wordBreak: "break-all" }}
+                                                >
                                                     {twoFAData.secret}
                                                 </Typography>
                                             </Paper>
@@ -793,6 +895,37 @@ const Profile = () => {
                                     Vérifier et activer
                                 </Button>
                             )}
+                        </DialogActions>
+                    </Dialog>
+
+                    {/* Delete Profile Picture Confirmation Dialog */}
+                    <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)} maxWidth="sm" fullWidth>
+                        <DialogTitle>Supprimer la photo de profil</DialogTitle>
+                        <DialogContent>
+                            <Box sx={{ pt: 2 }}>
+                                {deleteError && (
+                                    <Alert severity="error" sx={{ mb: 2 }}>
+                                        {deleteError}
+                                    </Alert>
+                                )}
+                                <Typography>
+                                    Êtes-vous sûr de vouloir supprimer votre photo de profil ? Cette action ne peut pas être annulée.
+                                </Typography>
+                            </Box>
+                        </DialogContent>
+                        <DialogActions>
+                            <Button onClick={() => setDeleteDialogOpen(false)} disabled={isDeleting}>
+                                Annuler
+                            </Button>
+                            <Button
+                                onClick={handleDeleteProfilePicture}
+                                color="error"
+                                variant="contained"
+                                disabled={isDeleting}
+                                sx={{ minWidth: 120 }}
+                            >
+                                {isDeleting ? <CircularProgress size={24} /> : "Supprimer"}
+                            </Button>
                         </DialogActions>
                     </Dialog>
 

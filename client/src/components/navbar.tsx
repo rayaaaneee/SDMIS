@@ -1,6 +1,7 @@
 import React, { type FC } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useAuth } from "@/hooks/use-auth";
 import {
     AppBar,
     Box,
@@ -18,6 +19,7 @@ import {
     useTheme,
     useMediaQuery,
     Badge,
+    Avatar,
 } from "@mui/material";
 import {
     Menu as MenuIcon,
@@ -32,6 +34,7 @@ import {
 } from "@mui/icons-material";
 import keycloak from "@/auth/keycloak";
 import { hasRole } from "@/auth/roles";
+import { getUserProfile, getProfilePictureBlobUrl } from "@/lib/userApi";
 
 const DRAWER_WIDTH = 260;
 
@@ -48,11 +51,42 @@ const handleLogout = () => {
 
 const NavBar: FC = () => {
     const [mobileOpen, setMobileOpen] = React.useState(false);
+    const [profilePictureUrl, setProfilePictureUrl] = React.useState<string | null>(null);
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
     const location = useLocation();
     const isDevelopment = import.meta.env.MODE === 'development' || import.meta.env.DEV;
     const { unreadCount } = useNotifications();
+    const { user, isAuthenticated } = useAuth();
+
+    // Fetch profile picture on component mount
+    React.useEffect(() => {
+        const fetchProfilePicture = async () => {
+            if (isAuthenticated && user) {
+                try {
+                    const profile = await getUserProfile();
+                    if (profile.profilePictureUrl) {
+                        const blobUrl = await getProfilePictureBlobUrl(profile.username);
+                        setProfilePictureUrl(blobUrl);
+                    } else {
+                        setProfilePictureUrl(null);
+                    }
+                } catch (error) {
+                    console.error('Failed to fetch profile picture:', error);
+                    setProfilePictureUrl(null);
+                }
+            }
+        };
+
+        fetchProfilePicture();
+        
+        // Cleanup: revoke blob URL when component unmounts or auth changes
+        return () => {
+            if (profilePictureUrl) {
+                URL.revokeObjectURL(profilePictureUrl);
+            }
+        };
+    }, [isAuthenticated, user]);
 
     const handleDrawerToggle = () => {
         setMobileOpen(!mobileOpen);
@@ -102,19 +136,35 @@ const NavBar: FC = () => {
             {/* Logo/Title Section */}
             <Box
                 sx={{
-                    p: 3,
+                    p: 2,
                     borderBottom: 1,
                     borderColor: 'divider',
                     bgcolor: 'primary.main',
                     color: 'primary.contrastText',
                 }}
             >
-                <Typography variant="h5" fontWeight={700}>
-                    SDMIS
-                </Typography>
-                <Typography variant="caption" sx={{ opacity: 0.9 }}>
-                    Smart Data Management
-                </Typography>
+                {/* Profile Picture and Title in Horizontal Layout */}
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                    <Avatar
+                        src={profilePictureUrl ? profilePictureUrl : undefined}
+                        sx={{
+                            width: 48,
+                            height: 48,
+                            bgcolor: 'primary.contrastText',
+                            color: 'primary.main',
+                            fontSize: '1.25rem',
+                            fontWeight: 'bold',
+                        }}
+                    >
+                        {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
+                    </Avatar>
+                    
+                    <Box sx={{ flex: 1 }}>
+                        <Typography variant="h5" component="div" sx={{ fontWeight: 'bold', width: 'fit-content' }}>
+                            SDMIS
+                        </Typography>
+                    </Box>
+                </Box>
             </Box>
 
             {/* Navigation Menu */}

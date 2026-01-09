@@ -18,7 +18,8 @@ data class UserProfileResponse(
     val email: String?,
     val name: String?,
     val firstName: String?,
-    val lastName: String?
+    val lastName: String?,
+    val profilePictureUrl: String?
 )
 
 data class UpdateProfileRequest(
@@ -67,13 +68,22 @@ class UserController(
     @GetMapping("/profile")
     fun getUserProfile(authentication: Authentication): UserProfileResponse {
         val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+        
+        // Check if user has a profile picture
+        val profilePictureUrl = if (profilePictureService.getProfilePictureMetadata(username) != null) {
+            "/api/user/profile-picture/$username"
+        } else {
+            null
+        }
 
         return UserProfileResponse(
-            username = jwt.claims["preferred_username"] as? String ?: "",
+            username = username,
             email = jwt.claims["email"] as? String,
             name = jwt.claims["name"] as? String,
             firstName = jwt.claims["given_name"] as? String,
-            lastName = jwt.claims["family_name"] as? String
+            lastName = jwt.claims["family_name"] as? String,
+            profilePictureUrl = profilePictureUrl
         )
     }
 
@@ -268,7 +278,20 @@ class UserController(
     }
 
     @GetMapping("/profile-picture/{username}")
-    fun getProfilePicture(@PathVariable username: String): ResponseEntity<*> {
+    fun getProfilePicture(
+        @PathVariable username: String,
+        authentication: Authentication
+    ): ResponseEntity<*> {
+        // Security: Verify the authenticated user matches the requested username
+        val jwt = authentication.principal as Jwt
+        val authenticatedUsername = jwt.claims["preferred_username"] as? String ?: ""
+        
+        if (authenticatedUsername != username) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                mapOf("message" to "You can only access your own profile picture")
+            )
+        }
+        
         return try {
             // Get profile picture metadata
             val profilePicture = profilePictureService.getProfilePictureMetadata(username)
