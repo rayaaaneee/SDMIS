@@ -9,7 +9,7 @@ class IncidentWsPublisher(
     private val messagingTemplate: SimpMessagingTemplate
 ) {
     fun publishIncidentChanged(incident: Incident) {
-        println("🛰️ [IncidentWsPublisher] publish /topic/incidents id=${incident.id} statut=${incident.statut}")
+        println("🛰️ [IncidentWsPublisher] publish /topic/incidents id=${incident.id} status=${incident.status}")
         messagingTemplate.convertAndSend("/topic/incidents", incident)
     }
 }

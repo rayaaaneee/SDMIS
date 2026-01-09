@@ -5,7 +5,7 @@ echo ========================================
 echo.
 
 REM Set Keycloak configuration
-set KEYCLOAK_BASE_URL=http://localhost:8080
+set KEYCLOAK_BASE_URL=http://localhost:8080/auth
 set KEYCLOAK_REALM=sdmis-realm
 set KEYCLOAK_CLIENT_ID=sdmis-simulator
 set KEYCLOAK_CLIENT_SECRET=Qm153qv1Hh73qNlAULedlQS6pdFCGxWJ

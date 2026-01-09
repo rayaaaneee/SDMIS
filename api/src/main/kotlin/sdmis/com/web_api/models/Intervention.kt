@@ -19,14 +19,14 @@ data class Intervention(
     var hopitalDestination: Hopital? = null,
 
     @Column(name = "date_debut")
-    var dateDebut: LocalDateTime = LocalDateTime.now(),
+    var startDate: LocalDateTime = LocalDateTime.now(),
 
     @Column(name = "date_fin")
-    var dateFin: LocalDateTime? = null,
+    var endDate: LocalDateTime? = null,
 
-    var statut: String = "EN_COURS",
+    var status: String = "EN_COURS",
 
-    // Note: decision_auto n'est pas dans le SQL 'intervention',
+    // Note: decisionAuto n'est pas dans le SQL 'intervention',
     // On peut le garder en @Transient ou l'ajouter en base si on veut le stocker.
     @Transient
     var decisionAuto: Boolean = false

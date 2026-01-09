@@ -3,9 +3,9 @@ import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 import keycloak from "@/auth/keycloak";
 
-type Caserne = {
+export type Caserne = {
     id: number;
-    nom: string;
+    name: string;
     latitude: number;
     longitude: number;
 };
@@ -19,13 +19,13 @@ export function useCasernes() {
 
         (async () => {
             try {
-                // ✅ évite de taper l'API avant que Keycloak ait vraiment fini
+                // évite de taper l'API avant que Keycloak ait vraiment fini
                 if (!keycloak.authenticated) {
                     setLoading(false);
                     return;
                 }
 
-                const url = getApiUrl("/api/infrastructure/casernes");
+                const url = getApiUrl("/api/infrastructure/barracks");
                 const data = await getWithAuth<Caserne[]>(url);
 
                 if (cancelled) return;

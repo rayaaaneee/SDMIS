@@ -4,28 +4,28 @@ import jakarta.persistence.*
 
 @Entity
 @Table(name = "vehicule")
-data class Vehicule(
+data class Vehicle(
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "vehicule_id")
     val id: Int? = null,
 
     @Column(name = "caserne_id")
-    var caserneId: Int? = null,
+    var barracksId: Int? = null,
 
     @Column(name = "immatriculation")
-    var immatriculation: String? = null,
+    var licensePlate: String? = null,
 
     @Column(name = "nom_radio")
-    var nomRadio: String? = null,
+    var radioName: String? = null,
 
-    var statut: String? = null,
-    var disponibilite: Boolean = true,
+    var status: String? = null,
+    var availability: Boolean = true,
 
-    var hauteur: Double? = null,
-    var poids: Double? = null,
+    var height: Double? = null,
+    var weight: Double? = null,
 
     @Column(name = "capacite_eau")
-    var capaciteEau: Int? = null,
+    var waterCapacity: Int? = null,
 
     @Column(name = "portee_echelle")
     var porteeEchelle: Int? = null,

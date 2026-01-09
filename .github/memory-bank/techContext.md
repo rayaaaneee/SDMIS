@@ -4,6 +4,20 @@
 - HTML5 for structure and canvas element.
 - CSS for layout, sticky CVE panel, and retro-styled UI.
 - Vanilla JavaScript modules for game logic and state.
+- Kotlin/Spring Boot backend API with JPA repositories for data persistence.
+- React + TypeScript frontend with Material UI components for admin interface.
+- Keycloak for authentication and authorization (OAuth2/OIDC).
+
+## API Architecture
+- **Backend**: Kotlin Spring Boot REST API on port 8081.
+- **Frontend**: React TypeScript SPA on port 5173 (Vite dev server).
+- **API Service Layer**: Centralized `adminApi.ts` handles all admin CRUD operations with typed responses.
+- **Authentication**: All API calls use `fetchWithAuth` helper that automatically manages Keycloak tokens and handles 401 refreshes.
+- **Endpoints**:
+  - Vehicles: GET/POST `/api/vehicules`, PUT `/api/vehicules/{id}/etat`, DELETE `/api/vehicules/{id}`
+  - Barracks: GET/POST/PUT/DELETE `/api/infrastructure/casernes` with `{id}` for specific operations
+  - Firefighters: GET/POST/PUT/DELETE `/api/utilisateurs` with `{id}` for specific operations
+- **Data Mapping**: API responses use camelCase (Kotlin), frontend uses snake_case for some fields, service layer handles conversion.
 
 ## Tooling Constraints
 - No external libraries for core gameplay; only native browser APIs.
@@ -30,6 +44,10 @@
 - NPC metadata (dialogue, rewards, tile footprints) lives in `client/src/game/data/npcs.json`, allowing world regeneration to remain stateless.
 
 ## Build & Deployment
+- **CI/CD Pipeline (GitLab CI)**: Three-stage pipeline runs on every commit to any branch:
+  - **Test Stage**: Runs Gradle tests for API (JUnit reports), npm lint + TypeScript type-check for client
+  - **Build Stage**: Builds and pushes Docker images to container registry with dual tagging (commit SHA + branch name)
+  - **Deploy Stage**: Only runs on main branch, deploys to VPS using docker-compose with rsync for config files
 - Static client served via simple HTTP server or GitHub Pages during demo.
 - Backend services (if implemented) hosted separately; API contract must respect provided schema.
 - Root `index.html` now operates as a landing page that links to `game/index.html`, which hosts the playable canvas experience.

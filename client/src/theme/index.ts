@@ -1,4 +1,4 @@
-import { createTheme, alpha } from '@mui/material/styles';
+import { createTheme } from '@mui/material/styles';
 
 /**
  * SDMIS - Theme Material UI Centralisé
@@ -60,7 +60,7 @@ const palette = {
 // Création du theme
 export const theme = createTheme({
   palette,
-  
+
   // Typographie
   typography: {
     fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',

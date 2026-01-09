@@ -4,13 +4,13 @@ import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 import type { Incident as SidebarIncident } from "../incidents-sidebar";
 
-type IncidentPayload = {
+export type IncidentPayload = {
     id?: number;
     type?: string;
     latitude?: number;
     longitude?: number;
-    gravite?: number;
-    statut?: string;
+    severity?: number;
+    status?: string;
 };
 
 export const hasCoords = (i: IncidentPayload): i is IncidentPayload & { latitude: number; longitude: number } => {
@@ -29,7 +29,7 @@ export function useIncidents() {
     const applyIncidentFromServer = useCallback((payload: IncidentPayload) => {
         // Accept incidents even without coords; map rendering checks coords separately
 
-        const isTermine = isFinished(payload.statut);
+        const isTermine = isFinished(payload.status);
 
         setActiveIncidents((prev) => {
             const next = [...prev];
@@ -84,10 +84,10 @@ export function useIncidents() {
                 const incidents = Array.isArray(data) ? data : [];
 
                 setActiveIncidents(
-                    incidents.filter((i) => !isFinished(i.statut)) as SidebarIncident[]
+                    incidents.filter((i) => !isFinished(i.status)) as SidebarIncident[]
                 );
                 setHistoryIncidents(
-                    incidents.filter((i) => isFinished(i.statut)) as SidebarIncident[]
+                    incidents.filter((i) => isFinished(i.status)) as SidebarIncident[]
                 );
             } catch (e) {
                 if (controller.signal.aborted) return;
@@ -119,7 +119,7 @@ export function useIncidents() {
         };
 
         client.onStompError = (frame) => {
-            console.error("[STOMP] Broker error", frame.headers["message"], frame.body);
+            console.error("[STOMP] Broker error", frame?.headers?.["message"], frame?.body);
         };
 
         client.activate();

@@ -8,39 +8,39 @@ import sdmis.com.web_api.models.*
 interface IncidentRepository : JpaRepository<Incident, Int>
 
 @Repository
-interface VehiculeRepository : JpaRepository<Vehicule, Int> {
-    // Pour trouver les véhicules dispos
-    fun findByDisponibilite(disponibilite: Boolean): List<Vehicule>
+interface VehicleRepository : JpaRepository<Vehicle, Int> {
+    // Find available vehicles
+    fun findByAvailability(availability: Boolean): List<Vehicle>
 }
 
 @Repository
 interface InterventionRepository : JpaRepository<Intervention, Int>
 
 @Repository
-interface VehiculePositionRepository : JpaRepository<VehiculePosition, Int> {
-    fun findByVehiculeIdOrderByTimestampDesc(vehiculeId: Int): List<VehiculePosition>
+interface VehiclePositionRepository : JpaRepository<VehiclePosition, Int> {
+    fun findByVehicleIdOrderByTimestampDesc(vehicleId: Int): List<VehiclePosition>
     
     @org.springframework.data.jpa.repository.Query("""
-        SELECT p FROM VehiculePosition p 
+        SELECT p FROM VehiclePosition p 
         WHERE p.timestamp = (
             SELECT MAX(p2.timestamp) 
-            FROM VehiculePosition p2 
-            WHERE p2.vehiculeId = p.vehiculeId
+            FROM VehiclePosition p2 
+            WHERE p2.vehicleId = p.vehicleId
         )
     """)
-    fun findLatestPositionsByVehicle(): List<VehiculePosition>
+    fun findLatestPositionsByVehicle(): List<VehiclePosition>
 }
 
 @Repository
-interface InterventionVehiculeRepository : JpaRepository<InterventionVehicule, InterventionVehiculeId> {
-    fun findById_InterventionId(interventionId: Int): List<InterventionVehicule>
+interface InterventionVehicleRepository : JpaRepository<InterventionVehicle, InterventionVehicleId> {
+    fun findById_InterventionId(interventionId: Int): List<InterventionVehicle>
 }
 
 @Repository
 interface HistoriqueIncidentRepository : JpaRepository<HistoriqueIncident, Int>
 
 @Repository
-interface CaserneRepository : JpaRepository<Caserne, Int>
+interface BarracksRepository : JpaRepository<Barracks, Int>
 
 @Repository
 interface TypeIncidentRepository : JpaRepository<TypeIncident, Int> {
@@ -67,13 +67,13 @@ interface PointEauRepository : JpaRepository<PointEau, String>
 interface ObstacleVoirieRepository : JpaRepository<ObstacleVoirie, String>
 
 @Repository
-interface UtilisateurRepository : JpaRepository<Utilisateur, Int> {
-    fun findByUsername(username: String): Utilisateur?
+interface FirefighterRepository : JpaRepository<Firefighter, Int> {
+    fun findByUsername(username: String): Firefighter?
 }
 
 @Repository
 interface MaterielEmbarqueRepository : JpaRepository<MaterielEmbarque, Int> {
-    fun findByVehiculeId(vehiculeId: Int): List<MaterielEmbarque>
+    fun findByVehicleId(vehicleId: Int): List<MaterielEmbarque>
 }
 
 @Repository

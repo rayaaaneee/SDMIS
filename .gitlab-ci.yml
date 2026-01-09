@@ -1,0 +1,113 @@
+stages:
+  - test
+  - build
+
+variables:
+  APP_TAG: "$CI_COMMIT_SHORT_SHA"
+  KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
+
+# ---------- TEST ----------
+"test:api":
+  stage: test
+  image: eclipse-temurin:21-jdk
+  services:
+    - name: postgres:16-alpine
+      alias: database
+  variables:
+    POSTGRES_DB: testdb
+    POSTGRES_USER: test
+    POSTGRES_PASSWORD: test
+    SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
+    SPRING_DATASOURCE_USERNAME: "test"
+    SPRING_DATASOURCE_PASSWORD: "test"
+  script:
+    - cd api
+    - chmod +x ./gradlew
+    - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
+    - ./gradlew test --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: api/build/test-results/test/*.xml
+    paths:
+      - api/build/reports/tests/test/
+
+"test:client":
+  stage: test
+  image: node:20-alpine
+  before_script:
+    - cd client
+    - npm ci
+  script:
+    - npm run lint
+    - npm run type-check
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths:
+      - client/node_modules/
+
+# ---------- BUILD (Kaniko) ----------
+.kaniko_auth: &kaniko_auth
+  - mkdir -p /kaniko/.docker
+  - |
+    cat > /kaniko/.docker/config.json <<EOF
+    {
+      "auths": {
+        "${CI_REGISTRY}": {
+          "username": "${CI_REGISTRY_USER}",
+          "password": "${CI_REGISTRY_PASSWORD}"
+        }
+      }
+    }
+    EOF
+
+"build:api":
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - *kaniko_auth
+    - |
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}/api" \
+        --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
+        --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}" \
+        --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}" \
+        ${KANIKO_FLAGS}
+
+"build:keycloak":
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - *kaniko_auth
+    - |
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}/keycloak" \
+        --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile" \
+        --destination "${CI_REGISTRY_IMAGE}/keycloak:${APP_TAG}" \
+        --destination "${CI_REGISTRY_IMAGE}/keycloak:${CI_COMMIT_REF_SLUG}" \
+        ${KANIKO_FLAGS}
+
+"build:client":
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  script:
+    - *kaniko_auth
+    - |
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}/client" \
+        --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile" \
+        --destination "${CI_REGISTRY_IMAGE}/client:${APP_TAG}" \
+        --destination "${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}" \
+        ${KANIKO_FLAGS}

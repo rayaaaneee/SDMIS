@@ -1,21 +1,24 @@
 # Product Context
 
 ## Problem Statement
-Participants in the 2025 Nuit de l'Info need an engaging cybersecurity-themed game that highlights CVEs in an accessible format. The game should be playable directly in the browser without external dependencies.
+The SDMIS (Système de Gestion des Moyens d'Intervention des Sapeurs-pompiers) project requires a comprehensive emergency response management system for fire departments. The system must enable real-time tracking of vehicles, personnel (firefighters/pompiers), fire stations (casernes), and incidents while providing administrative tools for managing these resources.
 
 ## User Experience Goals
-- Immediate immersion with a familiar retro adventure aesthetic.
-- Intuitive point-and-click navigation on a scrolling map.
-- Quick access to CVE information through a sticky interface that can spawn encounters.
-- Clear visual feedback when interacting with NPCs, mobs, and map objects.
-- Inventory visibility to reinforce player progression.
+- Immediate access to current status of all emergency response resources
+- Intuitive administration interface for managing vehicles, fire stations, and personnel
+- Real-time updates of vehicle positions and incident status on interactive map
+- Clear visual feedback for all CRUD operations with proper error handling
+- Seamless authentication via Keycloak with automatic token management
 
 ## Key User Flows
-1. Launch game -> view map with centered hero -> click to move -> collide with mob -> enter fight placeholder.
-2. Use CVE search panel -> filter/select CVE -> spawn mob at random valid location -> pursue and engage.
-3. Approach NPC -> dialogue modal -> receive item -> inventory updates.
-4. Review inventory -> inspect collected items -> persist after page reload (via future backend integration).
+1. Admin logs in -> accesses admin page -> views all vehicles/barracks/firefighters -> performs CRUD operations -> receives immediate feedback
+2. Admin creates vehicle -> fills form with immatriculation, statut, disponibilite -> API validates -> vehicle appears in list
+3. Admin assigns firefighter to caserne -> selects from caserne dropdown -> API creates association -> firefighter linked to station
+4. User views map -> sees real-time positions of vehicles -> clicks on incident -> views assigned resources
+5. System tracks vehicle movements -> updates positions in database -> broadcasts to connected clients via WebSocket
 
 ## Audience
-- Hackathon judges and security enthusiasts.
-- Players with limited time; game must be easy to grasp without tutorials.
+- Fire department administrators who manage resources
+- Emergency dispatchers who coordinate responses
+- Fire station commanders who oversee operations
+- System administrators who configure and maintain the platform

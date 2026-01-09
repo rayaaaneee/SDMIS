@@ -1,0 +1,224 @@
+package sdmis.com.web_api.controllers
+
+import org.springframework.web.bind.annotation.*
+import org.springframework.http.ResponseEntity
+import org.springframework.http.HttpStatus
+import sdmis.com.web_api.models.*
+import sdmis.com.web_api.repositories.*
+import sdmis.com.web_api.dtos.CreateVehicleDto
+import java.time.LocalDateTime
+
+@RestController
+@RequestMapping("/api/vehicles")
+@CrossOrigin(
+    origins = ["http://localhost:5173", "http://localhost:3000", "http://localhost"],
+    allowCredentials = "true"
+)
+class VehicleController(
+    private val vehicleRepo: VehicleRepository,
+    private val barracksRepo: BarracksRepository,
+    private val posRepo: VehiclePositionRepository,
+    private val materielRepo: MaterielEmbarqueRepository
+) {
+
+    @GetMapping
+    fun getAll(): List<Map<String, Any?>> {
+        val vehicles = vehicleRepo.findAll()
+        val latestPositions = posRepo.findLatestPositionsByVehicle()
+
+        return vehicles.map { vehicle ->
+            val vehicleId = vehicle.id // Int?
+
+            // Dernière position uniquement si on a un id
+            var position: VehiclePosition? = vehicleId?.let { id ->
+                latestPositions.find { it.vehicleId == id }
+            }
+
+            val currentLat: Double = position?.latitude ?: vehicle.latitude ?: 0.0
+            val currentLon: Double = position?.longitude ?: vehicle.longitude ?: 0.0
+
+            // Si pas d'historique mais coords sur le véhicule, créer une position "virtuelle"
+            if (position == null && vehicleId != null && vehicle.latitude != null && vehicle.longitude != null) {
+                position = VehiclePosition(
+                    vehicleId = vehicleId,
+                    latitude = vehicle.latitude!!,
+                    longitude = vehicle.longitude!!
+                )
+            }
+
+            mapOf(
+                "id" to (vehicleId ?: 0),
+                "licensePlate" to (vehicle.licensePlate ?: ""),
+                "radioName" to (vehicle.radioName ?: ""),
+                "status" to (vehicle.status ?: ""),
+                "availability" to (vehicle.availability ?: false),
+                "waterCapacity" to (vehicle.waterCapacity ?: 0),
+                "porteeEchelle" to (vehicle.porteeEchelle ?: 0),
+                "estMedicalise" to (vehicle.estMedicalise ?: false),
+                "placesAssis" to (vehicle.placesAssis ?: 0),
+                "height" to (vehicle.height ?: 0.0),
+                "weight" to (vehicle.weight ?: 0.0),
+                "barracksId" to vehicle.barracksId,   // ok car Any?
+                "latitude" to currentLat,
+                "longitude" to currentLon,
+                "lastPosition" to position           // VehiclePosition? (ok car Any?)
+            )
+        }
+    }
+
+    @GetMapping("/raw")
+    fun getAllRaw() = vehicleRepo.findAll()
+
+    @GetMapping("/with-positions")
+    fun getAllWithPositions(): List<Map<String, Any?>> = getAll()
+
+    @GetMapping("/available")
+    fun getAvailable() = vehicleRepo.findByAvailability(true)
+
+    // Create new vehicle
+    @PostMapping
+    fun create(@RequestBody dto: CreateVehicleDto): ResponseEntity<Any> {
+        val barracks = barracksRepo.findById(dto.barracksId).orElse(null)
+            ?: return ResponseEntity.badRequest().body("Barracks not found")
+
+        val vehicle = Vehicle(
+            barracksId = barracks.id,
+            licensePlate = dto.licensePlate,
+            radioName = dto.radioName,
+            waterCapacity = dto.waterCapacity
+            // Map other fields if needed
+        )
+
+        return ResponseEntity.ok(vehicleRepo.save(vehicle))
+    }
+
+    @DeleteMapping("/{id}")
+    fun deleteVehicle(@PathVariable id: Int): ResponseEntity<Void> {
+        return if (vehicleRepo.existsById(id)) {
+            try {
+                vehicleRepo.deleteById(id)
+                ResponseEntity.noContent().build()
+            } catch (e: Exception) {
+                ResponseEntity.status(HttpStatus.CONFLICT).build()
+            }
+        } else {
+            ResponseEntity.notFound().build()
+        }
+    }
+
+    @PostMapping("/{id}/position")
+    fun updatePosition(@PathVariable id: Int, @RequestBody pos: VehiclePosition): VehiclePosition {
+        val vehicle = vehicleRepo.findById(id).orElseThrow()
+
+        val newPos = VehiclePosition(
+            vehicleId = vehicle.id!!,
+            latitude = pos.latitude,
+            longitude = pos.longitude,
+            timestamp = LocalDateTime.now()
+        )
+        val savedPos = posRepo.save(newPos)
+
+        // Update vehicle coordinates as well
+        vehicle.latitude = pos.latitude
+        vehicle.longitude = pos.longitude
+        vehicleRepo.save(vehicle)
+
+        return savedPos
+    }
+
+    @PutMapping("/{id}/state")
+    fun updateState(@PathVariable id: Int, @RequestBody data: Map<String, Any>): Vehicle {
+        val v = vehicleRepo.findById(id).orElseThrow()
+        if (data.containsKey("status")) v.status = data["status"] as String
+        if (data.containsKey("availability")) v.availability = data["availability"] as Boolean
+        return vehicleRepo.save(v)
+    }
+
+    @GetMapping("/{id}/equipment")
+    fun getEquipment(@PathVariable id: Int): List<MaterielEmbarque> {
+        return materielRepo.findByVehicleId(id)
+    }
+
+    @PostMapping("/{id}/equipment")
+    fun addEquipment(@PathVariable id: Int, @RequestBody mat: MaterielEmbarque): Any {
+        val v = vehicleRepo.findById(id).orElse(null)
+            ?: return ResponseEntity.notFound().build<Void>()
+
+        mat.vehicle = v
+        return materielRepo.save(mat)
+    }
+
+    // Get all vehicle positions
+    @GetMapping("/positions")
+    fun getAllPositions(): List<VehiclePosition> {
+        return posRepo.findAll()
+    }
+
+    // Get latest positions per vehicle
+    @GetMapping("/positions/latest")
+    fun getLatestPositions(): List<VehiclePosition> {
+        return posRepo.findLatestPositionsByVehicle()
+    }
+
+    // Position history for a vehicle
+    @GetMapping("/{id}/positions")
+    fun getVehiclePositions(@PathVariable id: Int): List<VehiclePosition> {
+        return posRepo.findByVehicleIdOrderByTimestampDesc(id)
+    }
+
+    // Initialize positions from current coordinates
+    @PostMapping("/init-positions")
+    fun initializePositions(): ResponseEntity<Map<String, Any>> {
+        val vehicles = vehicleRepo.findAll()
+        var count = 0
+
+        for (vehicle in vehicles) {
+            if (vehicle.latitude != null && vehicle.longitude != null && vehicle.id != null) {
+                val position = VehiclePosition(
+                    vehicleId = vehicle.id!!,
+                    latitude = vehicle.latitude!!,
+                    longitude = vehicle.longitude!!
+                )
+                posRepo.save(position)
+                count++
+            }
+        }
+
+        return ResponseEntity.ok(
+            mapOf(
+                "message" to "Positions initialized",
+                "count" to count
+            )
+        )
+    }
+
+    // Update vehicle coordinates directly
+    @PutMapping("/{id}/coordinates")
+    fun updateCoordinates(@PathVariable id: Int, @RequestBody coords: Map<String, Double>): ResponseEntity<Any> {
+        val vehicle = vehicleRepo.findById(id).orElse(null)
+            ?: return ResponseEntity.notFound().build()
+
+        val latitude = coords["latitude"] ?: return ResponseEntity.badRequest().body("Missing latitude")
+        val longitude = coords["longitude"] ?: return ResponseEntity.badRequest().body("Missing longitude")
+
+        vehicle.latitude = latitude
+        vehicle.longitude = longitude
+        val savedVehicle = vehicleRepo.save(vehicle)
+
+        val position = VehiclePosition(
+            vehicleId = vehicle.id!!,
+            latitude = latitude,
+            longitude = longitude
+        )
+        posRepo.save(position)
+
+        return ResponseEntity.ok(
+            mapOf(
+                "message" to "Coordinates updated",
+                "vehicle" to savedVehicle,
+                "newLatitude" to latitude,
+                "newLongitude" to longitude
+            )
+        )
+    }
+}

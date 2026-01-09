@@ -15,7 +15,7 @@ import {
 } from "@react-google-maps/api";
 import { IoMdClose } from "react-icons/io";
 
-import IncidentsSidebar from "./incidents-sidebar";
+import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -24,15 +24,19 @@ import station from "@/assets/icons/station.svg";
 import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
-import { useCasernes } from "./utils/useCasernes";
+import { useCasernes, type Caserne } from "./utils/useCasernes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
+import { InputAdornment, Paper, TextField } from "@mui/material";
+import { Search as SearchIcon } from "@mui/icons-material";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
     height: "100vh",
 };
 
-const libraries: ("places")[] = ["places"];
+const libraries: (
+    "places" | "drawing" | "geometry" | "visualization"
+)[] = ["places"];
 
 const MapView: FC = () => {
     const mapRef = useRef<google.maps.Map | null>(null);
@@ -152,7 +156,7 @@ const MapView: FC = () => {
         setPlace(p);
     }, [initialCenter, showModal]);
 
-    const handleSelectIncident = useCallback((inc: any) => {
+    const handleSelectIncident = useCallback((inc: Incident) => {
         if (inc.latitude == null || inc.longitude == null) return;
         mapRef.current?.setCenter({
             lat: inc.latitude,
@@ -180,20 +184,48 @@ const MapView: FC = () => {
             onLoad={onLoadMap}
             onUnmount={onUnmountMap}
         >
-            {/* Search */}
-            <form className="absolute top-4 left-4 z-10 w-[300px]">
-                <Autocomplete
-                    onLoad={onLoadAutocomplete}
-                    onPlaceChanged={onPlaceChanged}
-                >
-                    <input
-                        ref={autocompleteInputRef}
-                        defaultValue={markerPosition.name}
-                        className="w-full h-[40px] px-4 rounded-md bg-white shadow-md"
-                        placeholder="Rechercher un lieu…"
-                    />
-                </Autocomplete>
-            </form>
+
+            <Paper
+                elevation={3}
+                sx={{
+                    position: 'absolute',
+                    top: 16,
+                    left: 16,
+                    zIndex: 10,
+                    width: { xs: '90%', sm: 350 },
+                    maxWidth: 400,
+                }}
+            >
+                <form onSubmit={(e) => e.preventDefault()}>
+                    <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
+                        <TextField
+                            defaultValue={markerPosition.name}
+                            inputRef={autocompleteInputRef}
+                            fullWidth
+                            placeholder="Search a place..."
+                            variant="outlined"
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <SearchIcon color="action" />
+                                    </InputAdornment>
+                                ),
+                                sx: {
+                                    bgcolor: 'background.paper',
+                                    '& fieldset': {
+                                        border: 'none',
+                                    },
+                                },
+                            }}
+                            sx={{
+                                '& .MuiOutlinedInput-root': {
+                                    borderRadius: 2,
+                                },
+                            }}
+                        />
+                    </Autocomplete>
+                </form>
+            </Paper>
 
             {/* Controls */}
             <div className="absolute top-4 right-4 z-10 flex gap-2">
@@ -233,7 +265,7 @@ const MapView: FC = () => {
 
             {/* Casernes */}
             {casernes.map(
-                (c: any) =>
+                (c: Caserne) =>
                     c.latitude != null &&
                     c.longitude != null && (
                         <Marker
@@ -243,7 +275,7 @@ const MapView: FC = () => {
                                 lng: c.longitude,
                             }}
                             icon={stationIcon ?? undefined}
-                            title={c.nom}
+                            title={c.name}
                         />
                     )
             )}
@@ -251,7 +283,7 @@ const MapView: FC = () => {
             {/* Incidents */}
             {incidentIconMap &&
                 activeIncidents.map(
-                    (inc: any) =>
+                    (inc: Incident) =>
                         inc.latitude != null &&
                         inc.longitude != null && (
                             <Marker

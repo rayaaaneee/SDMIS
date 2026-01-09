@@ -435,30 +435,223 @@ const ProfileTab = ({ profile, formData, isEditing, handleChange, handleEdit, ha
 
 // Admin Tab Component
 const AdminTab = () => {
+    const [vehicleForm, setVehicleForm] = useState({
+        availability: '',
+        status: '',
+        licensePlate: '',
+    });
+
+    const [barracksForm, setBarracksForm] = useState({
+        name: '',
+        parkingCapacity: '',
+        latitude: '',
+        longitude: '',
+    });
+
+    const [firefighterForm, setFirefighterForm] = useState({
+        name: '',
+        surname: '',
+        barrack: '',
+    });
+
+    const handleVehicleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        console.log('Vehicle added:', vehicleForm);
+        // TODO: Connect to backend
+        alert('Vehicle added (not connected to backend)');
+        setVehicleForm({ availability: '', status: '', licensePlate: '' });
+    };
+
+    const handleBarracksSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        console.log('Barracks added:', barracksForm);
+        // TODO: Connect to backend
+        alert('Barracks added (not connected to backend)');
+        setBarracksForm({ name: '', parkingCapacity: '', latitude: '', longitude: '' });
+    };
+
+    const handleFirefighterSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        console.log('Firefighter added:', firefighterForm);
+        // TODO: Connect to backend
+        alert('Pompier ajouté (non connecté au backend)');
+        setFirefighterForm({ name: '', surname: '', barrack: '' });
+    };
+
     return (
-        <Box sx={{ textAlign: 'center', py: 8 }}>
-            <Typography variant="h4" fontWeight={600} color="primary" gutterBottom>
-                Panneau d'Administration
-            </Typography>
-            <Typography variant="h6" color="text.secondary" sx={{ mb: 4 }}>
-                Contenu à venir...
-            </Typography>
-            <Paper
-                elevation={0}
-                sx={{
-                    mt: 4,
-                    p: 4,
-                    bgcolor: 'primary.light',
-                    borderRadius: 2,
-                    border: 2,
-                    borderColor: 'primary.main',
-                }}
-            >
-                <Typography variant="body1" color="text.secondary">
-                    Cette section contiendra les outils d'administration du système.
+        <Stack spacing={4}>
+            <Box>
+                <Typography variant="h4" fontWeight={600} color="primary" gutterBottom>
+                    Panneau d'Administration
                 </Typography>
-            </Paper>
-        </Box>
+                <Typography variant="body1" color="text.secondary">
+                    Gérez les véhicules, casernes et pompiers du système
+                </Typography>
+            </Box>
+
+            {/* Add Vehicle Form */}
+            <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
+                <CardContent>
+                    <Typography variant="h6" fontWeight={600} color="primary" gutterBottom sx={{ mb: 3 }}>
+                        Ajouter un Véhicule
+                    </Typography>
+                    <Box component="form" onSubmit={handleVehicleSubmit}>
+                        <Stack spacing={3}>
+                            <TextField
+                                fullWidth
+                                label="Availability"
+                                value={vehicleForm.availability}
+                                onChange={(e) => setVehicleForm({ ...vehicleForm, availability: e.target.value })}
+                                required
+                                placeholder="e.g. available, in maintenance"
+                            />
+                            <TextField
+                                fullWidth
+                                label="Status"
+                                value={vehicleForm.status}
+                                onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value })}
+                                required
+                                placeholder="e.g. active, inactive"
+                            />
+                            <TextField
+                                fullWidth
+                                label="License Plate"
+                                value={vehicleForm.licensePlate}
+                                onChange={(e) => setVehicleForm({ ...vehicleForm, licensePlate: e.target.value })}
+                                required
+                                placeholder="e.g. ABC-123"
+                            />
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <Button
+                                    type="submit"
+                                    variant="contained"
+                                    color="primary"
+                                    size="large"
+                                >
+                                    Ajouter le Véhicule
+                                </Button>
+                            </Box>
+                        </Stack>
+                    </Box>
+                </CardContent>
+            </Card>
+
+            {/* Add Barracks Form */}
+            <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
+                <CardContent>
+                    <Typography variant="h6" fontWeight={600} color="primary" gutterBottom sx={{ mb: 3 }}>
+                        Ajouter une Caserne
+                    </Typography>
+                    <Box component="form" onSubmit={handleBarracksSubmit}>
+                        <Stack spacing={3}>
+                            <TextField
+                                fullWidth
+                                label="Name"
+                                value={barracksForm.name}
+                                onChange={(e) => setBarracksForm({ ...barracksForm, name: e.target.value })}
+                                required
+                                placeholder="e.g. Lyon Center Station"
+                            />
+                            <TextField
+                                fullWidth
+                                type="number"
+                                label="Parking Capacity"
+                                value={barracksForm.parkingCapacity}
+                                onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
+                                required
+                                placeholder="e.g. 15"
+                            />
+                            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                                <TextField
+                                    fullWidth
+                                    type="number"
+                                    label="Latitude"
+                                    value={barracksForm.latitude}
+                                    onChange={(e) => setBarracksForm({ ...barracksForm, latitude: e.target.value })}
+                                    required
+                                    placeholder="ex: 45.764043"
+                                    inputProps={{ step: "any" }}
+                                />
+                                <TextField
+                                    fullWidth
+                                    type="number"
+                                    label="Longitude"
+                                    value={barracksForm.longitude}
+                                    onChange={(e) => setBarracksForm({ ...barracksForm, longitude: e.target.value })}
+                                    required
+                                    placeholder="ex: 4.835659"
+                                    inputProps={{ step: "any" }}
+                                />
+                            </Box>
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <Button
+                                    type="submit"
+                                    variant="contained"
+                                    color="primary"
+                                    size="large"
+                                >
+                                    Ajouter la Caserne
+                                </Button>
+                            </Box>
+                        </Stack>
+                    </Box>
+                </CardContent>
+            </Card>
+
+            {/* Add Firefighter Form */}
+            <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
+                <CardContent>
+                    <Typography variant="h6" fontWeight={600} color="primary" gutterBottom sx={{ mb: 3 }}>
+                        Ajouter un Pompier
+                    </Typography>
+                    <Box component="form" onSubmit={handleFirefighterSubmit}>
+                        <Stack spacing={3}>
+                            <TextField
+                                fullWidth
+                                label="Prénom"
+                                value={firefighterForm.name}
+                                onChange={(e) => setFirefighterForm({ ...firefighterForm, name: e.target.value })}
+                                required
+                                placeholder="ex: Jean"
+                            />
+                            <TextField
+                                fullWidth
+                                label="Nom"
+                                value={firefighterForm.surname}
+                                onChange={(e) => setFirefighterForm({ ...firefighterForm, surname: e.target.value })}
+                                required
+                                placeholder="ex: Dupont"
+                            />
+                            <TextField
+                                fullWidth
+                                label="Caserne"
+                                value={firefighterForm.barrack}
+                                onChange={(e) => setFirefighterForm({ ...firefighterForm, barrack: e.target.value })}
+                                required
+                                placeholder="ex: Caserne Lyon Centre"
+                            />
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <Button
+                                    type="submit"
+                                    variant="contained"
+                                    color="primary"
+                                    size="large"
+                                >
+                                    Ajouter le Pompier
+                                </Button>
+                            </Box>
+                        </Stack>
+                    </Box>
+                </CardContent>
+            </Card>
+
+            <Alert severity="info" sx={{ mt: 2 }}>
+                <Typography variant="body2">
+                    <strong>Note:</strong> Ces formulaires ne sont pas encore connectés au backend. 
+                    Les données ne seront pas sauvegardées.
+                </Typography>
+            </Alert>
+        </Stack>
     );
 }
 

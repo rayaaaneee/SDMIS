@@ -1,23 +1,29 @@
 # Project Brief
 
 ## Goal
-Create a top-down adventure game inspired by Zelda and Pokemon rendered in HTML5 canvas. The experience blends exploration, NPC interactions, inventory management, and encounters with mobs represented by CVE entities.
+Create a comprehensive emergency response management system (SDMIS - Système de Gestion des Moyens d'Intervention des Sapeurs-pompiers) that enables fire departments to track and manage vehicles, personnel, fire stations, and incidents in real-time. The system provides both operational (map-based tracking) and administrative (CRUD operations) interfaces.
 
 ## Scope
-- Deliver a browser-based game using only native HTML, CSS, and JavaScript.
-- Center the player sprite on screen while navigating across a map image.
-- Support click-to-move mechanics, triggering combat when colliding with spawned mobs.
-- Provide a sticky CVE search interface that spawns selected CVEs as mobs on the map.
-- Manage map objects (mobs, water, trees, NPCs, etc.) via a JSON metadata file using top-left (0,0) coordinates.
-- Enable NPC interactions that award items and add them to an in-game inventory.
-- Persist user inventory, fights, and CVE data following the provided relational schema.
+- Deliver a React TypeScript web application with Material UI components for administration
+- Implement Kotlin Spring Boot REST API with JPA repositories for data persistence
+- Integrate Keycloak for secure authentication and authorization
+- Enable real-time vehicle tracking via WebSocket/STOMP connections
+- Provide full CRUD operations for vehicles, fire stations (casernes), and firefighters (pompiers)
+- Display interactive map with vehicle positions, incidents, and fire station locations
+- Support incident management with team assignments and real-time status updates
+- Persist all data in PostgreSQL database with proper relationships
 
 ## Out of Scope
-- Detailed combat mechanics (fight resolution TBD).
-- Server infrastructure beyond storing and retrieving defined entities.
-- Multiplayer or networking features.
+- Mobile native applications (web responsive design only)
+- Offline mode or local data caching
+- Integration with external emergency services APIs
+- Advanced analytics and reporting dashboards
+- Public-facing incident information portal
 
 ## Success Criteria
-- Functional single-player demo with navigation, spawning, NPC interaction, and inventory display.
-- Cleanly separated client components to ease future extension.
-- Memory bank kept current to preserve context between sessions.
+- Functional admin interface with working CRUD operations for all entities
+- Real-time map updates showing vehicle movements and incident locations
+- Secure authentication flow with automatic token refresh
+- Clean separation between API service layer and UI components
+- Comprehensive error handling with user-friendly feedback messages
+- Memory bank kept current to preserve context between sessions

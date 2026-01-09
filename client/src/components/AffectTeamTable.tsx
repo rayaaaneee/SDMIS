@@ -1,4 +1,4 @@
-import React, { useState, forwardRef, useImperativeHandle } from "react";
+import { useState, forwardRef, useImperativeHandle } from "react";
 import {
     Box,
     Table,
@@ -8,7 +8,6 @@ import {
     TableHead,
     TableRow,
     Paper,
-    Button,
     Checkbox,
     CircularProgress,
     Typography,
@@ -21,13 +20,13 @@ interface AffectTeamTableProps {
     loading: boolean;
     error: string | null;
     onAffect: (selectedTeams: TeamMember[]) => void;
-    onClose: () => void;
 }
 
 export type AffectTeamTableHandle = {
     affect: () => void;
     getSelected: () => TeamMember[];
     clearSelection: () => void;
+    close: () => void;
 };
 
 export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTableProps>(({
@@ -35,11 +34,11 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
     loading,
     error,
     onAffect,
-    onClose,
+
 }, ref) => {
     const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
-    const isSelectable = (t: TeamMember) => t.disponibilite === true;
+    const isSelectable = (t: TeamMember) => t.availability === true;
 
     const handleToggleSelect = (id?: number) => {
         if (!id) return;
@@ -63,19 +62,22 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
         }
     };
 
-    const handleAffect = () => {
-        const selected = teams.filter((t) => t.id && selectedIds.has(t.id));
-        onAffect(selected);
-    };
-
     useImperativeHandle(
         ref,
-        () => ({
-            affect: handleAffect,
-            getSelected: () => teams.filter((t) => t.id && selectedIds.has(t.id)) as TeamMember[],
-            clearSelection: () => setSelectedIds(new Set()),
-        }),
-        [selectedIds, teams]
+        () => {
+            const handleAffect = () => {
+                const selected = teams.filter((t) => t.id && selectedIds.has(t.id));
+                onAffect(selected);
+            };
+
+            return {
+                affect: handleAffect,
+                getSelected: () => teams.filter((t) => t.id && selectedIds.has(t.id)) as TeamMember[],
+                clearSelection: () => setSelectedIds(new Set()),
+                close: () => setSelectedIds(new Set()),
+            };
+        },
+        [selectedIds, teams, onAffect]
     );
 
     if (loading) {
@@ -144,16 +146,16 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                     />
                                 </TableCell>
                                 <TableCell>{team.id}</TableCell>
-                                <TableCell>{team.nomRadio || team.type || "—"}</TableCell>
-                                <TableCell>{team.statut || "—"}</TableCell>
+                                <TableCell>{team.radioName || team.licensePlate || "—"}</TableCell>
+                                <TableCell>{team.status || "—"}</TableCell>
                                 <TableCell>
-                                    {team.disponibilite ? (
+                                    {team.availability ? (
                                         <Typography variant="body2" sx={{ color: "green" }}>
-                                            ✓ Disponible
+                                            ✓ Available
                                         </Typography>
                                     ) : (
                                         <Typography variant="body2" sx={{ color: "red" }}>
-                                            ✗ Occupée
+                                            ✗ Busy
                                         </Typography>
                                     )}
                                 </TableCell>

@@ -3,7 +3,7 @@ package sdmis.com.web_api.controllers
 import org.springframework.web.bind.annotation.*
 import org.springframework.http.ResponseEntity
 import sdmis.com.web_api.repositories.*
-import sdmis.com.web_api.models.VehiculePosition
+import sdmis.com.web_api.models.VehiclePosition
 import java.time.LocalDateTime
 
 /**
@@ -14,10 +14,10 @@ import java.time.LocalDateTime
 @RequestMapping("/api/java-simul")
 @CrossOrigin(originPatterns = ["*"], allowCredentials = "true")
 class JavaSimulMGAController(
-    private val vehiculeRepo: VehiculeRepository,
-    private val posRepo: VehiculePositionRepository,
+    private val vehicleRepo: VehicleRepository,
+    private val posRepo: VehiclePositionRepository,
     private val incidentRepo: IncidentRepository,
-    private val caserneRepo: CaserneRepository
+    private val barracksRepo: BarracksRepository
 ) {
 
     /**
@@ -26,15 +26,15 @@ class JavaSimulMGAController(
      */
     @GetMapping("/casernes")
     fun getCasernesForSimulator(): List<Map<String, Any>> {
-        val casernes = caserneRepo.findAll()
+        val barracks = barracksRepo.findAll()
         
-        return casernes.map { caserne ->
+        return barracks.map { barr ->
             mapOf(
-                "caserneId" to (caserne.id ?: 0),
-                "nom" to (caserne.nom ?: "Caserne"),
-                "lat" to (caserne.latitude),
-                "lon" to (caserne.longitude),
-                "capacite" to (caserne.capaciteParking ?: 10)
+                "barracksId" to (barr.id ?: 0),
+                "nom" to (barr.name ?: "Barracks"),
+                "lat" to (barr.latitude),
+                "lon" to (barr.longitude),
+                "capacite" to (barr.parkingCapacity ?: 10)
             )
         }
     }
@@ -45,28 +45,25 @@ class JavaSimulMGAController(
      */
     @GetMapping("/vehicles")
     fun getVehiclesForSimulator(): List<Map<String, Any?>> {
-        val vehicules = vehiculeRepo.findAll()
+        val vehicles = vehicleRepo.findAll()
         
-        return vehicules.map { vehicule ->
+        return vehicles.map { vehicle ->
             mapOf(
-                "vehicleId" to (vehicule.id ?: 0),
-                "name" to (vehicule.nomRadio ?: "TRUCK-${vehicule.id}"),
-                "immatriculation" to (vehicule.immatriculation ?: ""),
-                "lat" to (vehicule.latitude ?: 45.74),
-                "lon" to (vehicule.longitude ?: 4.819),
-                "status" to (vehicule.statut ?: "CASERNE"),
-                "available" to (vehicule.disponibilite ?: false),
-                "nomRadio" to (vehicule.nomRadio ?: ""),
-                "statut" to (vehicule.statut ?: "CASERNE"),
-                "disponibilite" to (vehicule.disponibilite ?: false),
-                "capaciteEau" to (vehicule.capaciteEau ?: 0),
-                "porteeEchelle" to (vehicule.porteeEchelle ?: 0),
-                "estMedicalise" to (vehicule.estMedicalise ?: false),
-                "placesAssis" to (vehicule.placesAssis ?: 2),
-                "hauteur" to (vehicule.hauteur ?: 0.0),
-                "poids" to (vehicule.poids ?: 0.0),
-                "caserneId" to (vehicule.caserneId ?: 0),
-                "caserneNom" to "Caserne ${vehicule.caserneId ?: 1}"
+                "vehicleId" to (vehicle.id ?: 0),
+                "name" to (vehicle.radioName ?: "TRUCK-${vehicle.id}"),
+                "licensePlate" to (vehicle.licensePlate ?: ""),
+                "lat" to (vehicle.latitude ?: 45.74),
+                "lon" to (vehicle.longitude ?: 4.819),
+                "status" to (vehicle.status ?: "CASERNE"),
+                "availability" to (vehicle.availability ?: false),
+                "radioName" to (vehicle.radioName ?: ""),
+                "waterCapacity" to (vehicle.waterCapacity ?: 0),
+                "porteeEchelle" to (vehicle.porteeEchelle ?: 0),
+                "estMedicalise" to (vehicle.estMedicalise ?: false),
+                "placesAssis" to (vehicle.placesAssis ?: 2),
+                "height" to (vehicle.height ?: 0.0),
+                "weight" to (vehicle.weight ?: 0.0),
+                "barracksId" to (vehicle.barracksId ?: 0)
             )
         }
     }
@@ -85,8 +82,8 @@ class JavaSimulMGAController(
                 "type" to (incident.typeIncident?.nom ?: "INCIDENT"),
                 "lat" to (incident.latitude),
                 "lon" to (incident.longitude),
-                "gravity" to (incident.gravite ?: 1),
-                "status" to (incident.statut)
+                "severity" to (incident.severity ?: "1"),
+                "status" to (incident.status)
             )
         }
     }
@@ -100,20 +97,20 @@ class JavaSimulMGAController(
         @RequestBody position: Map<String, Double>
     ): ResponseEntity<Map<String, Any>> {
         
-        val vehicule = vehiculeRepo.findById(id).orElse(null)
+        val vehicle = vehicleRepo.findById(id).orElse(null)
             ?: return ResponseEntity.notFound().build()
         
         val lat = position["lat"] ?: return ResponseEntity.badRequest().build()
         val lon = position["lon"] ?: return ResponseEntity.badRequest().build()
         
         // Mettre à jour les coordonnées du véhicule
-        vehicule.latitude = lat
-        vehicule.longitude = lon
-        vehiculeRepo.save(vehicule)
+        vehicle.latitude = lat
+        vehicle.longitude = lon
+        vehicleRepo.save(vehicle)
         
         // Sauvegarder dans l'historique
-        val positionRecord = VehiculePosition(
-            vehiculeId = vehicule.id!!,
+        val positionRecord = VehiclePosition(
+            vehicleId = vehicle.id!!,
             latitude = lat,
             longitude = lon,
             timestamp = LocalDateTime.now()

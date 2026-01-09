@@ -1,0 +1,132 @@
+import { fetchWithAuth } from "@/lib/api";
+import { getApiUrl } from "@/lib/apiConfig";
+
+/**
+ * User API service for managing user profile
+ */
+
+export interface UserProfile {
+    username: string;
+    email: string | null;
+    name: string | null;
+    firstName: string | null;
+    lastName: string | null;
+}
+
+export interface UpdateProfileRequest {
+    name?: string;
+    email?: string;
+}
+
+/**
+ * Fetch the current user's profile from the backend
+ */
+export const getUserProfile = async (): Promise<UserProfile> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/profile"));
+    
+    if (!response.ok) {
+        throw new Error(`Failed to fetch user profile: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Update the current user's profile
+ */
+export const updateUserProfile = async (data: UpdateProfileRequest): Promise<{ message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/profile"), {
+        method: "PUT",
+        body: JSON.stringify(data),
+    });
+    
+    if (!response.ok) {
+        throw new Error(`Failed to update user profile: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Change user password
+ */
+export const changePassword = async (currentPassword: string, newPassword: string): Promise<{ message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/change-password"), {
+        method: "POST",
+        body: JSON.stringify({
+            currentPassword,
+            newPassword
+        }),
+    });
+    
+    if (!response.ok) {
+        throw new Error(`Failed to change password: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Enable 2FA and get QR code
+ */
+export interface Enable2FAResponse {
+    qrCode: string;
+    secret: string;
+    message: string;
+}
+
+export const enable2FA = async (): Promise<Enable2FAResponse> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/2fa/enable"), {
+        method: "POST",
+    });
+    
+    if (!response.ok) {
+        throw new Error(`Failed to enable 2FA: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Verify 2FA code
+ */
+export const verify2FA = async (code: string): Promise<{ success: string; message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/2fa/verify"), {
+        method: "POST",
+        body: JSON.stringify({ code }),
+    });
+    
+    if (!response.ok) {
+        throw new Error(`Failed to verify 2FA code: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Disable 2FA
+ */
+export const disable2FA = async (): Promise<{ message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/2fa/disable"), {
+        method: "POST",
+    });
+    
+    if (!response.ok) {
+        throw new Error(`Failed to disable 2FA: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Get 2FA status
+ */
+export const get2FAStatus = async (): Promise<{ enabled: boolean }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/2fa/status"));
+    
+    if (!response.ok) {
+        throw new Error(`Failed to get 2FA status: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
