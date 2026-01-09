@@ -496,6 +496,30 @@
       ],
       "notBefore": 0,
       "groups": []
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "root",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Front",
+      "lastName": "Admin",
+      "email": "front-admin@local.dev",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "root",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "sdmis-frontend": [
+          "FRONT_ADMIN"
+        ]
+      },
+      "realmRoles": [
+        "default-roles-sdmis-realm"
+      ]
     }
   ],
   "scopeMappings": [
@@ -788,8 +812,21 @@
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": true,
       "nodeReRegistrationTimeout": 0,
-      "defaultClientScopes": [],
-      "optionalClientScopes": []
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "organization",
+        "offline_access",
+        "microprofile-jwt"
+      ]
     },
     {
       "id": "8f9a2b3c-4d5e-6f7a-8b9c-0d1e2f3a4b5c",
