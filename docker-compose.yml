@@ -209,8 +209,8 @@ services:
     container_name: sdmis_grafana
     restart: always
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: root  
+      GF_SECURITY_ADMIN_PASSWORD: root
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_PLUGINS_PREINSTALL: grafana-clock-panel,grafana-piechart-panel
     ports:

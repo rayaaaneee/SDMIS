@@ -12,7 +12,7 @@
     {
       "datasource": {
         "type": "postgres",
-        "uid": "${DS_POSTGRESQL}"
+        "uid": "postgresql"
       },
       "fieldConfig": {
         "defaults": {
@@ -56,12 +56,12 @@
         {
           "datasource": {
             "type": "postgres",
-            "uid": "${DS_POSTGRESQL}"
+            "uid": "postgresql"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) as total FROM users",
+          "rawSql": "SELECT COUNT(*) as total FROM utilisateur",
           "refId": "A"
         }
       ],
@@ -71,7 +71,7 @@
     {
       "datasource": {
         "type": "postgres",
-        "uid": "${DS_POSTGRESQL}"
+        "uid": "postgresql"
       },
       "fieldConfig": {
         "defaults": {
@@ -115,12 +115,12 @@
         {
           "datasource": {
             "type": "postgres",
-            "uid": "${DS_POSTGRESQL}"
+            "uid": "postgresql"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) as total FROM casernes",
+          "rawSql": "SELECT COUNT(*) as total FROM caserne",
           "refId": "A"
         }
       ],
@@ -130,7 +130,7 @@
     {
       "datasource": {
         "type": "postgres",
-        "uid": "${DS_POSTGRESQL}"
+        "uid": "postgresql"
       },
       "fieldConfig": {
         "defaults": {
@@ -174,12 +174,12 @@
         {
           "datasource": {
             "type": "postgres",
-            "uid": "${DS_POSTGRESQL}"
+            "uid": "postgresql"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) as total FROM vehicules",
+          "rawSql": "SELECT COUNT(*) as total FROM vehicule",
           "refId": "A"
         }
       ],
@@ -189,7 +189,7 @@
     {
       "datasource": {
         "type": "postgres",
-        "uid": "${DS_POSTGRESQL}"
+        "uid": "postgresql"
       },
       "fieldConfig": {
         "defaults": {
@@ -233,12 +233,12 @@
         {
           "datasource": {
             "type": "postgres",
-            "uid": "${DS_POSTGRESQL}"
+            "uid": "postgresql"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT COUNT(*) as total FROM incidents WHERE status != 'TERMINE'",
+          "rawSql": "SELECT COUNT(*) as total FROM incident WHERE status != 'TERMINE'",
           "refId": "A"
         }
       ],
@@ -248,7 +248,7 @@
     {
       "datasource": {
         "type": "postgres",
-        "uid": "${DS_POSTGRESQL}"
+        "uid": "postgresql"
       },
       "fieldConfig": {
         "defaults": {
@@ -294,12 +294,12 @@
         {
           "datasource": {
             "type": "postgres",
-            "uid": "${DS_POSTGRESQL}"
+            "uid": "postgresql"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT status, COUNT(*) as count FROM incidents GROUP BY status",
+          "rawSql": "SELECT status, COUNT(*) as count FROM incident GROUP BY status",
           "refId": "A"
         }
       ],
@@ -309,7 +309,7 @@
     {
       "datasource": {
         "type": "postgres",
-        "uid": "${DS_POSTGRESQL}"
+        "uid": "postgresql"
       },
       "fieldConfig": {
         "defaults": {
@@ -355,12 +355,12 @@
         {
           "datasource": {
             "type": "postgres",
-            "uid": "${DS_POSTGRESQL}"
+            "uid": "postgresql"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT type_incident as type, COUNT(*) as count FROM incidents GROUP BY type_incident",
+          "rawSql": "SELECT COALESCE(ti.nom, 'N/A') as type, COUNT(*) as count FROM incident i LEFT JOIN type_incident ti ON i.type_incident_id = ti.id GROUP BY ti.nom",
           "refId": "A"
         }
       ],
@@ -370,7 +370,7 @@
     {
       "datasource": {
         "type": "postgres",
-        "uid": "${DS_POSTGRESQL}"
+        "uid": "postgresql"
       },
       "fieldConfig": {
         "defaults": {
@@ -419,12 +419,12 @@
         {
           "datasource": {
             "type": "postgres",
-            "uid": "${DS_POSTGRESQL}"
+            "uid": "postgresql"
           },
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT id, type_incident as type, status, adresse, date_creation FROM incidents ORDER BY date_creation DESC LIMIT 10",
+          "rawSql": "SELECT i.incident_id as id, COALESCE(ti.nom, 'N/A') as type, i.status, i.latitude, i.longitude, i.timestamp_creation FROM incident i LEFT JOIN type_incident ti ON i.type_incident_id = ti.id ORDER BY i.timestamp_creation DESC LIMIT 10",
           "refId": "A"
         }
       ],
