@@ -240,7 +240,7 @@ const NavBar: FC = () => {
                     </Avatar>
                     
                     <Box sx={{ flex: 1 }}>
-                        <Typography variant="h5" component="div" sx={{ fontWeight: 'bold', width: 'fit-content' }}>
+                        <Typography variant="h5" component="div" sx={{ fontWeight: 'bold', width: 'fit-content', color: "white" }}>
                             SDMIS
                         </Typography>
                     </Box>
