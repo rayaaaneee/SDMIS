@@ -62,6 +62,7 @@ const Profile = () => {
     const [profile, setProfile] = useState<ApiUserProfile | null>(null);
     const [loading, setProfileLoading] = useState(true);
     const [profilePictureBlobUrl, setProfilePictureBlobUrl] = useState<string | null>(null);
+    const [isUploadingPicture, setIsUploadingPicture] = useState(false);
     const [formData, setFormData] = useState({
         username: "",
         email: "",
@@ -121,8 +122,17 @@ const Profile = () => {
 
     // Profile picture change handler
     const handleProfilePictureChange = async (croppedImage: Blob) => {
+        if (isUploadingPicture) {
+            console.log("Upload already in progress, ignoring...");
+            return;
+        }
+
+        setIsUploadingPicture(true);
         try {
             const result = await uploadProfilePicture(croppedImage);
+            
+            // Store old blob URL for cleanup
+            const oldBlobUrl = profilePictureBlobUrl;
             
             // Update local profile state with new image URL
             if (profile) {
@@ -134,11 +144,12 @@ const Profile = () => {
                 // Fetch new profile picture with auth
                 try {
                     const blobUrl = await getProfilePictureBlobUrl(profile.username);
-                    // Revoke old blob URL to free memory
-                    if (profilePictureBlobUrl) {
-                        URL.revokeObjectURL(profilePictureBlobUrl);
-                    }
                     setProfilePictureBlobUrl(blobUrl);
+                    
+                    // Revoke old blob URL after new one is set
+                    if (oldBlobUrl) {
+                        URL.revokeObjectURL(oldBlobUrl);
+                    }
                 } catch (error) {
                     console.error("Error fetching new profile picture:", error);
                 }
@@ -151,6 +162,8 @@ const Profile = () => {
         } catch (error) {
             console.error("Error uploading profile picture:", error);
             showError(error instanceof Error ? error.message : "Erreur lors du téléchargement de la photo de profil");
+        } finally {
+            setIsUploadingPicture(false);
         }
     };
 
@@ -239,6 +252,15 @@ const Profile = () => {
 
         fetchProfile();
     }, [isLoading]);
+
+    // Cleanup blob URLs on unmount
+    useEffect(() => {
+        return () => {
+            if (profilePictureBlobUrl) {
+                URL.revokeObjectURL(profilePictureBlobUrl);
+            }
+        };
+    }, [profilePictureBlobUrl]);
 
     const handleEdit = () => {
         setIsEditing(true);
@@ -494,6 +516,25 @@ const Profile = () => {
                                         {/* Profile Picture Section */}
                                         <Box sx={{ display: "flex", justifyContent: "center", mb: 2 }}>
                                             <Box sx={{ position: "relative" }}>
+                                                {isUploadingPicture && (
+                                                    <Box
+                                                        sx={{
+                                                            position: "absolute",
+                                                            top: 0,
+                                                            left: 0,
+                                                            right: 0,
+                                                            bottom: 0,
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            bgcolor: "rgba(0, 0, 0, 0.5)",
+                                                            borderRadius: "50%",
+                                                            zIndex: 10,
+                                                        }}
+                                                    >
+                                                        <CircularProgress size={40} sx={{ color: "white" }} />
+                                                    </Box>
+                                                )}
                                                 <ProfilePictureUpload
                                                     currentImageUrl={profilePictureBlobUrl || undefined}
                                                     onImageChange={handleProfilePictureChange}
@@ -504,6 +545,7 @@ const Profile = () => {
                                                             onClick={() => setDeleteDialogOpen(true)}
                                                             component="span"
                                                             size="small"
+                                                            disabled={isUploadingPicture}
                                                             sx={{
                                                                 position: "absolute",
                                                                 bottom: 0,
@@ -518,6 +560,9 @@ const Profile = () => {
                                                                 "&:hover": {
                                                                     bgcolor: "error.dark",
                                                                     transform: "scale(1.1)",
+                                                                },
+                                                                "&:disabled": {
+                                                                    bgcolor: "grey.400",
                                                                 },
                                                                 transition: "all 0.2s",
                                                             }}

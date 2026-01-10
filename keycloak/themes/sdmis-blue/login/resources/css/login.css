@@ -58,8 +58,6 @@ body.login-pf.register #kc-content {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 16px;
-    margin-bottom: 24px;
 }
 
 #kc-form-options .checkbox {
@@ -73,23 +71,20 @@ body.login-pf.register #kc-content {
 
 /* Registration link section */
 #kc-registration {
-    margin-top: 24px;
-    padding-top: 24px;
-    border-top: 1px solid #cbd5e1;
     text-align: center;
 }
 
 #kc-registration span {
     color: #1e293b;
-    font-size: 0.9375rem;
+    font-size: 0.9rem;
     font-weight: 500;
     margin-right: 8px;
 }
 
 #kc-registration a {
-    color: #2563eb;
+    color: #3b82f6;
     font-weight: 700;
-    font-size: 0.9375rem;
+    font-size: 0.9rem;
 }
 
 /* Enhanced username/email input */
@@ -120,4 +115,207 @@ input[name="password"] {
     margin-top: 24px;
     color: #64748b;
     font-size: 0.75rem;
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+/* Tablet Landscape (768px - 991px) */
+@media (min-width: 768px) and (max-width: 991px) {
+    #kc-content {
+        max-width: 460px;
+    }
+    
+    body.login-pf.register #kc-content {
+        max-width: 700px;
+    }
+    
+    #kc-form-options {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
+
+/* Tablet Portrait (600px - 767px) */
+@media (min-width: 600px) and (max-width: 767px) {
+    #kc-content {
+        max-width: 420px;
+    }
+    
+    body.login-pf.register #kc-content {
+        max-width: 90%;
+    }
+    
+    #kc-form-options {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    #kc-registration {
+        margin-top: 20px;
+        padding-top: 16px;
+    }
+    
+    #kc-registration span,
+    #kc-registration a {
+        font-size: 0.85rem;
+    }
+}
+
+/* Mobile Large (480px - 599px) */
+@media (min-width: 480px) and (max-width: 599px) {
+    #kc-content {
+        max-width: 95%;
+        padding: 0 8px;
+    }
+    
+    body.login-pf.register #kc-content {
+        max-width: 95%;
+    }
+    
+    #kc-form-options {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    #kc-form-options a {
+        font-size: 0.8rem;
+    }
+    
+    #kc-registration {
+        margin-top: 18px;
+        padding-top: 14px;
+    }
+    
+    #kc-registration span {
+        display: block;
+        margin-bottom: 4px;
+        margin-right: 0;
+    }
+    
+    #kc-registration span,
+    #kc-registration a {
+        font-size: 0.85rem;
+    }
+    
+    #username,
+    #password,
+    input[name="username"],
+    input[name="password"] {
+        font-size: 0.95rem;
+    }
+}
+
+/* Mobile Small (320px - 479px) */
+@media (max-width: 479px) {
+    body.login-pf {
+        align-items: flex-start;
+        padding-top: 40px;
+    }
+    
+    #kc-content {
+        max-width: 100%;
+        padding: 0 4px;
+    }
+    
+    body.login-pf.register #kc-content {
+        max-width: 100%;
+    }
+    
+    #kc-content-wrapper {
+        padding: 0;
+    }
+    
+    #kc-logo {
+        margin-bottom: 16px;
+    }
+    
+    #kc-logo img {
+        max-width: 150px;
+    }
+    
+    #kc-form-login {
+        margin-top: 0;
+    }
+    
+    #kc-form-options {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin-top: 12px;
+        margin-bottom: 16px;
+    }
+    
+    #kc-form-options .checkbox {
+        margin: 0;
+    }
+    
+    #kc-form-options .checkbox label {
+        font-size: 0.8rem;
+    }
+    
+    #kc-form-options a {
+        font-size: 0.8rem;
+    }
+    
+    #kc-registration {
+        margin-top: 16px;
+        padding-top: 12px;
+    }
+    
+    #kc-registration span {
+        display: block;
+        margin-bottom: 6px;
+        margin-right: 0;
+        font-size: 0.8rem;
+    }
+    
+    #kc-registration a {
+        font-size: 0.85rem;
+    }
+    
+    #username,
+    #password,
+    input[name="username"],
+    input[name="password"] {
+        font-size: 0.9rem;
+    }
+    
+    .pf-c-button.pf-m-control {
+        padding: 8px 10px;
+    }
+    
+    #kc-content + div {
+        margin-top: 16px;
+        font-size: 0.7rem;
+    }
+}
+
+/* Extra Small Mobile (under 320px) */
+@media (max-width: 319px) {
+    body.login-pf {
+        padding-top: 32px;
+    }
+    
+    #kc-logo img {
+        max-width: 120px;
+    }
+    
+    #kc-form-options .checkbox label,
+    #kc-form-options a {
+        font-size: 0.75rem;
+    }
+    
+    #kc-registration span,
+    #kc-registration a {
+        font-size: 0.75rem;
+    }
+    
+    #username,
+    #password,
+    input[name="username"],
+    input[name="password"] {
+        font-size: 0.85rem;
+    }
 }
