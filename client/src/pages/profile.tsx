@@ -569,7 +569,7 @@ const Profile = () => {
         <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
             <style>
             {`
-                .MuiButtonBase-root path { 
+                #modal-picture .MuiButtonBase-root path { 
                     fill: white; 
                 }
             `}
@@ -1181,6 +1181,7 @@ const Profile = () => {
 
                     {/* Profile Picture Preview Modal */}
                     <Dialog
+                        id="modal-picture"
                         open={pictureModalOpen}
                         onClose={() => setPictureModalOpen(false)}
                         maxWidth="md"
