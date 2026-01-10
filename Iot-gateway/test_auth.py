@@ -7,8 +7,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # === CONFIGURATION ===
-KEYCLOAK_URL = "http://localhost:8080"
-API_URL = "http://localhost:8081/api"
+# Use 127.0.0.1 instead of localhost to avoid IPv6 issues on Windows
+KEYCLOAK_URL = "http://127.0.0.1:8080"
+API_URL = "http://127.0.0.1:8081/api"
 REALM = "sdmis-realm"
 CLIENT_ID = "sdmis-iot"
 CLIENT_SECRET = os.getenv("CLIENT_SECRET")
@@ -19,9 +20,13 @@ def step_1_authenticate():
     # CORRECTION : Ajout de /auth dans l'URL
     token_url = f"{KEYCLOAK_URL}/auth/realms/{REALM}/protocol/openid-connect/token"
     print(f"   URL : {token_url}")
+    print(f"   Grant Type: client_credentials")
+    print(f"   Client ID: {CLIENT_ID}")
+    print(f"   Client Secret: {'✅ Défini' if CLIENT_SECRET else '❌ Manquant'}")
     
     if not CLIENT_SECRET:
         print("❌ ERREUR CRITIQUE : CLIENT_SECRET introuvable dans le fichier .env")
+        print("   Ajoutez CLIENT_SECRET=votre-secret dans le fichier .env")
         return None
 
     payload = {
@@ -40,6 +45,12 @@ def step_1_authenticate():
             return token
         else:
             print(f"❌ ÉCHEC ({r.status_code}) : {r.text}")
+            print("\n💡 SOLUTIONS POSSIBLES:")
+            if r.status_code == 401:
+                print("   1. Vérifiez que le client 'sdmis-iot' existe dans Keycloak")
+                print("   2. Vérifiez que SERVICE ACCOUNTS est activé pour ce client")
+                print("   3. Vérifiez le CLIENT_SECRET dans votre .env")
+                print("   4. Recréez le Keycloak: docker-compose down keycloak && docker-compose up -d keycloak")
             return None
     except Exception as e:
         print(f"❌ ERREUR CONNEXION : {e}")
@@ -47,7 +58,7 @@ def step_1_authenticate():
 
 def step_2_test_api(token):
     print(f"\n🔹 ÉTAPE 2 : Test API (Lister les véhicules)")
-    print(f"   URL : {API_URL}/vehicules")
+    print(f"   URL : {API_URL}/vehicles")
     
     headers = {
         "Authorization": f"Bearer {token}",
@@ -56,7 +67,7 @@ def step_2_test_api(token):
 
     try:
         # On tente de lister les véhicules (GET /vehicules est protégé)
-        r = requests.get(f"{API_URL}/vehicules", headers=headers, timeout=5)
+        r = requests.get(f"{API_URL}/vehicles", headers=headers, timeout=5)
         
         if r.status_code == 200:
             data = r.json()
