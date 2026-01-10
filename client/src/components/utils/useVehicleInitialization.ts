@@ -2,10 +2,10 @@ import { useCallback } from "react";
 import { putWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 import type { Vehicle } from "./useVehicles";
-import type { Caserne } from "./useCasernes";
+import type { Caserne } from "@/types/domain";
 
 export function useVehicleInitialization() {
-    
+
     const initializeVehiclePosition = useCallback(async (
         vehicle: Vehicle,
         caserne: Caserne
@@ -16,7 +16,7 @@ export function useVehicleInitialization() {
 
         try {
             console.log(`🚒 Initialisation position véhicule ${vehicle.radioName} à la caserne ${caserne.name}`);
-            
+
             // Mettre à jour les coordonnées du véhicule
             await putWithAuth(
                 getApiUrl(`/api/vehicles/${vehicle.id}/coordinates`),
@@ -25,7 +25,7 @@ export function useVehicleInitialization() {
                     longitude: caserne.longitude
                 }
             );
-            
+
             // Mettre à jour le statut à CASERNE
             await putWithAuth(
                 getApiUrl(`/api/vehicles/${vehicle.id}/state`),
@@ -34,7 +34,7 @@ export function useVehicleInitialization() {
                     availability: true
                 }
             );
-            
+
             console.log(`✅ Véhicule ${vehicle.radioName} initialisé en caserne`);
         } catch (error) {
             console.error('❌ Erreur initialisation véhicule:', error);

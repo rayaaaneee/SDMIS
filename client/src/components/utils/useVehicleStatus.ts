@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { putWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
-import type { Vehicle } from "./useVehicles";
+import type { Vehicle, Position } from "@/types/domain";
 
 export type VehicleStatus = 'CASERNE' | 'PATROUILLE' | 'EN_ROUTE' | 'SUR_INTERVENTION' | 'MAINTENANCE';
 
@@ -13,31 +13,27 @@ export interface VehicleStatusUpdate {
 }
 
 export function useVehicleStatus() {
-    
+
     const updateVehicleStatus = useCallback(async (
         vehicleId: number,
         status: VehicleStatus,
-        position?: { lat: number; lng: number }
+        position?: Position
     ): Promise<void> => {
         try {
             console.log(`🚒 Mise à jour statut véhicule ${vehicleId}: ${status}`);
-            
-            const updateData: any = {
-                status: status,
-                availability: status === 'CASERNE' || status === 'PATROUILLE'
-            };
 
-            // Si une position est fournie, l'inclure
-            if (position) {
-                updateData.latitude = position.lat;
-                updateData.longitude = position.lng;
-            }
+            const updateData: VehicleStatusUpdate = {
+                vehicleId,
+                status,
+                latitude: position?.lat,
+                longitude: position?.lng,
+            };
 
             await putWithAuth(
                 getApiUrl(`/api/vehicles/${vehicleId}/state`),
                 updateData
             );
-            
+
             console.log(`✅ Statut véhicule ${vehicleId} mis à jour: ${status}`);
         } catch (error) {
             console.error('❌ Erreur mise à jour statut véhicule:', error);
@@ -50,11 +46,11 @@ export function useVehicleStatus() {
         patrolPosition: { lat: number; lng: number }
     ): Promise<void> => {
         if (!vehicle.id) throw new Error('ID véhicule manquant');
-        
+
         try {
             // Mettre à jour le statut ET la position
             await updateVehicleStatus(vehicle.id, 'PATROUILLE', patrolPosition);
-            
+
             // Mettre à jour la position séparément pour l'historique
             await putWithAuth(
                 getApiUrl(`/api/vehicles/${vehicle.id}/coordinates`),
@@ -63,7 +59,7 @@ export function useVehicleStatus() {
                     longitude: patrolPosition.lng
                 }
             );
-            
+
             console.log(`✅ Véhicule ${vehicle.radioName} en patrouille`);
         } catch (error) {
             console.error('❌ Erreur passage en patrouille:', error);
@@ -76,11 +72,11 @@ export function useVehicleStatus() {
         barracksPosition: { lat: number; lng: number }
     ): Promise<void> => {
         if (!vehicle.id) throw new Error('ID véhicule manquant');
-        
+
         try {
             // Remettre le véhicule à la caserne
             await updateVehicleStatus(vehicle.id, 'CASERNE', barracksPosition);
-            
+
             // Mettre à jour la position à celle de la caserne
             await putWithAuth(
                 getApiUrl(`/api/vehicles/${vehicle.id}/coordinates`),
@@ -89,7 +85,7 @@ export function useVehicleStatus() {
                     longitude: barracksPosition.lng
                 }
             );
-            
+
             console.log(`✅ Véhicule ${vehicle.radioName} de retour en caserne`);
         } catch (error) {
             console.error('❌ Erreur retour caserne:', error);

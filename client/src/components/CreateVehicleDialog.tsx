@@ -21,38 +21,39 @@ import {
 import { postWithAuth } from '@/lib/fetchWithAuth';
 import { getApiUrl } from '@/lib/apiConfig';
 import { useCasernes } from './utils/useCasernes';
+import type { Vehicle, Caserne } from '@/types/domain';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onVehicleCreated?: (vehicle: any) => void;
+  onVehicleCreated?: (vehicle: Vehicle) => void;
 }
 
 const vehicleTypes = [
-  { 
-    value: 'FOURGON-POMPE-TONNE', 
-    label: '🚒 Fourgon Pompe Tonne (FPT)', 
+  {
+    value: 'FOURGON-POMPE-TONNE',
+    label: '🚒 Fourgon Pompe Tonne (FPT)',
     waterCapacity: 3000,
     crew: 6,
     equipment: ['WATER_PUMP', 'BREATHING_APPARATUS', 'LADDER']
   },
-  { 
-    value: 'ECHELLE-PIVOTANTE-AUTO', 
-    label: '🪜 Échelle Pivotante Auto (EPA)', 
+  {
+    value: 'ECHELLE-PIVOTANTE-AUTO',
+    label: '🪜 Échelle Pivotante Auto (EPA)',
     waterCapacity: 500,
     crew: 3,
     equipment: ['LADDER', 'CUTTING_TOOLS', 'BREATHING_APPARATUS']
   },
-  { 
-    value: 'VSAV', 
-    label: '🚑 Véhicule de Secours (VSAV)', 
+  {
+    value: 'VSAV',
+    label: '🚑 Véhicule de Secours (VSAV)',
     waterCapacity: 0,
     crew: 3,
     equipment: ['MEDICAL_KIT', 'DEFIBRILLATOR']
   },
-  { 
-    value: 'CAMION-CITERNE-FEUX', 
-    label: '🚛 Camion Citerne Feux (CCF)', 
+  {
+    value: 'CAMION-CITERNE-FEUX',
+    label: '🚛 Camion Citerne Feux (CCF)',
     waterCapacity: 8000,
     crew: 3,
     equipment: ['WATER_PUMP', 'WATER_TANK']
@@ -64,8 +65,8 @@ const CreateVehicleDialog: React.FC<Props> = ({
   onClose,
   onVehicleCreated,
 }) => {
-  const { casernes } = useCasernes();
-  
+  const { casernes } = useCasernes() as { casernes: Caserne[] };
+
   const [formData, setFormData] = useState({
     name: '',
     type: '',
@@ -80,7 +81,7 @@ const CreateVehicleDialog: React.FC<Props> = ({
     height: 0,
     weight: 0,
   });
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -148,7 +149,7 @@ const CreateVehicleDialog: React.FC<Props> = ({
       console.log('✅ Véhicule créé:', response);
 
       if (onVehicleCreated) {
-        onVehicleCreated(response);
+        onVehicleCreated(response as Vehicle);
       }
 
       // Reset form
@@ -264,9 +265,9 @@ const CreateVehicleDialog: React.FC<Props> = ({
               label="Capacité en eau (L)"
               type="number"
               value={formData.waterCapacity}
-              onChange={(e) => setFormData(prev => ({ 
-                ...prev, 
-                waterCapacity: parseInt(e.target.value) || 0 
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                waterCapacity: parseInt(e.target.value) || 0
               }))}
               fullWidth
             />
@@ -274,9 +275,9 @@ const CreateVehicleDialog: React.FC<Props> = ({
               label="Places assises"
               type="number"
               value={formData.placesAssis}
-              onChange={(e) => setFormData(prev => ({ 
-                ...prev, 
-                placesAssis: parseInt(e.target.value) || 0 
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                placesAssis: parseInt(e.target.value) || 0
               }))}
               slotProps={{ htmlInput: { min: 1, max: 10 } }}
               fullWidth
@@ -288,9 +289,9 @@ const CreateVehicleDialog: React.FC<Props> = ({
               label="Portée échelle (m)"
               type="number"
               value={formData.porteeEchelle}
-              onChange={(e) => setFormData(prev => ({ 
-                ...prev, 
-                porteeEchelle: parseInt(e.target.value) || 0 
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                porteeEchelle: parseInt(e.target.value) || 0
               }))}
               fullWidth
             />
@@ -301,9 +302,9 @@ const CreateVehicleDialog: React.FC<Props> = ({
               label="Hauteur (m)"
               type="number"
               value={formData.height}
-              onChange={(e) => setFormData(prev => ({ 
-                ...prev, 
-                height: parseFloat(e.target.value) || 0 
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                height: parseFloat(e.target.value) || 0
               }))}
               slotProps={{ htmlInput: { step: 0.1 } }}
               fullWidth
@@ -312,9 +313,9 @@ const CreateVehicleDialog: React.FC<Props> = ({
               label="Poids (tonnes)"
               type="number"
               value={formData.weight}
-              onChange={(e) => setFormData(prev => ({ 
-                ...prev, 
-                weight: parseFloat(e.target.value) || 0 
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                weight: parseFloat(e.target.value) || 0
               }))}
               slotProps={{ htmlInput: { step: 0.1 } }}
               fullWidth
@@ -359,21 +360,21 @@ const CreateVehicleDialog: React.FC<Props> = ({
                 📋 Aperçu du véhicule
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                <strong>Type:</strong> {selectedVehicleType?.label}<br/>
-                <strong>Nom radio:</strong> {formData.radioName}<br/>
-                <strong>Caserne:</strong> {casernes.find(c => c.id === formData.barracksId)?.name}<br/>
+                <strong>Type:</strong> {selectedVehicleType?.label}<br />
+                <strong>Nom radio:</strong> {formData.radioName}<br />
+                <strong>Caserne:</strong> {casernes.find(c => c.id === formData.barracksId)?.name}<br />
                 <strong>Position initiale:</strong> {(() => {
                   const caserne = casernes.find(c => c.id === formData.barracksId);
                   return caserne ? `${caserne.latitude.toFixed(4)}, ${caserne.longitude.toFixed(4)}` : 'Position caserne';
-                })()}<br/>
-                <strong>Capacité eau:</strong> {formData.waterCapacity}L<br/>
-                <strong>Places:</strong> {formData.placesAssis} personnes<br/>
+                })()}<br />
+                <strong>Capacité eau:</strong> {formData.waterCapacity}L<br />
+                <strong>Places:</strong> {formData.placesAssis} personnes<br />
                 {formData.porteeEchelle > 0 && (
                   <>
-                    <strong>Portée échelle:</strong> {formData.porteeEchelle}m<br/>
+                    <strong>Portée échelle:</strong> {formData.porteeEchelle}m<br />
                   </>
                 )}
-                <strong>Médicalisé:</strong> {formData.estMedicalise ? '✅ Oui' : '❌ Non'}<br/>
+                <strong>Médicalisé:</strong> {formData.estMedicalise ? '✅ Oui' : '❌ Non'}<br />
                 <strong>Statut initial:</strong> 🏠 CASERNE
               </Typography>
             </Box>

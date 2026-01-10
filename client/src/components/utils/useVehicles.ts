@@ -1,30 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
+import type { Vehicle } from "@/types/domain";
 
-export type Vehicle = {
-    id?: number;
-    licensePlate?: string;
-    radioName?: string;
-    type?: string;
-    status?: 'CASERNE' | 'PATROUILLE' | 'EN_ROUTE' | 'SUR_INTERVENTION' | 'MAINTENANCE';
-    availability?: boolean;
-    available?: boolean; // alias for availability
-    waterCapacity?: number;
-    porteeEchelle?: number;
-    estMedicalise?: boolean;
-    placesAssis?: number;
-    height?: number;
-    weight?: number;
-    barracksId?: number;
-    latitude?: number;
-    longitude?: number;
-    lastPosition?: {
-        latitude: number;
-        longitude: number;
-        timestamp?: string;
-    };
-};
+export type { Vehicle };
 
 export function useVehicles() {
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -45,7 +24,7 @@ export function useVehicles() {
 
             const vehiclesList = Array.isArray(data) ? data : [];
             setVehicles(vehiclesList);
-            
+
             console.debug("[Vehicles] loaded:", vehiclesList.length);
         } catch (e) {
             if (signal?.aborted) return;

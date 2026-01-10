@@ -24,8 +24,7 @@ import {
 } from '@mui/icons-material';
 import { getVehicleTypeLabel, getVehicleStatusColor } from './utils/vehicleIcons';
 import { useVehicleStatus } from './utils/useVehicleStatus';
-import type { Vehicle } from './utils/useVehicles';
-import type { Caserne } from './utils/useCasernes';
+import type { Vehicle, Caserne } from '@/types/domain';
 
 interface Props {
   open: boolean;
@@ -47,7 +46,7 @@ const VehicleStatusCard: React.FC<{
 
   const handleStatusChange = async (newStatus: string) => {
     if (!vehicle.id) return;
-    
+
     setLoading(true);
     try {
       if (newStatus === 'CASERNE') {
@@ -58,7 +57,7 @@ const VehicleStatusCard: React.FC<{
       } else if (newStatus === 'MAINTENANCE') {
         await setVehicleMaintenance(vehicle.id);
       }
-      
+
       onStatusChange(vehicle, newStatus);
     } catch (error) {
       console.error('Erreur changement statut:', error);
@@ -108,8 +107,8 @@ const VehicleStatusCard: React.FC<{
                   size="small"
                   onClick={() => onToPatrol(vehicle)}
                   disabled={loading}
-                  sx={{ 
-                    bgcolor: 'success.main', 
+                  sx={{
+                    bgcolor: 'success.main',
                     color: 'white',
                     '&:hover': { bgcolor: 'success.dark' }
                   }}
@@ -123,8 +122,8 @@ const VehicleStatusCard: React.FC<{
                   size="small"
                   onClick={() => handleStatusChange('CASERNE')}
                   disabled={loading}
-                  sx={{ 
-                    bgcolor: 'primary.main', 
+                  sx={{
+                    bgcolor: 'primary.main',
                     color: 'white',
                     '&:hover': { bgcolor: 'primary.dark' }
                   }}
@@ -138,8 +137,8 @@ const VehicleStatusCard: React.FC<{
                   size="small"
                   onClick={() => handleStatusChange('MAINTENANCE')}
                   disabled={loading}
-                  sx={{ 
-                    bgcolor: 'warning.main', 
+                  sx={{
+                    bgcolor: 'warning.main',
                     color: 'white',
                     '&:hover': { bgcolor: 'warning.dark' }
                   }}
@@ -180,7 +179,7 @@ const BarracksDialog: React.FC<Props> = ({
   const caserneVehicles = vehicles.filter(v => v.barracksId === caserne.id);
   const vehiclesInBarracks = caserneVehicles.filter(v => v.status === 'CASERNE');
   const vehiclesOnPatrol = caserneVehicles.filter(v => v.status === 'PATROUILLE');
-  const vehiclesOnMission = caserneVehicles.filter(v => 
+  const vehiclesOnMission = caserneVehicles.filter(v =>
     v.status === 'EN_ROUTE' || v.status === 'SUR_INTERVENTION'
   );
   const vehiclesInMaintenance = caserneVehicles.filter(v => v.status === 'MAINTENANCE');
@@ -225,25 +224,25 @@ const BarracksDialog: React.FC<Props> = ({
               📊 État des véhicules ({caserneVehicles.length} total)
             </Typography>
             <Stack direction="row" spacing={2} flexWrap="wrap">
-              <Chip 
-                label={`🏠 En caserne: ${vehiclesInBarracks.length}`} 
-                color="primary" 
-                variant="outlined" 
+              <Chip
+                label={`🏠 En caserne: ${vehiclesInBarracks.length}`}
+                color="primary"
+                variant="outlined"
               />
-              <Chip 
-                label={`🚓 En patrouille: ${vehiclesOnPatrol.length}`} 
-                color="success" 
-                variant="outlined" 
+              <Chip
+                label={`🚓 En patrouille: ${vehiclesOnPatrol.length}`}
+                color="success"
+                variant="outlined"
               />
-              <Chip 
-                label={`🚨 En mission: ${vehiclesOnMission.length}`} 
-                color="error" 
-                variant="outlined" 
+              <Chip
+                label={`🚨 En mission: ${vehiclesOnMission.length}`}
+                color="error"
+                variant="outlined"
               />
-              <Chip 
-                label={`🔧 Maintenance: ${vehiclesInMaintenance.length}`} 
-                color="warning" 
-                variant="outlined" 
+              <Chip
+                label={`🔧 Maintenance: ${vehiclesInMaintenance.length}`}
+                color="warning"
+                variant="outlined"
               />
             </Stack>
           </Box>
@@ -330,9 +329,9 @@ const BarracksDialog: React.FC<Props> = ({
 
           {/* Instructions */}
           <Alert severity="info">
-            💡 <strong>Actions disponibles:</strong><br/>
-            • ▶️ <strong>Patrouille</strong>: Sortir le véhicule pour patrouiller<br/>
-            • 🏠 <strong>Retour</strong>: Ramener le véhicule en caserne<br/>
+            💡 <strong>Actions disponibles:</strong><br />
+            • ▶️ <strong>Patrouille</strong>: Sortir le véhicule pour patrouiller<br />
+            • 🏠 <strong>Retour</strong>: Ramener le véhicule en caserne<br />
             • 🔧 <strong>Maintenance</strong>: Mettre le véhicule hors service
           </Alert>
         </Stack>

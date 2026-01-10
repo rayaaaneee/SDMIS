@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -37,25 +37,18 @@ import {
   analyzeIncident,
   type DecisionResult,
   type VehicleRecommendation,
-  type RejectedVehicle,
   formatEstimatedArrival,
   formatDistance,
   formatDuration,
 } from '@/services/decisionEngine';
+import type { Incident } from '@/types/domain';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  incident: {
-    id?: number;
-    type?: string;
-    typeIncident?: { nom?: string };
-    latitude?: number;
-    longitude?: number;
-    gravite?: number;
-  } | null;
+  incident: Incident | null;
   onVehicleSelect: (recommendations: VehicleRecommendation[]) => void;
-  onShowRoutes?: (incident: any, recommendations: VehicleRecommendation[]) => void;
+  onShowRoutes?: (incident: Incident, recommendations: VehicleRecommendation[]) => void;
 }
 
 const DecisionEngineDialog: React.FC<Props> = ({
@@ -75,9 +68,10 @@ const DecisionEngineDialog: React.FC<Props> = ({
     if (open && incident) {
       handleAnalyze();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, incident]);
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = useCallback(async () => {
     if (!incident) return;
 
     setLoading(true);
@@ -87,7 +81,7 @@ const DecisionEngineDialog: React.FC<Props> = ({
     try {
       const analysisResult = await analyzeIncident(incident);
       setResult(analysisResult);
-      
+
       // Sélectionner automatiquement les véhicules recommandés
       if (analysisResult.success && analysisResult.result) {
         const topVehicles = analysisResult.result.selectedVehicles
@@ -104,7 +98,7 @@ const DecisionEngineDialog: React.FC<Props> = ({
     } finally {
       setLoading(false);
     }
-  };
+  }, [incident]);
 
   const handleVehicleToggle = (vehicleId: string) => {
     const newSelected = new Set(selectedVehicles);
@@ -116,16 +110,16 @@ const DecisionEngineDialog: React.FC<Props> = ({
     setSelectedVehicles(newSelected);
   };
 
-  const handleShowRoutes = () => {
-    if (result?.success && result.result && onShowRoutes) {
+  const handleShowRoutes = useCallback(() => {
+    if (result?.success && result.result && onShowRoutes && incident) {
       const selectedRecommendations = result.result.selectedVehicles.filter(v =>
         selectedVehicles.has(v.vehicleId)
       );
       onShowRoutes(incident, selectedRecommendations);
     }
-  };
+  }, [result, selectedVehicles, onShowRoutes, incident]);
 
-  const handleConfirm = () => {
+  const handleConfirm = useCallback(() => {
     if (result?.success && result.result) {
       const selectedRecommendations = result.result.selectedVehicles.filter(v =>
         selectedVehicles.has(v.vehicleId)
@@ -133,7 +127,7 @@ const DecisionEngineDialog: React.FC<Props> = ({
       onVehicleSelect(selectedRecommendations);
     }
     onClose();
-  };
+  }, [result, selectedVehicles, onVehicleSelect, onClose]);
 
   const getVehicleIcon = (type: string) => {
     switch (type.toLowerCase()) {
@@ -219,7 +213,7 @@ const DecisionEngineDialog: React.FC<Props> = ({
                       ✅ Analyse terminée
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {result.result.selectedVehicles.length} véhicule(s) recommandé(s) 
+                      {result.result.selectedVehicles.length} véhicule(s) recommandé(s)
                       sur {result.result.selectedVehicles.length + result.result.rejectedVehicles.length} évalués
                     </Typography>
                   </Box>
@@ -235,11 +229,11 @@ const DecisionEngineDialog: React.FC<Props> = ({
             {/* Onglets */}
             <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
               <Tabs value={selectedTab} onChange={(_, newValue) => setSelectedTab(newValue)}>
-                <Tab 
+                <Tab
                   label={`Recommandés (${result.result.selectedVehicles.length})`}
                   icon={<CheckCircle />}
                 />
-                <Tab 
+                <Tab
                   label={`Rejetés (${result.result.rejectedVehicles.length})`}
                   icon={<Cancel />}
                 />
@@ -261,8 +255,8 @@ const DecisionEngineDialog: React.FC<Props> = ({
                       sx={{
                         cursor: 'pointer',
                         border: selectedVehicles.has(vehicle.vehicleId) ? 2 : 1,
-                        borderColor: selectedVehicles.has(vehicle.vehicleId) 
-                          ? 'primary.main' 
+                        borderColor: selectedVehicles.has(vehicle.vehicleId)
+                          ? 'primary.main'
                           : 'divider',
                         '&:hover': { borderColor: 'primary.main' }
                       }}
@@ -328,7 +322,7 @@ const DecisionEngineDialog: React.FC<Props> = ({
             )}
 
             {/* Véhicules rejetés */}
-            {selectedTab === 1 && (
+            {selectedTab === 1 && result.result && (
               <List>
                 {result.result.rejectedVehicles.map((rejected, index) => (
                   <React.Fragment key={rejected.vehicleId}>
@@ -350,7 +344,7 @@ const DecisionEngineDialog: React.FC<Props> = ({
                         secondary={rejected.reason}
                       />
                     </ListItem>
-                    {index < result.result.rejectedVehicles.length - 1 && <Divider />}
+                    {result.result && index < result.result.rejectedVehicles.length - 1 && <Divider />}
                   </React.Fragment>
                 ))}
               </List>

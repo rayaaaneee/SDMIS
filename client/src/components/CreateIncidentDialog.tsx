@@ -18,15 +18,13 @@ import {
 } from '@mui/material';
 import { postWithAuth } from '@/lib/fetchWithAuth';
 import { getApiUrl } from '@/lib/apiConfig';
+import type { Incident, Position } from '@/types/domain';
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  initialPosition?: {
-    lat: number;
-    lng: number;
-  };
-  onIncidentCreated?: (incident: any) => void;
+  initialPosition?: Position;
+  onIncidentCreated?: (incident: Incident) => void;
 }
 
 const incidentTypes = [
@@ -41,7 +39,7 @@ const incidentTypes = [
 
 const severityLabels = {
   1: 'Faible',
-  2: 'Modéré', 
+  2: 'Modéré',
   3: 'Élevé',
   4: 'Critique',
 };
@@ -70,7 +68,7 @@ const CreateIncidentDialog: React.FC<Props> = ({
       }));
     }
   }, [initialPosition]);
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,39 +82,38 @@ const CreateIncidentDialog: React.FC<Props> = ({
     setError(null);
 
     try {
-      // Calculer automatiquement les besoins selon le type d'incident
       const calculateRequirements = (type: string) => {
         const t = type.toLowerCase();
-        
+
         if (t.includes('fire') || t.includes('feu') || t.includes('incendie')) {
           return {
-            besoinEau: formData.severity >= 3 ? 3000 : 1500, // Plus de gravité = plus d'eau
+            besoinEau: formData.severity >= 3 ? 3000 : 1500,
             besoinEchelle: t.includes('building') || t.includes('immeuble'),
-            besoinMedecin: false
+            besoinMedecin: false,
           };
         } else if (t.includes('malaise') || t.includes('medical') || t.includes('urgence')) {
           return {
             besoinEau: 0,
             besoinEchelle: false,
-            besoinMedecin: true
+            besoinMedecin: true,
           };
         } else if (t.includes('accident') || t.includes('sauvetage')) {
           return {
-            besoinEau: 500, // Un peu d'eau pour nettoyer
-            besoinEchelle: true, // Souvent besoin d'échelle pour sauvetage
-            besoinMedecin: true // Souvent des blessés
+            besoinEau: 500,
+            besoinEchelle: true,
+            besoinMedecin: true,
           };
         } else if (t.includes('hazmat') || t.includes('dangereuses')) {
           return {
-            besoinEau: 2000, // Beaucoup d'eau pour diluer
+            besoinEau: 2000,
             besoinEchelle: false,
-            besoinMedecin: true // Risque d'intoxication
+            besoinMedecin: true,
           };
         } else {
           return {
             besoinEau: 1000,
             besoinEchelle: false,
-            besoinMedecin: false
+            besoinMedecin: false,
           };
         }
       };
@@ -146,7 +143,7 @@ const CreateIncidentDialog: React.FC<Props> = ({
       console.log('✅ Incident créé:', response);
 
       if (onIncidentCreated) {
-        onIncidentCreated(response);
+        onIncidentCreated(response as Incident);
       }
 
       // Reset form
@@ -220,9 +217,9 @@ const CreateIncidentDialog: React.FC<Props> = ({
               label="Latitude"
               type="number"
               value={formData.latitude}
-              onChange={(e) => setFormData(prev => ({ 
-                ...prev, 
-                latitude: parseFloat(e.target.value) || 0 
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                latitude: parseFloat(e.target.value) || 0
               }))}
               slotProps={{ htmlInput: { step: 0.000001 } }}
               fullWidth
@@ -231,9 +228,9 @@ const CreateIncidentDialog: React.FC<Props> = ({
               label="Longitude"
               type="number"
               value={formData.longitude}
-              onChange={(e) => setFormData(prev => ({ 
-                ...prev, 
-                longitude: parseFloat(e.target.value) || 0 
+              onChange={(e) => setFormData(prev => ({
+                ...prev,
+                longitude: parseFloat(e.target.value) || 0
               }))}
               slotProps={{ htmlInput: { step: 0.000001 } }}
               fullWidth
@@ -247,9 +244,9 @@ const CreateIncidentDialog: React.FC<Props> = ({
             </Typography>
             <Slider
               value={formData.severity}
-              onChange={(_, value) => setFormData(prev => ({ 
-                ...prev, 
-                severity: value as number 
+              onChange={(_, value) => setFormData(prev => ({
+                ...prev,
+                severity: value as number
               }))}
               min={1}
               max={4}
@@ -269,8 +266,8 @@ const CreateIncidentDialog: React.FC<Props> = ({
             rows={3}
             value={formData.description}
             onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-            placeholder={selectedIncidentType ? 
-              `Décrivez les détails de cet ${selectedIncidentType.label.toLowerCase()}...` : 
+            placeholder={selectedIncidentType ?
+              `Décrivez les détails de cet ${selectedIncidentType.label.toLowerCase()}...` :
               'Décrivez l\'incident...'
             }
             fullWidth
@@ -283,16 +280,16 @@ const CreateIncidentDialog: React.FC<Props> = ({
                 Aperçu
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                <strong>Type:</strong> {selectedIncidentType?.label}<br/>
-                <strong>Position:</strong> {formData.latitude.toFixed(6)}, {formData.longitude.toFixed(6)}<br/>
-                <strong>Gravité:</strong> {severityLabels[formData.severity as keyof typeof severityLabels]}<br/>
+                <strong>Type:</strong> {selectedIncidentType?.label}<br />
+                <strong>Position:</strong> {formData.latitude.toFixed(6)}, {formData.longitude.toFixed(6)}<br />
+                <strong>Gravité:</strong> {severityLabels[formData.severity as keyof typeof severityLabels]}<br />
                 {formData.description && (
                   <>
-                    <strong>Description:</strong> {formData.description}<br/>
+                    <strong>Description:</strong> {formData.description}<br />
                   </>
                 )}
               </Typography>
-              
+
               {/* Besoins calculés automatiquement */}
               <Box sx={{ mt: 1, p: 1, bgcolor: 'info.50', borderRadius: 1 }}>
                 <Typography variant="caption" fontWeight="bold" color="info.main">
