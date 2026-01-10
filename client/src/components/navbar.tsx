@@ -117,12 +117,14 @@ const NavBar: FC = () => {
 
     // Fetch profile picture on component mount
     React.useEffect(() => {
+        let blobUrl: string | null = null;
+        
         const fetchProfilePicture = async () => {
             if (isAuthenticated && user) {
                 try {
                     const profile = await getUserProfile();
                     if (profile.profilePictureUrl) {
-                        const blobUrl = await getProfilePictureBlobUrl(profile.username);
+                        blobUrl = await getProfilePictureBlobUrl(profile.username);
                         setProfilePictureUrl(blobUrl);
                     } else {
                         setProfilePictureUrl(null);
@@ -138,8 +140,8 @@ const NavBar: FC = () => {
         
         // Cleanup: revoke blob URL when component unmounts or auth changes
         return () => {
-            if (profilePictureUrl) {
-                URL.revokeObjectURL(profilePictureUrl);
+            if (blobUrl) {
+                URL.revokeObjectURL(blobUrl);
             }
         };
     }, [isAuthenticated, user]);

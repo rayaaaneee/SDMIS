@@ -12,8 +12,6 @@ import {
     Avatar,
     IconButton,
     CircularProgress,
-    Badge,
-    Tooltip,
     Paper,
 } from "@mui/material";
 import {
@@ -136,52 +134,21 @@ export const ProfilePictureUpload = ({
     return (
         <>
             <Box sx={{ position: "relative", display: "inline-block" }}>
-                <Badge
-                    overlap="circular"
-                    anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-                    badgeContent={
-                        <label htmlFor="profile-picture-upload">
-                            <Tooltip title="Changer la photo" arrow placement="right">
-                                <IconButton
-                                    component="span"
-                                    size="small"
-                                    sx={{
-                                        bgcolor: "primary.main",
-                                        color: "white",
-                                        width: 40,
-                                        height: 40,
-                                        border: "3px solid",
-                                        borderColor: "background.paper",
-                                        boxShadow: 2,
-                                        "&:hover": {
-                                            bgcolor: "primary.dark",
-                                            transform: "scale(1.1)",
-                                        },
-                                        transition: "all 0.2s",
-                                    }}
-                                >
-                                    <CameraAltIcon fontSize="small" />
-                                </IconButton>
-                            </Tooltip>
-                        </label>
-                    }
+                <Avatar
+                    src={currentImageUrl}
+                    sx={{
+                        width: 140,
+                        height: 140,
+                        bgcolor: (theme) =>
+                            `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
+                        boxShadow: 3,
+                        border: "4px solid",
+                        borderColor: "background.paper",
+                        fontSize: "4rem",
+                    }}
                 >
-                    <Avatar
-                        src={currentImageUrl}
-                        sx={{
-                            width: 140,
-                            height: 140,
-                            bgcolor: (theme) =>
-                                `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-                            boxShadow: 3,
-                            border: "4px solid",
-                            borderColor: "background.paper",
-                            fontSize: "4rem",
-                        }}
-                    >
-                        {!currentImageUrl && <PersonIcon sx={{ fontSize: 70, color: "white" }} />}
-                    </Avatar>
-                </Badge>
+                    {!currentImageUrl && <PersonIcon sx={{ fontSize: 70, color: "white" }} />}
+                </Avatar>
                 <input
                     accept="image/*"
                     style={{ display: "none" }}

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import Cropper, { type Area } from "react-easy-crop";
 import { useAuth } from "@/hooks/use-auth";
 import {
     getUserProfile,
@@ -36,6 +37,7 @@ import {
     InputAdornment,
     IconButton,
     Tooltip,
+    Slider,
 } from "@mui/material";
 import {
     Edit as EditIcon,
@@ -48,9 +50,65 @@ import {
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
     Delete as DeleteIcon,
+    Close as CloseIcon,
+    CloudUpload as UploadIcon,
+    ZoomIn as ZoomInIcon,
+    ZoomOut as ZoomOutIcon,
+    Crop as CropIcon,
+    Check as CheckIcon,
+    CameraAlt as CameraAltIcon,
 } from "@mui/icons-material";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
 import { usePageTitle } from "@/hooks/use-page-title";
+
+// Helper function to create image from URL
+const createImage = (url: string): Promise<HTMLImageElement> =>
+    new Promise((resolve, reject) => {
+        const image = new Image();
+        image.addEventListener("load", () => resolve(image));
+        image.addEventListener("error", (error) => reject(error));
+        image.crossOrigin = "anonymous";
+        image.src = url;
+    });
+
+// Helper function to crop image
+async function getCroppedImg(
+    imageSrc: string,
+    pixelCrop: Area
+): Promise<Blob> {
+    const image = await createImage(imageSrc);
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+        throw new Error("No 2d context");
+    }
+
+    canvas.width = pixelCrop.width;
+    canvas.height = pixelCrop.height;
+
+    ctx.drawImage(
+        image,
+        pixelCrop.x,
+        pixelCrop.y,
+        pixelCrop.width,
+        pixelCrop.height,
+        0,
+        0,
+        pixelCrop.width,
+        pixelCrop.height
+    );
+
+    return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+            if (blob) {
+                resolve(blob);
+            } else {
+                reject(new Error("Canvas is empty"));
+            }
+        }, "image/jpeg", 0.95);
+    });
+}
 
 const Profile = () => {
 
@@ -106,6 +164,45 @@ const Profile = () => {
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
 
+    // Profile picture preview modal state
+    const [pictureModalOpen, setPictureModalOpen] = useState(false);
+    const [isEditingPicture, setIsEditingPicture] = useState(false);
+    const [crop, setCrop] = useState({ x: 0, y: 0 });
+    const [zoom, setZoom] = useState(1);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+
+    // Crop complete callback
+    const onCropComplete = useCallback(
+        (_: Area, croppedAreaPixels: Area) => {
+            setCroppedAreaPixels(croppedAreaPixels);
+        },
+        []
+    );
+
+    // Handle saving the cropped image
+    const handleSaveCroppedImage = async () => {
+        if (!profilePictureBlobUrl || !croppedAreaPixels) return;
+
+        try {
+            const croppedImage = await getCroppedImg(profilePictureBlobUrl, croppedAreaPixels);
+            await handleProfilePictureChange(croppedImage);
+            setIsEditingPicture(false);
+            // Reset crop state
+            setCrop({ x: 0, y: 0 });
+            setZoom(1);
+        } catch (error) {
+            console.error("Error cropping image:", error);
+            showError("Erreur lors du recadrage de l'image");
+        }
+    };
+
+    // Reset crop state when exiting edit mode
+    const handleCancelCrop = () => {
+        setIsEditingPicture(false);
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+    };
+
     // 
     // Snackbar helper functions
     const showSuccess = (message: string) => {
@@ -157,6 +254,9 @@ const Profile = () => {
             
             // Refresh user data in AuthContext
             await refreshUser();
+            
+            // Close edit mode if open
+            setIsEditingPicture(false);
             
             showSuccess("Photo de profil mise à jour avec succès!");
         } catch (error) {
@@ -467,6 +567,13 @@ const Profile = () => {
     // Always show the page, even if profile failed to load
     return (
         <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
+            <style>
+            {`
+                .MuiButtonBase-root path { 
+                    fill: white; 
+                }
+            `}
+            </style>
             <Container maxWidth="lg">
                 <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
                     {/* Header */}
@@ -535,14 +642,62 @@ const Profile = () => {
                                                         <CircularProgress size={40} sx={{ color: "white" }} />
                                                     </Box>
                                                 )}
-                                                <ProfilePictureUpload
-                                                    currentImageUrl={profilePictureBlobUrl || undefined}
-                                                    onImageChange={handleProfilePictureChange}
-                                                />
+                                                <Box
+                                                    sx={{
+                                                        position: 'relative',
+                                                    }}
+                                                >
+                                                    <ProfilePictureUpload
+                                                        currentImageUrl={profilePictureBlobUrl || undefined}
+                                                        onImageChange={handleProfilePictureChange}
+                                                    />
+                                                    {/* Clickable overlay for opening modal - only covers the avatar area */}
+                                                    {profilePictureBlobUrl && (
+                                                        <Box
+                                                            onClick={() => setPictureModalOpen(true)}
+                                                            sx={{
+                                                                position: 'absolute',
+                                                                top: 0,
+                                                                left: 0,
+                                                                width: 140,
+                                                                height: 140,
+                                                                borderRadius: '50%',
+                                                                cursor: 'pointer',
+                                                                zIndex: 3,
+                                                                '&:hover .zoom-icon': {
+                                                                    opacity: 1,
+                                                                },
+                                                            }}
+                                                        >
+                                                            <Box
+                                                                className="zoom-icon"
+                                                                sx={{
+                                                                    position: 'absolute',
+                                                                    top: 0,
+                                                                    left: 0,
+                                                                    width: '100%',
+                                                                    height: '100%',
+                                                                    opacity: 0,
+                                                                    transition: 'opacity 0.3s ease',
+                                                                    bgcolor: 'rgba(0, 0, 0, 0.3)',
+                                                                    borderRadius: '50%',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                }}
+                                                            >
+                                                                <ZoomInIcon sx={{ color: 'white', fontSize: 48 }} />
+                                                            </Box>
+                                                        </Box>
+                                                    )}
+                                                </Box>
                                                 {profile?.profilePictureUrl && (
                                                     <Tooltip title="Supprimer la photo" arrow placement="left">
                                                         <IconButton
-                                                            onClick={() => setDeleteDialogOpen(true)}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setDeleteDialogOpen(true);
+                                                            }}
                                                             component="span"
                                                             size="small"
                                                             disabled={isUploadingPicture}
@@ -557,6 +712,7 @@ const Profile = () => {
                                                                 border: "3px solid",
                                                                 borderColor: "background.paper",
                                                                 boxShadow: 2,
+                                                                zIndex: 4,
                                                                 "&:hover": {
                                                                     bgcolor: "error.dark",
                                                                     transform: "scale(1.1)",
@@ -571,6 +727,38 @@ const Profile = () => {
                                                         </IconButton>
                                                     </Tooltip>
                                                 )}
+                                                {/* Camera button - outside image layout */}
+                                                <Tooltip title="Changer la photo" arrow placement="right">
+                                                    <IconButton
+                                                        component="label"
+                                                        htmlFor="profile-picture-upload"
+                                                        size="small"
+                                                        disabled={isUploadingPicture}
+                                                        sx={{
+                                                            position: "absolute",
+                                                            bottom: 0,
+                                                            right: 0,
+                                                            bgcolor: "primary.main",
+                                                            color: "white",
+                                                            width: 40,
+                                                            height: 40,
+                                                            border: "3px solid",
+                                                            borderColor: "background.paper",
+                                                            boxShadow: 2,
+                                                            zIndex: 4,
+                                                            "&:hover": {
+                                                                bgcolor: "primary.dark",
+                                                                transform: "scale(1.1)",
+                                                            },
+                                                            "&:disabled": {
+                                                                bgcolor: "grey.400",
+                                                            },
+                                                            transition: "all 0.2s",
+                                                        }}
+                                                    >
+                                                        <CameraAltIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
                                             </Box>
                                         </Box>
 
@@ -989,6 +1177,216 @@ const Profile = () => {
                                 {isDeleting ? <CircularProgress size={24} /> : "Supprimer"}
                             </Button>
                         </DialogActions>
+                    </Dialog>
+
+                    {/* Profile Picture Preview Modal */}
+                    <Dialog
+                        open={pictureModalOpen}
+                        onClose={() => setPictureModalOpen(false)}
+                        maxWidth="md"
+                        fullWidth
+                        PaperProps={{
+                            sx: {
+                                bgcolor: 'transparent',
+                                boxShadow: 'none',
+                                overflow: 'visible',
+                            }
+                        }}
+                        sx={{
+                            '& .MuiBackdrop-root': {
+                                bgcolor: 'rgba(0, 0, 0, 0.6)',
+                            }
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                                setPictureModalOpen(false);
+                            }
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                position: 'relative',
+                                p: 3,
+                                bgcolor: 'rgba(255, 255, 255, 0.95)',
+                                borderRadius: 3,
+                                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)',
+                            }}
+                        >
+                            {/* Close Button */}
+                            <IconButton
+                                onClick={() => setPictureModalOpen(false)}
+                                sx={{
+                                    position: 'absolute',
+                                    top: 12,
+                                    right: 12,
+                                    bgcolor: 'rgba(0, 0, 0, 0.5)',
+                                    color: 'white',
+                                    '&:hover': {
+                                        bgcolor: 'rgba(0, 0, 0, 0.7)',
+                                    },
+                                    zIndex: 2,
+                                }}
+                            >
+                                <CloseIcon />
+                            </IconButton>
+
+                            {/* Large Profile Picture */}
+                            {isEditingPicture ? (
+                                <Box sx={{ width: '100%', mb: 3 }}>
+                                    <Box
+                                        sx={{
+                                            position: 'relative',
+                                            width: '100%',
+                                            height: { xs: 300, sm: 350, md: 400 },
+                                            bgcolor: '#333',
+                                            borderRadius: 2,
+                                            overflow: 'hidden',
+                                        }}
+                                    >
+                                        <Cropper
+                                            image={profilePictureBlobUrl || undefined}
+                                            crop={crop}
+                                            zoom={zoom}
+                                            aspect={1}
+                                            cropShape="round"
+                                            showGrid={false}
+                                            onCropChange={setCrop}
+                                            onCropComplete={onCropComplete}
+                                            onZoomChange={setZoom}
+                                        />
+                                    </Box>
+                                    {/* Zoom Slider */}
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, px: 2 }}>
+                                        <ZoomOutIcon color="action" />
+                                        <Slider
+                                            value={zoom}
+                                            min={1}
+                                            max={3}
+                                            step={0.1}
+                                            onChange={(_, value) => setZoom(value as number)}
+                                            sx={{ flex: 1 }}
+                                        />
+                                        <ZoomInIcon color="action" />
+                                    </Box>
+                                </Box>
+                            ) : (
+                                <Box
+                                    component="img"
+                                    src={profilePictureBlobUrl || undefined}
+                                    alt="Photo de profil"
+                                    sx={{
+                                        width: { xs: 280, sm: 350, md: 400 },
+                                        height: { xs: 280, sm: 350, md: 400 },
+                                        borderRadius: '50%',
+                                        objectFit: 'cover',
+                                        border: '4px solid #e0e0e0',
+                                        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
+                                        mb: 3,
+                                    }}
+                                />
+                            )}
+
+                            {/* Action Buttons */}
+                            <Stack direction="row" spacing={2} flexWrap="wrap" justifyContent="center">
+                                {!isEditingPicture && (
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<CropIcon />}
+                                        onClick={() => setIsEditingPicture(true)}
+                                        sx={{
+                                            bgcolor: 'secondary.main',
+                                            color: 'white',
+                                            '&:hover': {
+                                                bgcolor: 'secondary.dark',
+                                            },
+                                        }}
+                                    >
+                                        Recadrer
+                                    </Button>
+                                )}
+                                {isEditingPicture && (
+                                    <>
+                                        <Button
+                                            variant="contained"
+                                            color="success"
+                                            startIcon={isUploadingPicture ? <CircularProgress size={20} color="inherit" /> : <CheckIcon />}
+                                            onClick={handleSaveCroppedImage}
+                                            disabled={isUploadingPicture}
+                                        >
+                                            Valider
+                                        </Button>
+                                        <Button
+                                            variant="outlined"
+                                            onClick={handleCancelCrop}
+                                            disabled={isUploadingPicture}
+                                            sx={{
+                                                borderColor: 'grey.400',
+                                                color: 'grey.700',
+                                                bgcolor: 'grey.100',
+                                                '&:hover': {
+                                                    borderColor: 'grey.600',
+                                                    bgcolor: 'grey.200',
+                                                },
+                                            }}
+                                        >
+                                            Annuler
+                                        </Button>
+                                    </>
+                                )}
+                                <Button
+                                    variant="contained"
+                                    startIcon={<UploadIcon />}
+                                    onClick={() => {
+                                        setPictureModalOpen(false);
+                                        // Trigger file input click
+                                        const fileInput = document.getElementById('profile-picture-upload');
+                                        if (fileInput) fileInput.click();
+                                    }}
+                                    sx={{
+                                        bgcolor: 'primary.main',
+                                        color: 'white',
+                                        '&:hover': {
+                                            bgcolor: 'primary.dark',
+                                        },
+                                    }}
+                                >
+                                    Changer la photo
+                                </Button>
+                                <Button
+                                    variant="contained"
+                                    color="error"
+                                    startIcon={<DeleteIcon />}
+                                    onClick={() => {
+                                        setPictureModalOpen(false);
+                                        setDeleteDialogOpen(true);
+                                    }}
+                                    sx={{
+                                        '&:hover': {
+                                            bgcolor: 'error.dark',
+                                        },
+                                    }}
+                                >
+                                    Supprimer
+                                </Button>
+                            </Stack>
+
+                            {/* User Info */}
+                            {profile && (
+                                <Box sx={{ mt: 3, textAlign: 'center' }}>
+                                    <Typography variant="h5" sx={{ color: 'text.primary', fontWeight: 600, mb: 0.5 }}>
+                                        {profile.firstName && profile.lastName
+                                            ? `${profile.firstName} ${profile.lastName}`
+                                            : profile.name || profile.username}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                        @{profile.username}
+                                    </Typography>
+                                </Box>
+                            )}
+                        </Box>
                     </Dialog>
 
                     {/* Snackbar for notifications */}
