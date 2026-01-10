@@ -12,12 +12,18 @@ import {
 import { Refresh as RefreshIcon, CheckCircle as CheckCircleIcon } from "@mui/icons-material";
 import { getApiUrl } from "@/lib/apiConfig";
 import { fetchWithAuth } from "@/lib/fetchWithAuth";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const ApiTest = () => {
+    usePageTitle("Test API");
     const [loading, setLoading] = useState(false);
     const [response, setResponse] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [lastFetch, setLastFetch] = useState<Date | null>(null);
+
+    const endpoint = "/api";
+
+    const expectedResponse = "Hello World!";
 
     const fetchApiRoot = async () => {
         setLoading(true);
@@ -25,7 +31,7 @@ const ApiTest = () => {
         setResponse(null);
 
         try {
-            const url = getApiUrl("/api");
+            const url = getApiUrl(endpoint);
             const res = await fetchWithAuth(url);
 
             if (!res.ok) {
@@ -36,7 +42,7 @@ const ApiTest = () => {
             setResponse(text);
             setLastFetch(new Date());
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Unknown error occurred");
+            setError(err instanceof Error ? err.message : "Erreur inconnue");
         } finally {
             setLoading(false);
         }
@@ -47,17 +53,18 @@ const ApiTest = () => {
         fetchApiRoot();
     }, []);
 
-    const isSuccess = response === "Hello World!";
+    const isSuccess = response === expectedResponse;
 
     return (
-        <Box sx={{ p: 3 }}>
-            <Typography variant="h4" fontWeight={700} gutterBottom>
-                API Test
-            </Typography>
-            <Typography variant="body2" color="text.secondary" paragraph>
-                Test API connectivity by fetching the root endpoint
-            </Typography>
-
+        <Box sx={{ 
+            minHeight: '100vh',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            p: { xs: 2, sm: 3 }, 
+            maxWidth: 800, 
+            mx: "auto" 
+        }}>
             <Card sx={{ mt: 3, maxWidth: 800 }}>
                 <CardContent>
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
@@ -70,25 +77,25 @@ const ApiTest = () => {
                             onClick={fetchApiRoot}
                             disabled={loading}
                         >
-                            Test API
+                            Tester l'API
                         </Button>
                     </Box>
 
                     <Box sx={{ mb: 2 }}>
                         <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-                            Endpoint:
+                            Point de terminaison:
                         </Typography>
                         <Typography variant="body2" fontFamily="monospace" sx={{ bgcolor: "grey.100", p: 1, borderRadius: 1 }}>
-                            {getApiUrl("/")}
+                            {getApiUrl(endpoint)}
                         </Typography>
                     </Box>
 
                     <Box sx={{ mb: 2 }}>
                         <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-                            Expected Response:
+                            Réponse attendue:
                         </Typography>
                         <Typography variant="body2" fontFamily="monospace" sx={{ bgcolor: "grey.100", p: 1, borderRadius: 1 }}>
-                            Hello world!
+                            {expectedResponse}
                         </Typography>
                     </Box>
 
@@ -101,7 +108,7 @@ const ApiTest = () => {
                     {error && !loading && (
                         <Alert severity="error" sx={{ mt: 2 }}>
                             <Typography variant="body2" fontWeight={600} gutterBottom>
-                                Error:
+                                Erreur:
                             </Typography>
                             <Typography variant="body2" fontFamily="monospace">
                                 {error}
@@ -113,18 +120,18 @@ const ApiTest = () => {
                         <Box sx={{ mt: 2 }}>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                                 <Typography variant="caption" color="text.secondary">
-                                    Actual Response:
+                                    Réponse reçue:
                                 </Typography>
                                 {isSuccess ? (
                                     <Chip
                                         icon={<CheckCircleIcon />}
-                                        label="Success"
+                                        label="Succès"
                                         color="success"
                                         size="small"
                                     />
                                 ) : (
                                     <Chip
-                                        label="Unexpected"
+                                        label="Inattendu"
                                         color="warning"
                                         size="small"
                                     />
@@ -140,7 +147,7 @@ const ApiTest = () => {
 
                     {lastFetch && !loading && (
                         <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: "block" }}>
-                            Last tested: {lastFetch.toLocaleTimeString()}
+                            Dernière vérification: {lastFetch.toLocaleTimeString()}
                         </Typography>
                     )}
                 </CardContent>

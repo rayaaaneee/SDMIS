@@ -117,7 +117,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
                                     onClick={handleCancel}
                                     className="px-6 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-lg shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200"
                                 >
-                                    {options.cancelText || "Annuler"}
+                                    {options.cancelText || "Cancel"}
                                 </button>
                             )}
                             <button

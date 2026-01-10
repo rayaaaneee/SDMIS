@@ -13,7 +13,6 @@ import {
     OverlayView,
     useJsApiLoader,
 } from "@react-google-maps/api";
-import { IoMdClose } from "react-icons/io";
 
 import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import VehiclesSidebar from "./VehiclesSidebar";
@@ -39,8 +38,8 @@ import { useVehicleStatus } from "./utils/useVehicleStatus";
 import { useRoutes, type CalculatedRoute } from "./utils/useRoutes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
-import { InputAdornment, Paper, TextField, Fab, Typography } from "@mui/material";
-import { Search as SearchIcon, Add as AddIcon, DirectionsCar as CarIcon, MyLocation as LocationIcon } from "@mui/icons-material";
+import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab } from "@mui/material";
+import { Search as SearchIcon, Add as AddIcon, DirectionsCar as CarIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
 import type { Position, MapMarkerPosition } from "@/types/domain";
 
 const containerStyle: React.CSSProperties = {
@@ -173,8 +172,8 @@ const MapView: FC = () => {
         const p = ac.getPlace();
         if (!p?.geometry?.location) {
             showModal(
-                "Erreur de recherche",
-                "Aucun détail disponible pour cette entrée."
+                "Search Error",
+                "No details available for this entry."
             );
             setMarkerPosition(initialCenter);
             return;
@@ -375,357 +374,461 @@ const MapView: FC = () => {
         }
     }, [vehiclePlacementMode, selectedVehicleForPlacement, patrolMode, vehicleToPatrol, handleVehiclePositionUpdate, handleVehiclePatrolPlacement]);
 
-    if (loadError) return <div>Erreur de chargement Google Maps</div>;
-    if (!isLoaded) return <div>Chargement de la carte…</div>;
+    if (loadError) return (
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100vh',
+                gap: 2,
+                bgcolor: 'background.default',
+            }}
+        >
+            <Alert
+                severity="error"
+                icon={<ErrorIcon fontSize="large" />}
+                sx={{ maxWidth: 400 }}
+            >
+                <Typography variant="h6" gutterBottom>
+                    Erreur de chargement
+                </Typography>
+                <Typography variant="body2">
+                    Impossible de charger Google Maps. Veuillez vérifier votre connexion internet et réessayer.
+                </Typography>
+            </Alert>
+        </Box>
+    );
+
+    if (!isLoaded) return (
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100vh',
+                gap: 3,
+                bgcolor: 'background.default',
+            }}
+        >
+            <CircularProgress size={60} thickness={4} />
+            <Typography variant="h6" color="text.secondary">
+                Chargement de la carte...
+            </Typography>
+        </Box>
+    );
+
+    if (!isLoaded) return (
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100vh',
+                gap: 3,
+                bgcolor: 'background.default',
+            }}
+        >
+            <CircularProgress size={60} thickness={4} />
+            <Typography variant="h6" color="text.secondary">
+                Chargement de la carte...
+            </Typography>
+        </Box>
+    );
 
     return (
-        <GoogleMap
-            mapContainerStyle={{
-                ...containerStyle,
-                cursor: (vehiclePlacementMode || patrolMode) ? 'crosshair' : 'default'
-            }}
-            center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
-            zoom={markerPosition.zoom}
-            onLoad={onLoadMap}
-            onUnmount={onUnmountMap}
-            onClick={handleMapClick}
-        >
-
-            {/* Indicateur mode placement */}
-            {vehiclePlacementMode && (
-                <Paper
-                    elevation={3}
-                    sx={{
-                        position: 'absolute',
-                        top: 80,
-                        left: 16,
-                        zIndex: 10,
-                        p: 2,
-                        bgcolor: 'warning.light',
-                        color: 'warning.contrastText',
-                        borderRadius: 2,
-                    }}
-                >
-                    <Typography variant="body2" fontWeight="bold">
-                        🎯 Mode Placement Véhicule
-                    </Typography>
-                    <Typography variant="caption">
-                        {selectedVehicleForPlacement
-                            ? `Véhicule sélectionné: ${selectedVehicleForPlacement.radioName || 'Véhicule'}`
-                            : 'Cliquez sur un véhicule puis sur la carte'
+        <>
+            <style>
+                {`
+                    .pac-container {
+                        width: 350px !important;
+                        left: 275px !important;
+                        top: 68px !important;
+                        box-sizing: border-box !important;
+                        border-radius: 8px !important;
+                        margin-top: 4px !important;
+                        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
+                        border: 1px solid #e0e0e0 !important;
+                    }
+                    
+                    @media (max-width: 600px) {
+                        .pac-container {
+                            width: 90vw !important;
+                            max-width: 400px !important;
+                            left: 5vw !important;
+                            top: 68px !important;
                         }
-                    </Typography>
-                </Paper>
-            )}
-
-            {/* Indicateur mode patrouille */}
-            {patrolMode && (
-                <Paper
-                    elevation={3}
-                    sx={{
-                        position: 'absolute',
-                        top: 80,
-                        left: 16,
-                        zIndex: 10,
-                        p: 2,
-                        bgcolor: 'success.light',
-                        color: 'success.contrastText',
-                        borderRadius: 2,
-                    }}
-                >
-                    <Typography variant="body2" fontWeight="bold">
-                        🚓 Mode Patrouille
-                    </Typography>
-                    <Typography variant="caption">
-                        {vehicleToPatrol
-                            ? `Positionnez ${vehicleToPatrol.radioName || 'le véhicule'} en patrouille`
-                            : 'Cliquez sur la carte pour positionner'
-                        }
-                    </Typography>
-                </Paper>
-            )}
-
-            <Paper
-                elevation={3}
-                sx={{
-                    position: 'absolute',
-                    top: 16,
-                    left: 16,
-                    zIndex: 10,
-                    width: { xs: '90%', sm: 350 },
-                    maxWidth: 400,
+                    }
+                    
+                    .pac-item {
+                        padding: 8px 12px !important;
+                        cursor: pointer !important;
+                        border: none !important;
+                    }
+                    
+                    .pac-item:hover {
+                        background-color: #f5f5f5 !important;
+                    }
+                    
+                    .pac-item-selected {
+                        background-color: #e3f2fd !important;
+                    }
+                `}
+            </style>
+            <GoogleMap
+                mapContainerStyle={{
+                    ...containerStyle,
+                    cursor: (vehiclePlacementMode || patrolMode) ? 'crosshair' : 'default'
                 }}
+                center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
+                zoom={markerPosition.zoom}
+                onLoad={onLoadMap}
+                onUnmount={onUnmountMap}
+                onClick={handleMapClick}
             >
-                <form onSubmit={(e) => e.preventDefault()}>
-                    <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
-                        <TextField
-                            defaultValue={markerPosition.name}
-                            inputRef={autocompleteInputRef}
-                            fullWidth
-                            placeholder="Search a place..."
-                            variant="outlined"
-                            InputProps={{
-                                startAdornment: (
-                                    <InputAdornment position="start">
-                                        <SearchIcon color="action" />
-                                    </InputAdornment>
-                                ),
-                                sx: {
-                                    bgcolor: 'background.paper',
-                                    '& fieldset': {
-                                        border: 'none',
-                                    },
-                                },
-                            }}
-                            sx={{
-                                '& .MuiOutlinedInput-root': {
-                                    borderRadius: 2,
-                                },
-                            }}
-                        />
-                    </Autocomplete>
-                </form>
-            </Paper>
 
-            {/* Controls */}
-            <div className="absolute top-4 right-4 z-10 flex gap-2">
-                <div className="flex bg-white rounded-md shadow border overflow-hidden">
-                    {[
-                        ["roadmap", "🗺️ Plan"],
-                        ["hybrid", "🛰️ Satellite"],
-                        ["terrain", "⛰️ Relief"],
-                    ].map(([type, label]) => (
-                        <button
-                            key={type}
-                            onClick={() =>
-                                handleMapTypeChange(
-                                    type as typeof mapType
-                                )
+                {/* Indicateur mode placement */}
+                {vehiclePlacementMode && (
+                    <Paper
+                        elevation={3}
+                        sx={{
+                            position: 'absolute',
+                            top: 80,
+                            left: 16,
+                            zIndex: 10,
+                            p: 2,
+                            bgcolor: 'warning.light',
+                            color: 'warning.contrastText',
+                            borderRadius: 2,
+                        }}
+                    >
+                        <Typography variant="body2" fontWeight="bold">
+                            🎯 Mode Placement Véhicule
+                        </Typography>
+                        <Typography variant="caption">
+                            {selectedVehicleForPlacement
+                                ? `Véhicule sélectionné: ${selectedVehicleForPlacement.radioName || 'Véhicule'}`
+                                : 'Cliquez sur un véhicule puis sur la carte'
                             }
-                            className={`px-3 py-1.5 text-sm ${mapType === type
-                                ? "bg-blue-500 text-white"
-                                : "hover:bg-gray-100"
-                                }`}
-                        >
-                            {label}
-                        </button>
-                    ))}
+                        </Typography>
+                    </Paper>
+                )}
+
+                {/* Indicateur mode patrouille */}
+                {patrolMode && (
+                    <Paper
+                        elevation={3}
+                        sx={{
+                            position: 'absolute',
+                            top: 80,
+                            left: 16,
+                            zIndex: 10,
+                            p: 2,
+                            bgcolor: 'success.light',
+                            color: 'success.contrastText',
+                            borderRadius: 2,
+                        }}
+                    >
+                        <Typography variant="body2" fontWeight="bold">
+                            🚓 Mode Patrouille
+                        </Typography>
+                        <Typography variant="caption">
+                            {vehicleToPatrol
+                                ? `Positionnez ${vehicleToPatrol.radioName || 'le véhicule'} en patrouille`
+                                : 'Cliquez sur la carte pour positionner'
+                            }
+                        </Typography>
+                    </Paper>
+                )}
+
+                <Paper
+                    elevation={3}
+                    sx={{
+                        position: 'absolute',
+                        top: 16,
+                        left: 16,
+                        zIndex: 10,
+                        width: { xs: '90%', sm: 350 },
+                        maxWidth: 400,
+                    }}
+                >
+                    <form onSubmit={(e) => e.preventDefault()}>
+                        <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
+                            <TextField
+                                defaultValue={markerPosition.name}
+                                inputRef={autocompleteInputRef}
+                                fullWidth
+                                placeholder="Search a place..."
+                                variant="outlined"
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <SearchIcon color="action" />
+                                        </InputAdornment>
+                                    ),
+                                    sx: {
+                                        bgcolor: 'background.paper',
+                                        '& fieldset': {
+                                            border: 'none',
+                                        },
+                                    },
+                                }}
+                                sx={{
+                                    '& .MuiOutlinedInput-root': {
+                                        borderRadius: 2,
+                                    },
+                                }}
+                            />
+                        </Autocomplete>
+                    </form>
+                </Paper>
+
+                {/* Controls */}
+                <div className="absolute top-4 right-4 z-10 flex gap-2">
+                    <div className="flex bg-white rounded-md shadow border overflow-hidden">
+                        {[
+                            ["roadmap", "🗺️ Map"],
+                            ["hybrid", "🛰️ Satellite"],
+                            ["terrain", "⛰️ Terrain"],
+                        ].map(([type, label]) => (
+                            <button
+                                key={type}
+                                onClick={() =>
+                                    handleMapTypeChange(
+                                        type as typeof mapType
+                                    )
+                                }
+                                className={`px-3 py-1.5 text-sm ${mapType === type
+                                    ? "bg-blue-500 text-white"
+                                    : "hover:bg-gray-100"
+                                    }`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <button
+                        onClick={() => setShowTraffic((v) => !v)}
+                        className={`px-3 py-1.5 rounded-md shadow text-sm ${showTraffic
+                            ? "bg-red-500 text-white"
+                            : "bg-white border"
+                            }`}
+                    >
+                        {showTraffic ? "🚦 Traffic" : "🚗 Traffic"}
+                    </button>
                 </div>
 
-                <button
-                    onClick={() => setShowTraffic((v) => !v)}
-                    className={`px-3 py-1.5 rounded-md shadow text-sm ${showTraffic
-                        ? "bg-red-500 text-white"
-                        : "bg-white border"
-                        }`}
-                >
-                    {showTraffic ? "🚦 Trafic" : "🚗 Trafic"}
-                </button>
-            </div>
-
-            {/* Casernes */}
-            {casernes.map(
-                (c: Caserne) =>
-                    c.latitude != null &&
-                    c.longitude != null && (
-                        <Marker
-                            key={c.id}
-                            position={{
-                                lat: c.latitude,
-                                lng: c.longitude,
-                            }}
-                            icon={stationIcon ?? undefined}
-                            title={c.name}
-                            onClick={() => handleCaserneClick(c)}
-                        />
-                    )
-            )}
-
-            {/* Véhicules */}
-            {vehicles.map(
-                (vehicle: Vehicle) =>
-                    vehicle.latitude != null &&
-                    vehicle.longitude != null && (
-                        <Marker
-                            key={`vehicle-${vehicle.id}`}
-                            position={{
-                                lat: vehicle.latitude,
-                                lng: vehicle.longitude,
-                            }}
-                            icon={buildVehicleIcon(
-                                getVehicleIconUrl(vehicle.type || '', vehicle.availability || vehicle.available)
-                            )}
-                            title={`${getVehicleTypeLabel(vehicle.type || '')} - ${vehicle.radioName || 'Véhicule'} (${vehicle.status || 'Statut inconnu'})`}
-                            draggable={true}
-                            onClick={() => handleVehicleMapClick(vehicle)}
-                            onDragEnd={(e) => {
-                                if (e.latLng) {
-                                    handleVehiclePositionUpdate(
-                                        vehicle.id!,
-                                        e.latLng.lat(),
-                                        e.latLng.lng()
-                                    );
-                                }
-                            }}
-                        />
-                    )
-            )}
-
-            {/* Incidents */}
-            {incidentIconMap &&
-                activeIncidents.map(
-                    (inc: Incident) =>
-                        inc.latitude != null &&
-                        inc.longitude != null && (
+                {/* Casernes */}
+                {casernes.map(
+                    (c: Caserne) =>
+                        c.latitude != null &&
+                        c.longitude != null && (
                             <Marker
-                                key={inc.id}
+                                key={c.id}
                                 position={{
-                                    lat: inc.latitude,
-                                    lng: inc.longitude,
+                                    lat: c.latitude,
+                                    lng: c.longitude,
                                 }}
-                                icon={
-                                    incidentIconMap.get(
-                                        normalizeType(inc.type)
-                                    ) ??
-                                    incidentIconMap.get("default")
-                                }
-                                title={`Incident ${inc.type || 'inconnu'} - ${inc.status || 'Statut inconnu'}`}
-                                draggable={false}
+                                icon={stationIcon ?? undefined}
+                                title={c.name}
+                                onClick={() => handleCaserneClick(c)}
                             />
                         )
                 )}
 
-            {place && (
-                <OverlayView
-                    position={markerPosition}
-                    mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+                {/* Véhicules */}
+                {vehicles.map(
+                    (vehicle: Vehicle) =>
+                        vehicle.latitude != null &&
+                        vehicle.longitude != null && (
+                            <Marker
+                                key={`vehicle-${vehicle.id}`}
+                                position={{
+                                    lat: vehicle.latitude,
+                                    lng: vehicle.longitude,
+                                }}
+                                icon={buildVehicleIcon(
+                                    getVehicleIconUrl(vehicle.type || '', vehicle.availability || vehicle.available)
+                                )}
+                                title={`${getVehicleTypeLabel(vehicle.type || '')} - ${vehicle.radioName || 'Véhicule'} (${vehicle.status || 'Statut inconnu'})`}
+                                draggable={true}
+                                onClick={() => handleVehicleMapClick(vehicle)}
+                                onDragEnd={(e) => {
+                                    if (e.latLng) {
+                                        handleVehiclePositionUpdate(
+                                            vehicle.id!,
+                                            e.latLng.lat(),
+                                            e.latLng.lng()
+                                        );
+                                    }
+                                }}
+                            />
+                        )
+                )}
+
+                {/* Incidents */}
+                {incidentIconMap &&
+                    activeIncidents.map(
+                        (inc: Incident) =>
+                            inc.latitude != null &&
+                            inc.longitude != null && (
+                                <Marker
+                                    key={inc.id}
+                                    position={{
+                                        lat: inc.latitude,
+                                        lng: inc.longitude,
+                                    }}
+                                    icon={
+                                        incidentIconMap.get(
+                                            normalizeType(inc.type)
+                                        ) ??
+                                        incidentIconMap.get("default")
+                                    }
+                                    title={`Incident ${inc.type || 'inconnu'} - ${inc.status || 'Statut inconnu'}`}
+                                    draggable={false}
+                                />
+                            )
+                    )}
+
+                {place && (
+                    <OverlayView
+                        position={markerPosition}
+                        mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+                    >
+                        <div className="relative bg-white p-4 rounded-lg shadow-lg">
+                            <CloseIcon
+                                className="absolute top-2 right-2 cursor-pointer"
+                                onClick={() => setPlace(null)}
+                            />
+                            <strong>{place.name}</strong>
+                        </div>
+                    </OverlayView>
+                )}
+
+                {showTraffic && <TrafficLayer />}
+
+                {/* Affichage des trajectoires */}
+                <RouteDisplay routes={routes} showDirections={true} />
+
+                {/* Boutons flottants */}
+                <Fab
+                    color="primary"
+                    aria-label="Créer un incident"
+                    sx={{
+                        position: 'absolute',
+                        bottom: 100,
+                        left: 16,
+                        zIndex: 1000,
+                    }}
+                    onClick={() => setCreateIncidentOpen(true)}
                 >
-                    <div className="relative bg-white p-4 rounded-lg shadow-lg">
-                        <IoMdClose
-                            className="absolute top-2 right-2 cursor-pointer"
-                            onClick={() => setPlace(null)}
-                        />
-                        <strong>{place.name}</strong>
-                    </div>
-                </OverlayView>
-            )}
+                    <AddIcon />
+                </Fab>
 
-            {showTraffic && <TrafficLayer />}
+                <Fab
+                    color="secondary"
+                    aria-label="Créer un véhicule"
+                    sx={{
+                        position: 'absolute',
+                        bottom: 100,
+                        left: 80,
+                        zIndex: 1000,
+                    }}
+                    onClick={() => setCreateVehicleOpen(true)}
+                >
+                    <CarIcon />
+                </Fab>
 
-            {/* Affichage des trajectoires */}
-            <RouteDisplay routes={routes} showDirections={true} />
+                <Fab
+                    color={vehiclePlacementMode ? "error" : "info"}
+                    aria-label={vehiclePlacementMode ? "Annuler placement" : "Mode placement véhicule"}
+                    sx={{
+                        position: 'absolute',
+                        bottom: 100,
+                        left: 144,
+                        zIndex: 1000,
+                    }}
+                    onClick={() => {
+                        if (vehiclePlacementMode) {
+                            setVehiclePlacementMode(false);
+                            setSelectedVehicleForPlacement(null);
+                        } else {
+                            showModal(
+                                "Mode Placement Véhicule",
+                                "Cliquez sur un véhicule puis sur la carte pour le repositionner, ou faites-le glisser directement."
+                            );
+                        }
+                    }}
+                >
+                    <LocationIcon />
+                </Fab>
 
-            {/* Boutons flottants */}
-            <Fab
-                color="primary"
-                aria-label="Créer un incident"
-                sx={{
-                    position: 'absolute',
-                    bottom: 100,
-                    left: 16,
-                    zIndex: 1000,
-                }}
-                onClick={() => setCreateIncidentOpen(true)}
-            >
-                <AddIcon />
-            </Fab>
+                <IncidentsSidebar
+                    activeIncidents={activeIncidents}
+                    historyIncidents={historyIncidents}
+                    onSelect={handleSelectIncident}
+                    onAssign={handleIncidentAssignment}
+                />
 
-            <Fab
-                color="secondary"
-                aria-label="Créer un véhicule"
-                sx={{
-                    position: 'absolute',
-                    bottom: 100,
-                    left: 80,
-                    zIndex: 1000,
-                }}
-                onClick={() => setCreateVehicleOpen(true)}
-            >
-                <CarIcon />
-            </Fab>
+                <VehiclesSidebar
+                    vehicles={vehicles}
+                    casernes={casernes}
+                    onVehicleSelect={handleVehicleSelect}
+                    onVehiclePosition={handleVehiclePositionMode}
+                    onVehicleUpdate={refetchVehicles}
+                    selectedVehicle={selectedVehicleForPlacement}
+                />
 
-            <Fab
-                color={vehiclePlacementMode ? "error" : "info"}
-                aria-label={vehiclePlacementMode ? "Annuler placement" : "Mode placement véhicule"}
-                sx={{
-                    position: 'absolute',
-                    bottom: 100,
-                    left: 144,
-                    zIndex: 1000,
-                }}
-                onClick={() => {
-                    if (vehiclePlacementMode) {
-                        setVehiclePlacementMode(false);
-                        setSelectedVehicleForPlacement(null);
-                    } else {
-                        showModal(
-                            "Mode Placement Véhicule",
-                            "Cliquez sur un véhicule puis sur la carte pour le repositionner, ou faites-le glisser directement."
-                        );
-                    }
-                }}
-            >
-                <LocationIcon />
-            </Fab>
+                {/* Dialogs */}
+                <CreateIncidentDialog
+                    open={createIncidentOpen}
+                    onClose={() => {
+                        setCreateIncidentOpen(false);
+                        setClickedPosition(null);
+                    }}
+                    initialPosition={clickedPosition || undefined}
+                    onIncidentCreated={handleIncidentCreated}
+                />
 
-            <IncidentsSidebar
-                activeIncidents={activeIncidents}
-                historyIncidents={historyIncidents}
-                onSelect={handleSelectIncident}
-                onAssign={handleIncidentAssignment}
-            />
+                <CreateVehicleDialog
+                    open={createVehicleOpen}
+                    onClose={() => {
+                        setCreateVehicleOpen(false);
+                    }}
+                    onVehicleCreated={handleVehicleCreated}
+                />
 
-            <VehiclesSidebar
-                vehicles={vehicles}
-                casernes={casernes}
-                onVehicleSelect={handleVehicleSelect}
-                onVehiclePosition={handleVehiclePositionMode}
-                onVehicleUpdate={refetchVehicles}
-                selectedVehicle={selectedVehicleForPlacement}
-            />
+                <VehicleAssignmentDialog
+                    open={assignmentDialogOpen}
+                    onClose={() => {
+                        setAssignmentDialogOpen(false);
+                        setSelectedIncidentForAssignment(null);
+                    }}
+                    incident={selectedIncidentForAssignment}
+                    availableVehicles={vehicles.filter(v => v.availability || v.available)}
+                    onAssign={handleVehicleAssignment}
+                />
 
-            {/* Dialogs */}
-            <CreateIncidentDialog
-                open={createIncidentOpen}
-                onClose={() => {
-                    setCreateIncidentOpen(false);
-                    setClickedPosition(null);
-                }}
-                initialPosition={clickedPosition || undefined}
-                onIncidentCreated={handleIncidentCreated}
-            />
-
-            <CreateVehicleDialog
-                open={createVehicleOpen}
-                onClose={() => {
-                    setCreateVehicleOpen(false);
-                }}
-                onVehicleCreated={handleVehicleCreated}
-            />
-
-            <VehicleAssignmentDialog
-                open={assignmentDialogOpen}
-                onClose={() => {
-                    setAssignmentDialogOpen(false);
-                    setSelectedIncidentForAssignment(null);
-                }}
-                incident={selectedIncidentForAssignment}
-                availableVehicles={vehicles.filter(v => v.availability || v.available)}
-                onAssign={handleVehicleAssignment}
-            />
-
-            <BarracksDialog
-                open={barracksDialogOpen}
-                onClose={() => {
-                    setBarracksDialogOpen(false);
-                    setSelectedCaserne(null);
-                }}
-                caserne={selectedCaserne}
-                vehicles={vehicles}
-                onVehicleUpdate={refetchVehicles}
-                onVehicleToPatrol={handleVehicleToPatrol}
-            />
-        </GoogleMap>
+                <BarracksDialog
+                    open={barracksDialogOpen}
+                    onClose={() => {
+                        setBarracksDialogOpen(false);
+                        setSelectedCaserne(null);
+                    }}
+                    caserne={selectedCaserne}
+                    vehicles={vehicles}
+                    onVehicleUpdate={refetchVehicles}
+                    onVehicleToPatrol={handleVehicleToPatrol}
+                />
+            </GoogleMap>
+        </>
     );
 };
 

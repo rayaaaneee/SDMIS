@@ -1,0 +1,59 @@
+apiVersion: 1
+
+datasources:
+  # PostgreSQL - Main Database
+  - name: PostgreSQL
+    type: postgres
+    uid: postgresql
+    url: database:5432
+    user: sdmis_user
+    secureJsonData:
+      password: sdmis_pass
+    jsonData:
+      database: sdmis_db
+      sslmode: disable
+      maxOpenConns: 10
+      maxIdleConns: 10
+      maxIdleConnsAuto: true
+      connMaxLifetime: 14400
+    isDefault: true
+    editable: true
+
+  # MongoDB - Main Database
+  - name: MongoDB
+    type: mongodb
+    uid: mongodb
+    url: mongodb://mongodb:27017
+    user: root
+    secureJsonData:
+      password: example
+    jsonData:
+      database: sdmis_mongo
+      ssl: false
+    editable: true
+
+  # RabbitMQ - Message Broker
+  - name: RabbitMQ
+    type: cloudwatch
+    uid: rabbitmq
+    url: http://rabbitmq:15672
+    user: admin
+    secureJsonData:
+      password: admin
+    jsonData:
+      defaultRegion: eu-west-1
+      customMetrics: true
+    editable: true
+
+  # PostgreSQL - Keycloak Database
+  - name: Keycloak DB
+    type: postgres
+    uid: keycloak-db
+    url: database:5432
+    user: keycloak_user
+    secureJsonData:
+      password: keycloak_pass
+    jsonData:
+      database: keycloak_db
+      sslmode: disable
+    editable: true

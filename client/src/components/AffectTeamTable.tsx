@@ -82,7 +82,7 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
 
     if (loading) {
         return (
-            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
+            <Box sx={{ display: "flex", justifyContent: "center", p: { xs: 2, sm: 4 } }}>
                 <CircularProgress />
             </Box>
         );
@@ -98,18 +98,18 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
 
     if (teams.length === 0) {
         return (
-            <Box sx={{ p: 2, textAlign: "center" }}>
-                <Typography variant="body2" color="text.secondary">
-                    Aucune équipe disponible
+            <Box sx={{ p: { xs: 1.5, sm: 2 }, textAlign: "center" }}>
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+                    No teams available
                 </Typography>
             </Box>
         );
     }
 
     return (
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <TableContainer component={Paper}>
-                <Table size="small">
+        <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 } }}>
+            <TableContainer component={Paper} sx={{ overflowX: 'auto' }}>
+                <Table size="small" sx={{ minWidth: { xs: 500, sm: 650 } }}>
                     <TableHead>
                         <TableRow sx={{ bgcolor: "grey.100" }}>
                             <TableCell padding="checkbox">
@@ -119,12 +119,13 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                     }
                                     checked={selectedIds.size > 0 && selectedIds.size === teams.filter(isSelectable).length}
                                     onChange={handleSelectAll}
+                                    size="small"
                                 />
                             </TableCell>
-                            <TableCell>ID</TableCell>
-                            <TableCell>Nom radio</TableCell>
-                            <TableCell>Statut</TableCell>
-                            <TableCell>Disponibilité</TableCell>
+                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>ID</TableCell>
+                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Radio Name</TableCell>
+                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Status</TableCell>
+                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Availability</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -142,19 +143,20 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                         checked={team.id ? selectedIds.has(team.id) : false}
                                         onChange={() => handleToggleSelect(team.id)}
                                         disabled={!isSelectable(team)}
-                                        inputProps={{ 'aria-label': isSelectable(team) ? 'sélectionner' : 'indisponible' }}
+                                        size="small"
+                                        inputProps={{ 'aria-label': isSelectable(team) ? 'select' : 'unavailable' }}
                                     />
                                 </TableCell>
-                                <TableCell>{team.id}</TableCell>
-                                <TableCell>{team.radioName || team.licensePlate || "—"}</TableCell>
-                                <TableCell>{team.status || "—"}</TableCell>
-                                <TableCell>
+                                <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>{team.id}</TableCell>
+                                <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>{team.radioName || team.licensePlate || "—"}</TableCell>
+                                <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>{team.status || "—"}</TableCell>
+                                <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                                     {team.availability ? (
-                                        <Typography variant="body2" sx={{ color: "green" }}>
+                                        <Typography variant="body2" sx={{ color: "green", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                                             ✓ Available
                                         </Typography>
                                     ) : (
-                                        <Typography variant="body2" sx={{ color: "red" }}>
+                                        <Typography variant="body2" sx={{ color: "red", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                                             ✗ Busy
                                         </Typography>
                                     )}

@@ -22,6 +22,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
 class SecurityConfig {
 
+    // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
+    // EXCEPT /api/user/** which requires authentication
     @Value("\${sdmis.security.client-id}")
     private lateinit var clientId: String
 
@@ -49,9 +51,18 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
+                // User endpoints require authentication (including profile pictures)
+                auth.requestMatchers("/api/user/**").authenticated()
+                // Permit GET and OPTIONS under /api/** explicitly
                 auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                 auth.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                 auth.anyRequest().permitAll()
+            }
+            .oauth2ResourceServer { oauth2 ->
+                oauth2.jwt { jwt ->
+                    jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter())
+                }
+                oauth2.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
             }
             .build()
     }

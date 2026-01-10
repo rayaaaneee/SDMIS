@@ -14,7 +14,7 @@ export const initKeycloak = async (): Promise<boolean> => {
     if (!initPromise) {
         initPromise = keycloak
             .init({
-                onLoad: "login-required", //"login-required" possible pour forcer login
+                onLoad: "check-sso", // Check SSO status without forcing login redirect
                 pkceMethod: "S256",
                 checkLoginIframe: false,
             })

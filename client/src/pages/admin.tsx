@@ -29,6 +29,7 @@ import {
     Cancel as CancelIcon,
     Add as AddIcon,
 } from "@mui/icons-material";
+import { usePageTitle } from "@/hooks/use-page-title";
 import type { Vehicle, Barracks, Firefighter } from "@/model/database";
 import {
     getAllVehicles,
@@ -46,6 +47,7 @@ import {
 } from "@/lib/adminApi";
 
 const Admin = () => {
+    usePageTitle("Administration");
     // Data states
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [barracks, setBarracks] = useState<Barracks[]>([]);
@@ -74,6 +76,9 @@ const Admin = () => {
     const [addVehicleOpen, setAddVehicleOpen] = useState(false);
     const [addBarrackOpen, setAddBarrackOpen] = useState(false);
     const [addFirefighterOpen, setAddFirefighterOpen] = useState(false);
+    const [isAddingVehicle, setIsAddingVehicle] = useState(false);
+    const [isAddingBarrack, setIsAddingBarrack] = useState(false);
+    const [isAddingFirefighter, setIsAddingFirefighter] = useState(false);
 
     // Delete modal states
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -82,6 +87,7 @@ const Admin = () => {
         id: number;
         name: string;
     } | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     // Helper functions for snackbar
     const showSuccess = (message: string) => {
@@ -217,30 +223,32 @@ const Admin = () => {
     };
 
     const handleConfirmDelete = async () => {
-        if (!deleteTarget) return;
+        if (!deleteTarget || isDeleting) return;
 
+        setIsDeleting(true);
         try {
             switch (deleteTarget.type) {
                 case "vehicle":
                     await deleteVehicle(deleteTarget.id);
                     setVehicles(vehicles.filter((v) => v.id !== deleteTarget.id));
-                    showSuccess("Véhicule supprimé avec succès");
+                    showSuccess("Vehicle deleted successfully");
                     break;
                 case "barrack":
                     await deleteBarracks(deleteTarget.id);
                     setBarracks(barracks.filter((b) => b.id !== deleteTarget.id));
-                    showSuccess("Caserne supprimée avec succès");
+                    showSuccess("Barrack deleted successfully");
                     break;
                 case "firefighter":
                     await deleteFirefighter(deleteTarget.id);
                     setFirefighters(firefighters.filter((f) => f.id !== deleteTarget.id));
-                    showSuccess("Pompier supprimé avec succès");
+                    showSuccess("Firefighter deleted successfully");
                     break;
             }
         } catch (err) {
             console.error("Error deleting:", err);
-            showError("Erreur lors de la suppression");
+            showError("Error deleting");
         } finally {
+            setIsDeleting(false);
             setDeleteModalOpen(false);
             setDeleteTarget(null);
         }
@@ -249,10 +257,13 @@ const Admin = () => {
     // Add handlers
     const handleAddVehicle = async () => {
         if (!vehicleForm.licensePlate.trim()) {
-            showError("Veuillez remplir tous les champs obligatoires");
+            showError("Please fill in all required fields");
             return;
         }
 
+        if (isAddingVehicle) return;
+
+        setIsAddingVehicle(true);
         try {
             const newVehicle = await createVehicle({
                 licensePlate: vehicleForm.licensePlate,
@@ -266,6 +277,8 @@ const Admin = () => {
         } catch (err) {
             console.error("Error adding vehicle:", err);
             showError("Erreur lors de l'ajout du véhicule");
+        } finally {
+            setIsAddingVehicle(false);
         }
     };
 
@@ -276,10 +289,13 @@ const Admin = () => {
             !barracksForm.latitude ||
             !barracksForm.longitude
         ) {
-            showError("Veuillez remplir tous les champs");
+            showError("Please fill in all fields");
             return;
         }
 
+        if (isAddingBarrack) return;
+
+        setIsAddingBarrack(true);
         try {
             const newBarrack = await createBarracks({
                 name: barracksForm.name,
@@ -294,15 +310,20 @@ const Admin = () => {
         } catch (err) {
             console.error("Error adding barrack:", err);
             showError("Erreur lors de l'ajout de la caserne");
+        } finally {
+            setIsAddingBarrack(false);
         }
     };
 
     const handleAddFirefighter = async () => {
         if (!firefighterForm.name.trim() || !firefighterForm.surname.trim() || !firefighterForm.caserneId) {
-            showError("Veuillez remplir tous les champs obligatoires");
+            showError("Veuillez remplir tous les champs requis");
             return;
         }
 
+        if (isAddingFirefighter) return;
+
+        setIsAddingFirefighter(true);
         try {
             const caserneId = Number(firefighterForm.caserneId);
             const selectedBarrack = barracks.find((b) => b.id === caserneId);
@@ -320,20 +341,23 @@ const Admin = () => {
         } catch (err) {
             console.error("Error adding firefighter:", err);
             showError("Erreur lors de l'ajout du pompier");
+        } finally {
+            setIsAddingFirefighter(false);
         }
     };
 
     return (
-        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: 4 }}>
+        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
             <Container maxWidth="xl">
-                <Stack spacing={4}>
+                <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
                     {/* Header */}
-                    <Box sx={{ textAlign: "center", mb: 2 }}>
+                    <Box sx={{ textAlign: "center", mb: { xs: 1, sm: 2 } }}>
                         <Typography
                             variant="h3"
                             component="h1"
                             gutterBottom
                             sx={{
+                                fontSize: { xs: "1.75rem", sm: "2.5rem", md: "3rem" },
                                 fontWeight: 700,
                                 background: (theme) =>
                                     `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
@@ -345,7 +369,7 @@ const Admin = () => {
                             Administration
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
-                            Gérez les véhicules, casernes et pompiers du système
+                            Gérer les véhicules, casernes et pompiers du système
                         </Typography>
                     </Box>
 
@@ -384,7 +408,7 @@ const Admin = () => {
                                                         <Stack spacing={2}>
                                                             <TextField
                                                                 size="small"
-                                                                label="Availability"
+                                                                label="Disponibilité"
                                                                 value={editVehicleData?.availability || ""}
                                                                 onChange={(e) =>
                                                                     setEditVehicleData({
@@ -395,7 +419,7 @@ const Admin = () => {
                                                             />
                                                             <TextField
                                                                 size="small"
-                                                                label="Status"
+                                                                label="Statut"
                                                                 value={editVehicleData?.status || ""}
                                                                 onChange={(e) =>
                                                                     setEditVehicleData({
@@ -406,7 +430,7 @@ const Admin = () => {
                                                             />
                                                             <TextField
                                                                 size="small"
-                                                                label="License Plate"
+                                                                label="Plaque d'immatriculation"
                                                                 value={editVehicleData?.licensePlate || ""}
                                                                 onChange={(e) =>
                                                                     setEditVehicleData({
@@ -427,16 +451,16 @@ const Admin = () => {
                                                     ) : (
                                                         <>
                                                             <Typography variant="subtitle2" color="text.secondary">
-                                                                License Plate
+                                                                Plaque d'immatriculation
                                                             </Typography>
                                                             <Typography variant="h6" gutterBottom>
                                                                 {vehicle.licensePlate}
                                                             </Typography>
                                                             <Typography variant="body2" color="text.secondary">
-                                                                <strong>Availability:</strong> {vehicle.availability}
+                                                                <strong>Disponibilité:</strong> {vehicle.availability}
                                                             </Typography>
                                                             <Typography variant="body2" color="text.secondary" gutterBottom>
-                                                                <strong>Status:</strong> {vehicle.status}
+                                                                <strong>Statut:</strong> {vehicle.status}
                                                             </Typography>
                                                             <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
                                                                 <IconButton size="small" color="primary" onClick={() => handleEditVehicle(vehicle)}>
@@ -507,7 +531,7 @@ const Admin = () => {
                                                         <Stack spacing={2}>
                                                             <TextField
                                                                 size="small"
-                                                                label="Name"
+                                                                label="Nom"
                                                                 value={editBarrackData?.name || ""}
                                                                 onChange={(e) =>
                                                                     setEditBarrackData({ ...editBarrackData!, name: e.target.value })
@@ -516,7 +540,7 @@ const Admin = () => {
                                                             <TextField
                                                                 size="small"
                                                                 type="number"
-                                                                label="Parking Capacity"
+                                                                label="Capacité de stationnement"
                                                                 value={editBarrackData?.parkingCapacity || ""}
                                                                 onChange={(e) =>
                                                                     setEditBarrackData({
@@ -566,7 +590,7 @@ const Admin = () => {
                                                                 {barrack.name}
                                                             </Typography>
                                                             <Typography variant="body2" color="text.secondary">
-                                                                <strong>Parking Capacity:</strong> {barrack.parkingCapacity}
+                                                                <strong>Capacité:</strong> {barrack.parkingCapacity}
                                                             </Typography>
                                                             <Typography variant="body2" color="text.secondary">
                                                                 <strong>Latitude:</strong> {barrack.latitude}
@@ -665,7 +689,7 @@ const Admin = () => {
                                                             />
                                                             <TextField
                                                                 size="small"
-                                                                label="Barracks ID"
+                                                                label="ID Caserne"
                                                                 value={editFirefighterData?.barracks?.id || ""}
                                                                 onChange={(e) => {
                                                                     const barracksId = Number(e.target.value);
@@ -693,7 +717,7 @@ const Admin = () => {
                                                                 {firefighter.firstName} {firefighter.surname}
                                                             </Typography>
                                                             <Typography variant="body2" color="text.secondary" gutterBottom>
-                                                                <strong>Barracks:</strong> {firefighter.barracks?.name || "N/A"}
+                                                                <strong>Caserne:</strong> {firefighter.barracks?.name || "N/A"}
                                                             </Typography>
                                                             <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
                                                                 <IconButton size="small" color="primary" onClick={() => handleEditFirefighter(firefighter)}>
@@ -755,39 +779,50 @@ const Admin = () => {
                             </Box>
 
                             {/* Add Vehicle Modal */}
-                            <Dialog open={addVehicleOpen} onClose={() => setAddVehicleOpen(false)} maxWidth="sm" fullWidth>
-                                <DialogTitle>Ajouter un Véhicule</DialogTitle>
+                            <Dialog 
+                                open={addVehicleOpen} 
+                                onClose={() => setAddVehicleOpen(false)} 
+                                maxWidth="sm" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAddingVehicle) {
+                                        e.preventDefault();
+                                        handleAddVehicle();
+                                    }
+                                }}
+                            >
+                                <DialogTitle>Ajouter un véhicule</DialogTitle>
                                 <DialogContent>
                                     <Stack spacing={3} sx={{ mt: 2 }}>
                                         <TextField
                                             fullWidth
-                                            label="License Plate"
+                                            label="Plaque d'immatriculation"
                                             value={vehicleForm.licensePlate}
                                             onChange={(e) => setVehicleForm({ ...vehicleForm, licensePlate: e.target.value })}
                                             placeholder="e.g. ABC-123"
                                             required
                                         />
                                         <FormControl fullWidth>
-                                            <InputLabel>Availability</InputLabel>
+                                            <InputLabel>Disponibilité</InputLabel>
                                             <Select
                                                 value={vehicleForm.availability}
                                                 onChange={(e) =>
                                                     setVehicleForm({ ...vehicleForm, availability: e.target.value as string })
                                                 }
-                                                label="Availability"
+                                                label="Disponibilité"
                                             >
-                                                <MenuItem value="available">Available</MenuItem>
-                                                <MenuItem value="unavailable">Unavailable</MenuItem>
+                                                <MenuItem value="available">Disponible</MenuItem>
+                                                <MenuItem value="unavailable">Indisponible</MenuItem>
                                             </Select>
                                         </FormControl>
                                         <FormControl fullWidth>
-                                            <InputLabel>Status</InputLabel>
+                                            <InputLabel>Statut</InputLabel>
                                             <Select
                                                 value={vehicleForm.status}
                                                 onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value as string })}
-                                                label="Status"
+                                                label="Statut"
                                             >
-                                                <MenuItem value="CASERNE">Caserne</MenuItem>
+                                                <MenuItem value="CASERNE">À la caserne</MenuItem>
                                                 <MenuItem value="EN_ROUTE">En route</MenuItem>
                                                 <MenuItem value="SUR_SITE">Sur site</MenuItem>
                                                 <MenuItem value="MAINTENANCE">Maintenance</MenuItem>
@@ -796,29 +831,40 @@ const Admin = () => {
                                     </Stack>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setAddVehicleOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleAddVehicle} variant="contained" color="primary">
-                                        Ajouter
+                                    <Button onClick={() => setAddVehicleOpen(false)} disabled={isAddingVehicle}>Annuler</Button>
+                                    <Button onClick={handleAddVehicle} variant="contained" color="primary" disabled={isAddingVehicle}>
+                                        {isAddingVehicle ? "Ajout en cours..." : "Ajouter"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>
 
                             {/* Add Barrack Modal */}
-                            <Dialog open={addBarrackOpen} onClose={() => setAddBarrackOpen(false)} maxWidth="sm" fullWidth>
-                                <DialogTitle>Ajouter une Caserne</DialogTitle>
+                            <Dialog 
+                                open={addBarrackOpen} 
+                                onClose={() => setAddBarrackOpen(false)} 
+                                maxWidth="sm" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAddingBarrack) {
+                                        e.preventDefault();
+                                        handleAddBarrack();
+                                    }
+                                }}
+                            >
+                                <DialogTitle>Ajouter une caserne</DialogTitle>
                                 <DialogContent>
                                     <Stack spacing={3} sx={{ mt: 2 }}>
                                         <TextField
                                             fullWidth
-                                            label="Name"
+                                            label="Nom"
                                             value={barracksForm.name}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, name: e.target.value })}
-                                            placeholder="e.g. Lyon Center Station"
+                                            placeholder="ex. Caserne Centre Lyon"
                                         />
                                         <TextField
                                             fullWidth
                                             type="number"
-                                            label="Parking Capacity"
+                                            label="Capacité de stationnement"
                                             value={barracksForm.parkingCapacity}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
                                             placeholder="e.g. 15"
@@ -829,7 +875,7 @@ const Admin = () => {
                                             label="Latitude"
                                             value={barracksForm.latitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, latitude: e.target.value })}
-                                            placeholder="ex: 45.764043"
+                                            placeholder="e.g., 45.764043"
                                             inputProps={{ step: "any" }}
                                         />
                                         <TextField
@@ -838,22 +884,33 @@ const Admin = () => {
                                             label="Longitude"
                                             value={barracksForm.longitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, longitude: e.target.value })}
-                                            placeholder="ex: 4.835659"
+                                            placeholder="e.g., 4.835659"
                                             inputProps={{ step: "any" }}
                                         />
                                     </Stack>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setAddBarrackOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleAddBarrack} variant="contained" color="primary">
-                                        Ajouter
+                                    <Button onClick={() => setAddBarrackOpen(false)} disabled={isAddingBarrack}>Annuler</Button>
+                                    <Button onClick={handleAddBarrack} variant="contained" color="primary" disabled={isAddingBarrack}>
+                                        {isAddingBarrack ? "Ajout en cours..." : "Ajouter"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>
 
                             {/* Add Firefighter Modal */}
-                            <Dialog open={addFirefighterOpen} onClose={() => setAddFirefighterOpen(false)} maxWidth="sm" fullWidth>
-                                <DialogTitle>Ajouter un Pompier</DialogTitle>
+                            <Dialog 
+                                open={addFirefighterOpen} 
+                                onClose={() => setAddFirefighterOpen(false)} 
+                                maxWidth="sm" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isAddingFirefighter) {
+                                        e.preventDefault();
+                                        handleAddFirefighter();
+                                    }
+                                }}
+                            >
+                                <DialogTitle>Ajouter un pompier</DialogTitle>
                                 <DialogContent>
                                     <Stack spacing={3} sx={{ mt: 2 }}>
                                         <TextField
@@ -861,7 +918,7 @@ const Admin = () => {
                                             label="Prénom"
                                             value={firefighterForm.name}
                                             onChange={(e) => setFirefighterForm({ ...firefighterForm, name: e.target.value })}
-                                            placeholder="ex: Jean"
+                                            placeholder="ex. Jean"
                                             required
                                         />
                                         <TextField
@@ -869,7 +926,7 @@ const Admin = () => {
                                             label="Nom"
                                             value={firefighterForm.surname}
                                             onChange={(e) => setFirefighterForm({ ...firefighterForm, surname: e.target.value })}
-                                            placeholder="ex: Dupont"
+                                            placeholder="ex. Dupont"
                                             required
                                         />
                                         <FormControl fullWidth required>
@@ -891,28 +948,39 @@ const Admin = () => {
                                     </Stack>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setAddFirefighterOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleAddFirefighter} variant="contained" color="primary">
-                                        Ajouter
+                                    <Button onClick={() => setAddFirefighterOpen(false)} disabled={isAddingFirefighter}>Annuler</Button>
+                                    <Button onClick={handleAddFirefighter} variant="contained" color="primary" disabled={isAddingFirefighter}>
+                                        {isAddingFirefighter ? "Ajout en cours..." : "Ajouter"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>
 
                             {/* Delete Confirmation Modal */}
-                            <Dialog open={deleteModalOpen} onClose={() => setDeleteModalOpen(false)} maxWidth="xs" fullWidth>
+                            <Dialog 
+                                open={deleteModalOpen} 
+                                onClose={() => setDeleteModalOpen(false)} 
+                                maxWidth="xs" 
+                                fullWidth
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !isDeleting) {
+                                        e.preventDefault();
+                                        handleConfirmDelete();
+                                    }
+                                }}
+                            >
                                 <DialogTitle>Confirmer la suppression</DialogTitle>
                                 <DialogContent>
                                     <Typography>
-                                        Êtes-vous sûr de vouloir supprimer <strong>{deleteTarget?.name}</strong> ?
+                                        Êtes-vous sûr de vouloir supprimer <strong>{deleteTarget?.name}</strong>?
                                     </Typography>
                                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                                         Cette action est irréversible.
                                     </Typography>
                                 </DialogContent>
                                 <DialogActions>
-                                    <Button onClick={() => setDeleteModalOpen(false)}>Annuler</Button>
-                                    <Button onClick={handleConfirmDelete} variant="contained" color="error">
-                                        Supprimer
+                                    <Button onClick={() => setDeleteModalOpen(false)} disabled={isDeleting}>Annuler</Button>
+                                    <Button onClick={handleConfirmDelete} variant="contained" color="error" disabled={isDeleting}>
+                                        {isDeleting ? "Suppression..." : "Supprimer"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>

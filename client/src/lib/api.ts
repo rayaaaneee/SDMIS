@@ -16,11 +16,15 @@ export const fetchWithAuth = async (url: string, options: RequestInit = {}): Pro
     }
 
     // Add Authorization header
-    const headers = {
-        ...options.headers,
+    const headers: Record<string, string> = {
+        ...options.headers as Record<string, string>,
         'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
     };
+
+    // Only add Content-Type for JSON requests (not for FormData)
+    if (!(options.body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+    }
 
     // Make the request
     const response = await fetch(url, {
@@ -36,8 +40,16 @@ export const fetchWithAuth = async (url: string, options: RequestInit = {}): Pro
         
         if (refreshed && keycloak.token) {
             // Retry the request with new token
-            headers['Authorization'] = `Bearer ${keycloak.token}`;
-            return fetch(url, { ...options, headers });
+            const refreshedHeaders: Record<string, string> = {
+                ...options.headers as Record<string, string>,
+                'Authorization': `Bearer ${keycloak.token}`,
+            };
+            
+            if (!(options.body instanceof FormData)) {
+                refreshedHeaders['Content-Type'] = 'application/json';
+            }
+            
+            return fetch(url, { ...options, headers: refreshedHeaders });
         } else {
             // Token refresh failed, redirect to login
             console.error("Token refresh failed, redirecting to login");

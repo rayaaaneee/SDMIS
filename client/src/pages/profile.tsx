@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import Cropper, { type Area } from "react-easy-crop";
 import { useAuth } from "@/hooks/use-auth";
-import { useModal } from "@/hooks/use-modal";
 import {
     getUserProfile,
     updateUserProfile,
@@ -9,6 +9,9 @@ import {
     verify2FA,
     disable2FA,
     get2FAStatus,
+    uploadProfilePicture,
+    deleteProfilePicture,
+    getProfilePictureBlobUrl,
     type UserProfile as ApiUserProfile,
     type Enable2FAResponse,
 } from "@/lib/userApi";
@@ -20,7 +23,6 @@ import {
     CardContent,
     TextField,
     Button,
-    Avatar,
     Divider,
     CircularProgress,
     Alert,
@@ -34,6 +36,8 @@ import {
     Snackbar,
     InputAdornment,
     IconButton,
+    Tooltip,
+    Slider,
 } from "@mui/material";
 import {
     Edit as EditIcon,
@@ -45,19 +49,83 @@ import {
     Warning as WarningIcon,
     Visibility as VisibilityIcon,
     VisibilityOff as VisibilityOffIcon,
+    Delete as DeleteIcon,
+    Close as CloseIcon,
+    CloudUpload as UploadIcon,
+    ZoomIn as ZoomInIcon,
+    ZoomOut as ZoomOutIcon,
+    Crop as CropIcon,
+    Check as CheckIcon,
+    CameraAlt as CameraAltIcon,
 } from "@mui/icons-material";
+import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
+import { usePageTitle } from "@/hooks/use-page-title";
+
+// Helper function to create image from URL
+const createImage = (url: string): Promise<HTMLImageElement> =>
+    new Promise((resolve, reject) => {
+        const image = new Image();
+        image.addEventListener("load", () => resolve(image));
+        image.addEventListener("error", (error) => reject(error));
+        image.crossOrigin = "anonymous";
+        image.src = url;
+    });
+
+// Helper function to crop image
+async function getCroppedImg(
+    imageSrc: string,
+    pixelCrop: Area
+): Promise<Blob> {
+    const image = await createImage(imageSrc);
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+        throw new Error("No 2d context");
+    }
+
+    canvas.width = pixelCrop.width;
+    canvas.height = pixelCrop.height;
+
+    ctx.drawImage(
+        image,
+        pixelCrop.x,
+        pixelCrop.y,
+        pixelCrop.width,
+        pixelCrop.height,
+        0,
+        0,
+        pixelCrop.width,
+        pixelCrop.height
+    );
+
+    return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+            if (blob) {
+                resolve(blob);
+            } else {
+                reject(new Error("Canvas is empty"));
+            }
+        }, "image/jpeg", 0.95);
+    });
+}
 
 const Profile = () => {
-    const { isLoading } = useAuth();
-    const { showModal } = useModal();
+
+    usePageTitle("Profil");
+
+    const { isLoading, refreshUser } = useAuth();
 
     const [isEditing, setIsEditing] = useState(false);
     const [profile, setProfile] = useState<ApiUserProfile | null>(null);
     const [loading, setProfileLoading] = useState(true);
+    const [profilePictureBlobUrl, setProfilePictureBlobUrl] = useState<string | null>(null);
+    const [isUploadingPicture, setIsUploadingPicture] = useState(false);
     const [formData, setFormData] = useState({
         username: "",
         email: "",
-        name: "",
+        firstName: "",
+        lastName: "",
     });
 
     // Snackbar state for notifications
@@ -91,6 +159,51 @@ const Profile = () => {
     const [twoFALoading, setTwoFALoading] = useState(false);
     const [twoFAStep, setTwoFAStep] = useState<"initial" | "setup" | "verify">("initial");
 
+    // Delete profile picture dialog state
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+
+    // Profile picture preview modal state
+    const [pictureModalOpen, setPictureModalOpen] = useState(false);
+    const [isEditingPicture, setIsEditingPicture] = useState(false);
+    const [crop, setCrop] = useState({ x: 0, y: 0 });
+    const [zoom, setZoom] = useState(1);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+
+    // Crop complete callback
+    const onCropComplete = useCallback(
+        (_: Area, croppedAreaPixels: Area) => {
+            setCroppedAreaPixels(croppedAreaPixels);
+        },
+        []
+    );
+
+    // Handle saving the cropped image
+    const handleSaveCroppedImage = async () => {
+        if (!profilePictureBlobUrl || !croppedAreaPixels) return;
+
+        try {
+            const croppedImage = await getCroppedImg(profilePictureBlobUrl, croppedAreaPixels);
+            await handleProfilePictureChange(croppedImage);
+            setIsEditingPicture(false);
+            // Reset crop state
+            setCrop({ x: 0, y: 0 });
+            setZoom(1);
+        } catch (error) {
+            console.error("Error cropping image:", error);
+            showError("Erreur lors du recadrage de l'image");
+        }
+    };
+
+    // Reset crop state when exiting edit mode
+    const handleCancelCrop = () => {
+        setIsEditingPicture(false);
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+    };
+
+    // 
     // Snackbar helper functions
     const showSuccess = (message: string) => {
         setSnackbar({ open: true, message, severity: "success" });
@@ -102,6 +215,90 @@ const Profile = () => {
 
     const handleCloseSnackbar = () => {
         setSnackbar((prev) => ({ ...prev, open: false }));
+    };
+
+    // Profile picture change handler
+    const handleProfilePictureChange = async (croppedImage: Blob) => {
+        if (isUploadingPicture) {
+            console.log("Upload already in progress, ignoring...");
+            return;
+        }
+
+        setIsUploadingPicture(true);
+        try {
+            const result = await uploadProfilePicture(croppedImage);
+            
+            // Store old blob URL for cleanup
+            const oldBlobUrl = profilePictureBlobUrl;
+            
+            // Update local profile state with new image URL
+            if (profile) {
+                setProfile({
+                    ...profile,
+                    profilePictureUrl: result.imageUrl,
+                });
+
+                // Fetch new profile picture with auth
+                try {
+                    const blobUrl = await getProfilePictureBlobUrl(profile.username);
+                    setProfilePictureBlobUrl(blobUrl);
+                    
+                    // Revoke old blob URL after new one is set
+                    if (oldBlobUrl) {
+                        URL.revokeObjectURL(oldBlobUrl);
+                    }
+                } catch (error) {
+                    console.error("Error fetching new profile picture:", error);
+                }
+            }
+            
+            // Refresh user data in AuthContext
+            await refreshUser();
+            
+            // Close edit mode if open
+            setIsEditingPicture(false);
+            
+            showSuccess("Photo de profil mise à jour avec succès!");
+        } catch (error) {
+            console.error("Error uploading profile picture:", error);
+            showError(error instanceof Error ? error.message : "Erreur lors du téléchargement de la photo de profil");
+        } finally {
+            setIsUploadingPicture(false);
+        }
+    };
+
+    // Delete profile picture handler
+    const handleDeleteProfilePicture = async () => {
+        setIsDeleting(true);
+        setDeleteError(null);
+        try {
+            await deleteProfilePicture();
+            
+            // Revoke blob URL to free memory
+            if (profilePictureBlobUrl) {
+                URL.revokeObjectURL(profilePictureBlobUrl);
+                setProfilePictureBlobUrl(null);
+            }
+            
+            // Update local state
+            if (profile) {
+                setProfile({
+                    ...profile,
+                    profilePictureUrl: null,
+                });
+            }
+            
+            // Refresh user data in AuthContext
+            await refreshUser();
+            
+            setDeleteDialogOpen(false);
+            showSuccess("Photo de profil supprimée avec succès!");
+        } catch (error) {
+            console.error("Error deleting profile picture:", error);
+            setDeleteError(error instanceof Error ? error.message : "Erreur lors de la suppression de la photo de profil");
+        } finally {
+            setIsDeleting(false);
+        }
     };
 
     // Fetch user profile on mount
@@ -119,15 +316,27 @@ const Profile = () => {
                 setFormData({
                     username: profileData.username,
                     email: profileData.email || "",
-                    name: profileData.name || "",
+                    firstName: profileData.firstName || "",
+                    lastName: profileData.lastName || "",
                 });
 
                 // Fetch 2FA status
                 const twoFAStatus = await get2FAStatus();
                 setTwoFAEnabled(twoFAStatus.enabled);
+
+                // Fetch profile picture with authentication if user has one
+                if (profileData.profilePictureUrl) {
+                    try {
+                        const blobUrl = await getProfilePictureBlobUrl(profileData.username);
+                        setProfilePictureBlobUrl(blobUrl);
+                    } catch (error) {
+                        console.error("Error fetching profile picture:", error);
+                        // Don't block profile load if picture fetch fails
+                    }
+                }
             } catch (err) {
                 console.error("Error fetching profile:", err);
-                showError("Erreur lors du chargement du profil. Veuillez réessayer.");
+                showError("Error loading profile. Please try again.");
                 // Set empty profile to allow page to display
                 setProfile({
                     username: "",
@@ -144,6 +353,15 @@ const Profile = () => {
         fetchProfile();
     }, [isLoading]);
 
+    // Cleanup blob URLs on unmount
+    useEffect(() => {
+        return () => {
+            if (profilePictureBlobUrl) {
+                URL.revokeObjectURL(profilePictureBlobUrl);
+            }
+        };
+    }, [profilePictureBlobUrl]);
+
     const handleEdit = () => {
         setIsEditing(true);
     };
@@ -153,44 +371,53 @@ const Profile = () => {
         if (profile) {
             setFormData({
                 username: profile.username,
+                firstName: profile.firstName || "",
+                lastName: profile.lastName || "",
                 email: profile.email || "",
-                name: profile.name || "",
             });
         }
     };
 
-    const handleSave = () => {
-        showModal(
-            "Enregistrer les modifications",
-            "Voulez-vous vraiment enregistrer ces modifications ?",
-            {
-                confirmText: "Enregistrer",
-                cancelText: "Annuler",
-                onConfirm: async () => {
-                    try {
-                        const result = await updateUserProfile({
-                            name: formData.name || undefined,
-                            email: formData.email || undefined,
-                        });
-
-                        // Update local profile state
-                        if (profile) {
-                            setProfile({
-                                ...profile,
-                                name: formData.name,
-                                email: formData.email,
-                            });
-                        }
-
-                        setIsEditing(false);
-                        showSuccess(result.message || "Vos informations ont été mises à jour !");
-                    } catch (error) {
-                        console.error("Error updating profile:", error);
-                        showError("Impossible de sauvegarder les modifications.");
-                    }
-                },
+    const handleSave = async () => {
+        // Check if any changes were made
+        if (profile) {
+            const hasChanges = 
+                formData.firstName !== (profile.firstName || "") ||
+                formData.lastName !== (profile.lastName || "") ||
+                formData.email !== (profile.email || "");
+            
+            if (!hasChanges) {
+                setIsEditing(false);
+                setSnackbar({ open: true, message: "No changes to save", severity: "info" });
+                return;
             }
-        );
+        }
+
+        try {
+            const result = await updateUserProfile({
+                firstName: formData.firstName || undefined,
+                lastName: formData.lastName || undefined,
+                email: formData.email || undefined,
+            });
+
+            // Update local profile state
+            if (profile) {
+                setProfile({
+                    ...profile,
+                    firstName: formData.firstName,
+                    lastName: formData.lastName,
+                    email: formData.email,
+                    name: `${formData.firstName} ${formData.lastName}`.trim() || null,
+                });
+            }
+            // Refresh user data in AuthContext
+            await refreshUser();
+            setIsEditing(false);
+            showSuccess(result.message || "Your information has been updated!");
+        } catch (error) {
+            console.error("Error updating profile:", error);
+            showError("Unable to save changes.");
+        }
     };
 
     const handleChange = (field: string, value: string) => {
@@ -218,17 +445,17 @@ const Profile = () => {
 
         // Validation
         if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
-            setPasswordError("Veuillez remplir tous les champs");
+            setPasswordError("Please fill in all fields");
             return;
         }
 
         if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-            setPasswordError("Les mots de passe ne correspondent pas");
+            setPasswordError("Passwords do not match");
             return;
         }
 
         if (passwordForm.newPassword.length < 8) {
-            setPasswordError("Le nouveau mot de passe doit contenir au moins 8 caractères");
+            setPasswordError("New password must be at least 8 characters long");
             return;
         }
 
@@ -236,10 +463,11 @@ const Profile = () => {
         try {
             const result = await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
             setPasswordDialogOpen(false);
-            showSuccess(result.message || "Votre mot de passe a été modifié avec succès !");
+            showSuccess(result.message || "Your password has been changed successfully!");
         } catch (error) {
             console.error("Error changing password:", error);
-            setPasswordError("Erreur lors du changement de mot de passe. Vérifiez votre mot de passe actuel.");
+            const errorMessage = error instanceof Error ? error.message : "Error changing password. Check your current password.";
+            setPasswordError(errorMessage);
         } finally {
             setPasswordLoading(false);
         }
@@ -261,7 +489,7 @@ const Profile = () => {
                 setTwoFAData(data);
             } catch (error) {
                 console.error("Error enabling 2FA:", error);
-                setTwoFAError("Erreur lors de l'activation de 2FA");
+                setTwoFAError("Error enabling 2FA");
             } finally {
                 setTwoFALoading(false);
             }
@@ -278,7 +506,7 @@ const Profile = () => {
         setTwoFAError(null);
 
         if (!twoFACode || twoFACode.length !== 6) {
-            setTwoFAError("Veuillez entrer un code à 6 chiffres");
+            setTwoFAError("Please enter a 6-digit code");
             return;
         }
 
@@ -288,13 +516,13 @@ const Profile = () => {
             if (result.success === "true") {
                 setTwoFAEnabled(true);
                 setTwoFADialogOpen(false);
-                showSuccess(result.message || "Authentification à deux facteurs activée avec succès !");
+                showSuccess(result.message || "Two-factor authentication enabled successfully!");
             } else {
-                setTwoFAError(result.message || "Code invalide. Veuillez réessayer.");
+                setTwoFAError(result.message || "Invalid code. Please try again.");
             }
         } catch (error) {
             console.error("Error verifying 2FA:", error);
-            setTwoFAError("Erreur lors de la vérification du code");
+            setTwoFAError("Error verifying code");
         } finally {
             setTwoFALoading(false);
         }
@@ -306,10 +534,10 @@ const Profile = () => {
             const result = await disable2FA();
             setTwoFAEnabled(false);
             setTwoFADialogOpen(false);
-            showSuccess(result.message || "Authentification à deux facteurs désactivée !");
+            showSuccess(result.message || "Two-factor authentication disabled!");
         } catch (error) {
             console.error("Error disabling 2FA:", error);
-            setTwoFAError("Erreur lors de la désactivation de 2FA");
+            setTwoFAError("Error disabling 2FA");
         } finally {
             setTwoFALoading(false);
         }
@@ -338,9 +566,16 @@ const Profile = () => {
 
     // Always show the page, even if profile failed to load
     return (
-        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: 4 }}>
+        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
+            <style>
+            {`
+                #modal-picture .MuiButtonBase-root path { 
+                    fill: white; 
+                }
+            `}
+            </style>
             <Container maxWidth="lg">
-                <Stack spacing={4}>
+                <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
                     {/* Header */}
                     <Box sx={{ textAlign: "center", mb: 2 }}>
                         <Typography
@@ -356,7 +591,7 @@ const Profile = () => {
                                 WebkitTextFillColor: "transparent",
                             }}
                         >
-                            Mon Profil
+                            Profil
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
                             Gérez vos informations personnelles
@@ -385,19 +620,146 @@ const Profile = () => {
                                     </Box>
                                 ) : (
                                     <Stack spacing={3}>
-                                        {/* Avatar Section */}
+                                        {/* Profile Picture Section */}
                                         <Box sx={{ display: "flex", justifyContent: "center", mb: 2 }}>
-                                            <Avatar
-                                                sx={{
-                                                    width: 120,
-                                                    height: 120,
-                                                    bgcolor: "primary.main",
-                                                    fontSize: "3rem",
-                                                    fontWeight: 700,
-                                                }}
-                                            >
-                                                {profile?.username?.charAt(0).toUpperCase() || "U"}
-                                            </Avatar>
+                                            <Box sx={{ position: "relative" }}>
+                                                {isUploadingPicture && (
+                                                    <Box
+                                                        sx={{
+                                                            position: "absolute",
+                                                            top: 0,
+                                                            left: 0,
+                                                            right: 0,
+                                                            bottom: 0,
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            bgcolor: "rgba(0, 0, 0, 0.5)",
+                                                            borderRadius: "50%",
+                                                            zIndex: 10,
+                                                        }}
+                                                    >
+                                                        <CircularProgress size={40} sx={{ color: "white" }} />
+                                                    </Box>
+                                                )}
+                                                <Box
+                                                    sx={{
+                                                        position: 'relative',
+                                                    }}
+                                                >
+                                                    <ProfilePictureUpload
+                                                        currentImageUrl={profilePictureBlobUrl || undefined}
+                                                        onImageChange={handleProfilePictureChange}
+                                                    />
+                                                    {/* Clickable overlay for opening modal - only covers the avatar area */}
+                                                    {profilePictureBlobUrl && (
+                                                        <Box
+                                                            onClick={() => setPictureModalOpen(true)}
+                                                            sx={{
+                                                                position: 'absolute',
+                                                                top: 0,
+                                                                left: 0,
+                                                                width: 140,
+                                                                height: 140,
+                                                                borderRadius: '50%',
+                                                                cursor: 'pointer',
+                                                                zIndex: 3,
+                                                                '&:hover .zoom-icon': {
+                                                                    opacity: 1,
+                                                                },
+                                                            }}
+                                                        >
+                                                            <Box
+                                                                className="zoom-icon"
+                                                                sx={{
+                                                                    position: 'absolute',
+                                                                    top: 0,
+                                                                    left: 0,
+                                                                    width: '100%',
+                                                                    height: '100%',
+                                                                    opacity: 0,
+                                                                    transition: 'opacity 0.3s ease',
+                                                                    bgcolor: 'rgba(0, 0, 0, 0.3)',
+                                                                    borderRadius: '50%',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                }}
+                                                            >
+                                                                <ZoomInIcon sx={{ color: 'white', fontSize: 48 }} />
+                                                            </Box>
+                                                        </Box>
+                                                    )}
+                                                </Box>
+                                                {profile?.profilePictureUrl && (
+                                                    <Tooltip title="Supprimer la photo" arrow placement="left">
+                                                        <IconButton
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setDeleteDialogOpen(true);
+                                                            }}
+                                                            component="span"
+                                                            size="small"
+                                                            disabled={isUploadingPicture}
+                                                            sx={{
+                                                                position: "absolute",
+                                                                bottom: 0,
+                                                                left: 0,
+                                                                bgcolor: "error.main",
+                                                                color: "white",
+                                                                width: 40,
+                                                                height: 40,
+                                                                border: "3px solid",
+                                                                borderColor: "background.paper",
+                                                                boxShadow: 2,
+                                                                zIndex: 4,
+                                                                "&:hover": {
+                                                                    bgcolor: "error.dark",
+                                                                    transform: "scale(1.1)",
+                                                                },
+                                                                "&:disabled": {
+                                                                    bgcolor: "grey.400",
+                                                                },
+                                                                transition: "all 0.2s",
+                                                            }}
+                                                        >
+                                                            <DeleteIcon fontSize="small" />
+                                                        </IconButton>
+                                                    </Tooltip>
+                                                )}
+                                                {/* Camera button - outside image layout */}
+                                                <Tooltip title="Changer la photo" arrow placement="right">
+                                                    <IconButton
+                                                        component="label"
+                                                        htmlFor="profile-picture-upload"
+                                                        size="small"
+                                                        disabled={isUploadingPicture}
+                                                        sx={{
+                                                            position: "absolute",
+                                                            bottom: 0,
+                                                            right: 0,
+                                                            bgcolor: "primary.main",
+                                                            color: "white",
+                                                            width: 40,
+                                                            height: 40,
+                                                            border: "3px solid",
+                                                            borderColor: "background.paper",
+                                                            boxShadow: 2,
+                                                            zIndex: 4,
+                                                            "&:hover": {
+                                                                bgcolor: "primary.dark",
+                                                                transform: "scale(1.1)",
+                                                            },
+                                                            "&:disabled": {
+                                                                bgcolor: "grey.400",
+                                                            },
+                                                            transition: "all 0.2s",
+                                                        }}
+                                                    >
+                                                        <CameraAltIcon fontSize="small" />
+                                                    </IconButton>
+                                                </Tooltip>
+                                            </Box>
                                         </Box>
 
                                         {/* Username Field (Read-only) */}
@@ -413,7 +775,7 @@ const Profile = () => {
                                         {/* Email Field */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                Email
+                                                E-mail
                                             </Typography>
                                             {isEditing ? (
                                                 <TextField
@@ -430,22 +792,42 @@ const Profile = () => {
                                             )}
                                         </Box>
 
-                                        {/* Name Field */}
+                                        {/* First Name Field */}
                                         <Box>
                                             <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
-                                                Nom complet
+                                                Prénom
                                             </Typography>
                                             {isEditing ? (
                                                 <TextField
                                                     fullWidth
                                                     type="text"
-                                                    value={formData.name}
-                                                    onChange={(e) => handleChange("name", e.target.value)}
+                                                    value={formData.firstName}
+                                                    onChange={(e) => handleChange("firstName", e.target.value)}
                                                     variant="outlined"
                                                 />
                                             ) : (
                                                 <Typography variant="body1" color="text.primary">
-                                                    {profile?.name || "Non défini"}
+                                                    {profile?.firstName || "Non défini"}
+                                                </Typography>
+                                            )}
+                                        </Box>
+
+                                        {/* Last Name Field */}
+                                        <Box>
+                                            <Typography variant="subtitle2" color="primary" fontWeight={600} gutterBottom>
+                                                Nom
+                                            </Typography>
+                                            {isEditing ? (
+                                                <TextField
+                                                    fullWidth
+                                                    type="text"
+                                                    value={formData.lastName}
+                                                    onChange={(e) => handleChange("lastName", e.target.value)}
+                                                    variant="outlined"
+                                                />
+                                            ) : (
+                                                <Typography variant="body1" color="text.primary">
+                                                    {profile?.lastName || "Non défini"}
                                                 </Typography>
                                             )}
                                         </Box>
@@ -531,7 +913,20 @@ const Profile = () => {
                     </Paper>
 
                     {/* Password Change Dialog */}
-                    <Dialog open={passwordDialogOpen} onClose={handlePasswordDialogClose} maxWidth="sm" fullWidth>
+                    <Dialog
+                        open={passwordDialogOpen}
+                        onClose={handlePasswordDialogClose}
+                        maxWidth="sm"
+                        fullWidth
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" && !passwordLoading) {
+                                e.preventDefault();
+                                handlePasswordChange();
+                            } else if (e.key === "Escape") {
+                                handlePasswordDialogClose();
+                            }
+                        }}
+                    >
                         <DialogTitle>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <LockIcon color="primary" />
@@ -628,7 +1023,24 @@ const Profile = () => {
                     </Dialog>
 
                     {/* 2FA Dialog */}
-                    <Dialog open={twoFADialogOpen} onClose={handle2FADialogClose} maxWidth="sm" fullWidth>
+                    <Dialog
+                        open={twoFADialogOpen}
+                        onClose={handle2FADialogClose}
+                        maxWidth="sm"
+                        fullWidth
+                        onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                                handle2FADialogClose();
+                            } else if (e.key === "Enter" && !twoFALoading) {
+                                e.preventDefault();
+                                if (twoFAStep === "setup" && !twoFAEnabled && twoFAData && twoFACode) {
+                                    handleVerify2FA();
+                                } else if (twoFAStep === "initial" && twoFAEnabled) {
+                                    handleDisable2FA();
+                                }
+                            }
+                        }}
+                    >
                         <DialogTitle>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                                 <SecurityIcon color="primary" />
@@ -642,8 +1054,7 @@ const Profile = () => {
                                         L'authentification à deux facteurs est actuellement activée sur votre compte.
                                     </Alert>
                                     <Typography variant="body2" color="text.secondary">
-                                        Vous pouvez désactiver l'authentification à deux facteurs si vous ne souhaitez plus
-                                        l'utiliser.
+                                        Vous pouvez désactiver l'authentification à deux facteurs si vous ne souhaitez plus l'utiliser.
                                     </Typography>
                                 </Stack>
                             )}
@@ -658,8 +1069,7 @@ const Profile = () => {
                                     ) : twoFAData ? (
                                         <>
                                             <Alert severity="info">
-                                                Scannez ce QR code avec votre application d'authentification (Google Authenticator,
-                                                Authy, etc.)
+                                                Scannez ce code QR avec votre application d'authentification (Google Authenticator, Authy, etc.)
                                             </Alert>
                                             <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
                                                 <img
@@ -672,9 +1082,13 @@ const Profile = () => {
                                             </Box>
                                             <Paper sx={{ p: 2, bgcolor: "grey.100" }}>
                                                 <Typography variant="caption" color="text.secondary">
-                                                    Secret manuel (si vous ne pouvez pas scanner le QR code) :
+                                                    Secret manuel (si vous ne pouvez pas scanner le code QR) :
                                                 </Typography>
-                                                <Typography variant="body2" fontFamily="monospace" sx={{ mt: 1, wordBreak: "break-all" }}>
+                                                <Typography
+                                                    variant="body2"
+                                                    fontFamily="monospace"
+                                                    sx={{ mt: 1, wordBreak: "break-all" }}
+                                                >
                                                     {twoFAData.secret}
                                                 </Typography>
                                             </Paper>
@@ -715,10 +1129,265 @@ const Profile = () => {
                                     disabled={twoFALoading || !twoFACode}
                                     startIcon={twoFALoading ? <CircularProgress size={20} /> : <CheckCircleIcon />}
                                 >
-                                    Vérifier et Activer
+                                    Vérifier et activer
                                 </Button>
                             )}
                         </DialogActions>
+                    </Dialog>
+
+                    {/* Delete Profile Picture Confirmation Dialog */}
+                    <Dialog
+                        open={deleteDialogOpen}
+                        onClose={() => setDeleteDialogOpen(false)}
+                        maxWidth="sm"
+                        fullWidth
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !isDeleting) {
+                                e.preventDefault();
+                                handleDeleteProfilePicture();
+                            } else if (e.key === 'Escape') {
+                                setDeleteDialogOpen(false);
+                            }
+                        }}
+                    >
+                        <DialogTitle>Supprimer la photo de profil</DialogTitle>
+                        <DialogContent>
+                            <Box sx={{ pt: 2 }}>
+                                {deleteError && (
+                                    <Alert severity="error" sx={{ mb: 2 }}>
+                                        {deleteError}
+                                    </Alert>
+                                )}
+                                <Typography>
+                                    Êtes-vous sûr de vouloir supprimer votre photo de profil ? Cette action ne peut pas être annulée.
+                                </Typography>
+                            </Box>
+                        </DialogContent>
+                        <DialogActions>
+                            <Button onClick={() => setDeleteDialogOpen(false)} disabled={isDeleting}>
+                                Annuler
+                            </Button>
+                            <Button
+                                onClick={handleDeleteProfilePicture}
+                                color="error"
+                                variant="contained"
+                                disabled={isDeleting}
+                                sx={{ minWidth: 120 }}
+                            >
+                                {isDeleting ? <CircularProgress size={24} /> : "Supprimer"}
+                            </Button>
+                        </DialogActions>
+                    </Dialog>
+
+                    {/* Profile Picture Preview Modal */}
+                    <Dialog
+                        id="modal-picture"
+                        open={pictureModalOpen}
+                        onClose={() => setPictureModalOpen(false)}
+                        maxWidth="md"
+                        fullWidth
+                        PaperProps={{
+                            sx: {
+                                bgcolor: 'transparent',
+                                boxShadow: 'none',
+                                overflow: 'visible',
+                            }
+                        }}
+                        sx={{
+                            '& .MuiBackdrop-root': {
+                                bgcolor: 'rgba(0, 0, 0, 0.6)',
+                            }
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                                setPictureModalOpen(false);
+                            }
+                        }}
+                    >
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                position: 'relative',
+                                p: 3,
+                                bgcolor: 'rgba(255, 255, 255, 0.95)',
+                                borderRadius: 3,
+                                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)',
+                            }}
+                        >
+                            {/* Close Button */}
+                            <IconButton
+                                onClick={() => setPictureModalOpen(false)}
+                                sx={{
+                                    position: 'absolute',
+                                    top: 12,
+                                    right: 12,
+                                    bgcolor: 'rgba(0, 0, 0, 0.5)',
+                                    color: 'white',
+                                    '&:hover': {
+                                        bgcolor: 'rgba(0, 0, 0, 0.7)',
+                                    },
+                                    zIndex: 2,
+                                }}
+                            >
+                                <CloseIcon />
+                            </IconButton>
+
+                            {/* Large Profile Picture */}
+                            {isEditingPicture ? (
+                                <Box sx={{ width: '100%', mb: 3 }}>
+                                    <Box
+                                        sx={{
+                                            position: 'relative',
+                                            width: '100%',
+                                            height: { xs: 300, sm: 350, md: 400 },
+                                            bgcolor: '#333',
+                                            borderRadius: 2,
+                                            overflow: 'hidden',
+                                        }}
+                                    >
+                                        <Cropper
+                                            image={profilePictureBlobUrl || undefined}
+                                            crop={crop}
+                                            zoom={zoom}
+                                            aspect={1}
+                                            cropShape="round"
+                                            showGrid={false}
+                                            onCropChange={setCrop}
+                                            onCropComplete={onCropComplete}
+                                            onZoomChange={setZoom}
+                                        />
+                                    </Box>
+                                    {/* Zoom Slider */}
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, px: 2 }}>
+                                        <ZoomOutIcon color="action" />
+                                        <Slider
+                                            value={zoom}
+                                            min={1}
+                                            max={3}
+                                            step={0.1}
+                                            onChange={(_, value) => setZoom(value as number)}
+                                            sx={{ flex: 1 }}
+                                        />
+                                        <ZoomInIcon color="action" />
+                                    </Box>
+                                </Box>
+                            ) : (
+                                <Box
+                                    component="img"
+                                    src={profilePictureBlobUrl || undefined}
+                                    alt="Photo de profil"
+                                    sx={{
+                                        width: { xs: 280, sm: 350, md: 400 },
+                                        height: { xs: 280, sm: 350, md: 400 },
+                                        borderRadius: '50%',
+                                        objectFit: 'cover',
+                                        border: '4px solid #e0e0e0',
+                                        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
+                                        mb: 3,
+                                    }}
+                                />
+                            )}
+
+                            {/* Action Buttons */}
+                            <Stack direction="row" spacing={2} flexWrap="wrap" justifyContent="center">
+                                {!isEditingPicture && (
+                                    <Button
+                                        variant="contained"
+                                        startIcon={<CropIcon />}
+                                        onClick={() => setIsEditingPicture(true)}
+                                        sx={{
+                                            bgcolor: 'secondary.main',
+                                            color: 'white',
+                                            '&:hover': {
+                                                bgcolor: 'secondary.dark',
+                                            },
+                                        }}
+                                    >
+                                        Recadrer
+                                    </Button>
+                                )}
+                                {isEditingPicture && (
+                                    <>
+                                        <Button
+                                            variant="contained"
+                                            color="success"
+                                            startIcon={isUploadingPicture ? <CircularProgress size={20} color="inherit" /> : <CheckIcon />}
+                                            onClick={handleSaveCroppedImage}
+                                            disabled={isUploadingPicture}
+                                        >
+                                            Valider
+                                        </Button>
+                                        <Button
+                                            variant="outlined"
+                                            onClick={handleCancelCrop}
+                                            disabled={isUploadingPicture}
+                                            sx={{
+                                                borderColor: 'grey.400',
+                                                color: 'grey.700',
+                                                bgcolor: 'grey.100',
+                                                '&:hover': {
+                                                    borderColor: 'grey.600',
+                                                    bgcolor: 'grey.200',
+                                                },
+                                            }}
+                                        >
+                                            Annuler
+                                        </Button>
+                                    </>
+                                )}
+                                <Button
+                                    variant="contained"
+                                    startIcon={<UploadIcon />}
+                                    onClick={() => {
+                                        setPictureModalOpen(false);
+                                        // Trigger file input click
+                                        const fileInput = document.getElementById('profile-picture-upload');
+                                        if (fileInput) fileInput.click();
+                                    }}
+                                    sx={{
+                                        bgcolor: 'primary.main',
+                                        color: 'white',
+                                        '&:hover': {
+                                            bgcolor: 'primary.dark',
+                                        },
+                                    }}
+                                >
+                                    Changer la photo
+                                </Button>
+                                <Button
+                                    variant="contained"
+                                    color="error"
+                                    startIcon={<DeleteIcon />}
+                                    onClick={() => {
+                                        setPictureModalOpen(false);
+                                        setDeleteDialogOpen(true);
+                                    }}
+                                    sx={{
+                                        '&:hover': {
+                                            bgcolor: 'error.dark',
+                                        },
+                                    }}
+                                >
+                                    Supprimer
+                                </Button>
+                            </Stack>
+
+                            {/* User Info */}
+                            {profile && (
+                                <Box sx={{ mt: 3, textAlign: 'center' }}>
+                                    <Typography variant="h5" sx={{ color: 'text.primary', fontWeight: 600, mb: 0.5 }}>
+                                        {profile.firstName && profile.lastName
+                                            ? `${profile.firstName} ${profile.lastName}`
+                                            : profile.name || profile.username}
+                                    </Typography>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                        @{profile.username}
+                                    </Typography>
+                                </Box>
+                            )}
+                        </Box>
                     </Dialog>
 
                     {/* Snackbar for notifications */}
