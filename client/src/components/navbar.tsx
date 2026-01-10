@@ -3,7 +3,6 @@ import { Link, useLocation } from "react-router-dom";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useAuth } from "@/hooks/use-auth";
 import {
-    AppBar,
     Box,
     Drawer,
     IconButton,
@@ -12,7 +11,6 @@ import {
     ListItemButton,
     ListItemIcon,
     ListItemText,
-    Toolbar,
     Typography,
     Button,
     Divider,
@@ -40,8 +38,11 @@ import {
     LocalFireDepartment as FireIcon,
     Close as CloseIcon,
 } from "@mui/icons-material";
+
 import keycloak from "@/auth/keycloak";
+
 import { hasRole } from "@/auth/roles";
+
 import { getUserProfile, getProfilePictureBlobUrl } from "@/lib/userApi";
 
 const DRAWER_WIDTH = 260;

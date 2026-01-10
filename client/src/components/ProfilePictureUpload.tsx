@@ -90,7 +90,7 @@ export const ProfilePictureUpload = ({
     const [uploading, setUploading] = useState(false);
 
     const onCropComplete = useCallback(
-        (croppedArea: Area, croppedAreaPixels: Area) => {
+        (_: Area, croppedAreaPixels: Area) => {
             setCroppedAreaPixels(croppedAreaPixels);
         },
         []
