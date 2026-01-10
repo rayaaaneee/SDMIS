@@ -13,6 +13,8 @@ import {
     DialogTitle,
     DialogContent,
     DialogActions,
+    useMediaQuery,
+    useTheme,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
@@ -198,6 +200,8 @@ const IncidentsSidebar: FC<Props> = ({
 }) => {
     const [open, setOpen] = useState(true);
     const affectRef = React.useRef<AffectTeamTableHandle | null>(null);
+    const theme = useTheme();
+    const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
 
     // popup "affect team"
     const [affectOpen, setAffectOpen] = useState(false);
@@ -386,7 +390,7 @@ const IncidentsSidebar: FC<Props> = ({
                 open={affectOpen}
                 onClose={handleCloseAffect}
                 fullWidth
-                fullScreen={{ xs: true, sm: false } as any}
+                fullScreen={isSmallScreen}
                 maxWidth="lg"
                 PaperProps={{
                     sx: {

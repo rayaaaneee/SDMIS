@@ -1,5 +1,5 @@
 import React, { type FC, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -66,7 +66,6 @@ const NavBar: FC = () => {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
     const location = useLocation();
-    const navigate = useNavigate();
     const isDevelopment = import.meta.env.MODE === 'development' || import.meta.env.DEV;
     const { unreadCount } = useNotifications();
     const { user, isAuthenticated } = useAuth();

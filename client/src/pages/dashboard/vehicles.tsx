@@ -1,6 +1,7 @@
 import { Chip, IconButton, TableCell, TableRow, Typography, useTheme } from "@mui/material";
-import { DirectionsCar as VehicleIcon, Edit as EditIcon } from "@mui/icons-material";
+import { DirectionsCar as VehicleIcon, Visibility as ViewIcon } from "@mui/icons-material";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { getAllVehicles } from "@/lib/adminApi";
 import type { Vehicle } from "@/model/database";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -46,6 +47,7 @@ const getStatusColor = (status: string): "success" | "info" | "warning" | "error
 export default function DashboardVehicles() {
   usePageTitle("Véhicules");
   const theme = useTheme();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [tabValue, setTabValue] = useState(0);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -179,8 +181,12 @@ export default function DashboardVehicles() {
             </TableCell>
             <TableCell>{vehicle.barracks?.name || "N/A"}</TableCell>
             <TableCell>
-              <IconButton size="small" color="primary">
-                <EditIcon />
+              <IconButton 
+                size="small" 
+                color="primary"
+                onClick={() => navigate(`/dashboard/vehicle/${vehicle.id}`)}
+              >
+                <ViewIcon />
               </IconButton>
             </TableCell>
           </TableRow>

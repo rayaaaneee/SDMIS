@@ -1,6 +1,7 @@
 import { IconButton, TableCell, TableRow, Typography, useTheme } from "@mui/material";
-import { Group as FirefighterIcon, Edit as EditIcon } from "@mui/icons-material";
+import { Group as FirefighterIcon, Visibility as ViewIcon } from "@mui/icons-material";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { getAllFirefighters } from "@/lib/adminApi";
 import type { Firefighter } from "@/model/database";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -26,6 +27,7 @@ const columns: TableColumn[] = [
 export default function DashboardFirefighters() {
   usePageTitle("Pompiers");
   const theme = useTheme();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [firefighters, setFirefighters] = useState<Firefighter[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,8 +118,12 @@ export default function DashboardFirefighters() {
             <TableCell>{firefighter.surname || "N/A"}</TableCell>
             <TableCell>{firefighter.barracks?.name || "N/A"}</TableCell>
             <TableCell>
-              <IconButton size="small" color="primary">
-                <EditIcon />
+              <IconButton 
+                size="small" 
+                color="primary"
+                onClick={() => navigate(`/dashboard/firefighter/${firefighter.id}`)}
+              >
+                <ViewIcon />
               </IconButton>
             </TableCell>
           </TableRow>

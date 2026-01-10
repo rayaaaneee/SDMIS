@@ -8,6 +8,7 @@ import {
   Speed as SpeedIcon,
 } from "@mui/icons-material";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { usePagination } from "@/hooks/use-pagination";
 import {
@@ -81,6 +82,7 @@ const incidents: Incident[] = [
 export default function DashboardIncidents() {
   usePageTitle("Incidents");
   const theme = useTheme();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [tabValue, setTabValue] = useState(0);
 
@@ -196,7 +198,11 @@ export default function DashboardIncidents() {
               <Chip label={`${incident.teams} ${incident.teams === 1 ? "équipe" : "équipes"}`} variant="outlined" size="small" />
             </TableCell>
             <TableCell>
-              <IconButton size="small" color="primary">
+              <IconButton 
+                size="small" 
+                color="primary"
+                onClick={() => navigate(`/dashboard/incident/${incident.id}`)}
+              >
                 <ViewIcon />
               </IconButton>
             </TableCell>

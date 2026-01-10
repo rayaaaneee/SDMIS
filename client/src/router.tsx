@@ -7,6 +7,10 @@ import DashboardIncidents from "./pages/dashboard/incidents";
 import DashboardVehicles from "./pages/dashboard/vehicles";
 import DashboardFirefighters from "./pages/dashboard/firefighters";
 import DashboardBarracks from "./pages/dashboard/barracks";
+import IncidentDetail from "./pages/dashboard/incident-detail";
+import VehicleDetail from "./pages/dashboard/vehicle-detail";
+import BarrackDetail from "./pages/dashboard/barrack-detail";
+import FirefighterDetail from "./pages/dashboard/firefighter-detail";
 import Profile from "./pages/profile";
 import Admin from "./pages/admin";
 import NotFound from "./pages/not-found";
@@ -20,14 +24,28 @@ import ProtectedRoute from "./auth/ProtectedRoute";
 const Router = () => {
     return (
         <Routes>
+            {/* Home route */}
             <Route path="/" element={<Home />} />
+
+            {/* Dashboard routes */}
             <Route path="/dashboard" element={<Dashboard />} />
+
             <Route path="/dashboard/incidents" element={<DashboardIncidents />} />
+            <Route path="/dashboard/incident/:id" element={<IncidentDetail />} />
+
             <Route path="/dashboard/vehicles" element={<DashboardVehicles />} />
+            <Route path="/dashboard/vehicle/:id" element={<VehicleDetail />} />
+
             <Route path="/dashboard/firefighters" element={<DashboardFirefighters />} />
+            <Route path="/dashboard/firefighter/:id" element={<FirefighterDetail />} />
+
             <Route path="/dashboard/barracks" element={<DashboardBarracks />} />
+            <Route path="/dashboard/barrack/:id" element={<BarrackDetail />} />
+
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/notifications/history" element={<Notifications />} />
+
+            {/* Profile route */}
             <Route path="/profile" element={<Profile />} />
 
             {/* Protected Admin Route - requires FRONT_ADMIN role */}
@@ -40,6 +58,7 @@ const Router = () => {
                 }
             />
 
+            {/* Authentication routes */}
             <Route path="/auth/signup" element={<SignUp />} />
             <Route path="/auth/signin" element={<SignIn />} />
             <Route path="/auth/debug" element={<AuthDebug />} />
@@ -48,6 +67,7 @@ const Router = () => {
             {/* About route - renders Home with modal opened by navbar */}
             <Route path="/about" element={<Home />} />
 
+            {/* Fallback routes */}
             <Route path="/forbidden" element={<Forbidden />} />
             <Route path="*" element={<NotFound />} />
         </Routes>

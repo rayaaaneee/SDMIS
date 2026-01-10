@@ -267,7 +267,7 @@ export const ProfilePictureUpload = ({
                                     max={3}
                                     step={0.1}
                                     aria-labelledby="Zoom"
-                                    onChange={(e, zoom) => setZoom(zoom as number)}
+                                    onChange={(_, zoom) => setZoom(zoom as number)}
                                     sx={{
                                         "& .MuiSlider-thumb": {
                                             width: 20,

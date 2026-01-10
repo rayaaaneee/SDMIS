@@ -1,6 +1,7 @@
 import { IconButton, TableCell, TableRow, Typography, useTheme } from "@mui/material";
-import { Business as BarrackIcon, Edit as EditIcon, Map as MapIcon } from "@mui/icons-material";
+import { Business as BarrackIcon, Visibility as ViewIcon, Map as MapIcon } from "@mui/icons-material";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { getAllBarracks } from "@/lib/adminApi";
 import type { Barracks } from "@/model/database";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -26,6 +27,7 @@ const columns: TableColumn[] = [
 export default function DashboardBarracks() {
   usePageTitle("Casernes");
   const theme = useTheme();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [barracks, setBarracks] = useState<Barracks[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,11 +122,19 @@ export default function DashboardBarracks() {
             <TableCell>{barrack.latitude ? barrack.latitude.toFixed(6) : "N/A"}</TableCell>
             <TableCell>{barrack.longitude ? barrack.longitude.toFixed(6) : "N/A"}</TableCell>
             <TableCell>
-              <IconButton size="small" color="primary">
-                <EditIcon />
+              <IconButton 
+                size="small" 
+                color="primary"
+                onClick={() => navigate(`/dashboard/barrack/${barrack.id}`)}
+              >
+                <ViewIcon />
               </IconButton>
               {barrack.latitude && barrack.longitude && (
-                <IconButton size="small" color="info">
+                <IconButton 
+                  size="small" 
+                  color="info"
+                  onClick={() => window.open(`https://www.google.com/maps?q=${barrack.latitude},${barrack.longitude}`, '_blank')}
+                >
                   <MapIcon />
                 </IconButton>
               )}
