@@ -176,39 +176,38 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     /**
-     * Envoie les positions GPS des véhicules une par une en boucle. Permet de
-     * ne pas saturer la bande passante radio/série.
+     * Envoie les positions GPS des véhicules une par une en boucle. 
+     * Permet de ne pas saturer la bande passante radio/série.
      */
     private void startContinuousTelemetry() {
-        // Envoi toutes les 1 seconde (1000ms). Ajustable.
-        telemetryTimer = new Timer(1000, e -> {
-            if (vehicles.isEmpty()) {
-                return;
-            }
+        if (telemetryTimer != null && telemetryTimer.isRunning()) {
+            return;
+        }
 
-            // Sélectionner le prochain véhicule dans la liste
+        // TIMER
+        telemetryTimer = new Timer(500, e -> {
+            if (vehicles.isEmpty()) return;
+
             if (currentVehicleIndexForTelemetry >= vehicles.size()) {
                 currentVehicleIndexForTelemetry = 0;
             }
-
+            
             Vehicle v = vehicles.get(currentVehicleIndexForTelemetry);
-
-            // Envoyer la position (Simu ou Réel géré par MicrobitLink)
+            
             if (microbitLink != null) {
-                microbitLink.sendGpsBinary(
-                        v.getDatabaseId(),
-                        v.getNomRadio(),
-                        v.getPosition().getLatitude(),
-                        v.getPosition().getLongitude()
+                // Envoi simple (la structure des bytes est maintenant corrigée)
+                microbitLink.sendPosMessage(
+                    v.getDatabaseId(), 
+                    v.getPosition().getLatitude(), 
+                    v.getPosition().getLongitude()
                 );
             }
 
-            // Passer au suivant pour le prochain tick
             currentVehicleIndexForTelemetry++;
         });
-
+        
         telemetryTimer.start();
-        System.out.println("Télémétrie continue démarrée (1 véh/sec)");
+        System.out.println("Télémétrie activée");
     }
 
     private JMenuBar createMenuBar() {
@@ -260,29 +259,21 @@ public class ModernSimulatorFrame extends JFrame {
         incidentMenu.addSeparator();
         incidentMenu.add(clearIncidentsItem);
 
-        // Menu Véhicules
-        JMenu vehicleMenu = new JMenu("Véhicules");
-
-        JMenuItem centerVehicle1Item = new JMenuItem("Centrer sur TRUCK-1");
-        centerVehicle1Item.addActionListener(e -> {
-            vehicleCombo.setSelectedIndex(0);
-            updateFieldsFromSelectedVehicle();
-            mapPanel.centerOnVehicle(vehicles.get(0));
-        });
-
-        JMenuItem centerVehicle2Item = new JMenuItem("Centrer sur TRUCK-2");
-        centerVehicle2Item.addActionListener(e -> {
-            vehicleCombo.setSelectedIndex(1);
-            updateFieldsFromSelectedVehicle();
-            mapPanel.centerOnVehicle(vehicles.get(1));
-        });
-
-        vehicleMenu.add(centerVehicle1Item);
-        vehicleMenu.add(centerVehicle2Item);
-
         JMenu configMenu = new JMenu("Configuration IoT");
+        JMenuItem disconnectItem = new JMenuItem("DÉCONNECTER (Retour Mode Simulation)");
+        disconnectItem.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        disconnectItem.setForeground(Color.RED);
+        disconnectItem.addActionListener(e -> {
+            // Action brutale : on coupe tout
+            microbitLink.disconnect();
+            statusLabel.setText("🔌 Mode Simulation Console (Déconnecté)");
+            statusLabel.setForeground(Color.BLACK);
+            JOptionPane.showMessageDialog(this, "Retour au mode Simulation Console activé.");
+        });
+        configMenu.add(disconnectItem);
+        configMenu.addSeparator();
         JMenu portMenu = new JMenu("Port Micro:bit");
-        portMenu.setIcon(null); // Optionnel
+        portMenu.setIcon(null);
 
         // Lister les ports COM disponibles
         com.fazecast.jSerialComm.SerialPort[] ports = com.fazecast.jSerialComm.SerialPort.getCommPorts();
@@ -337,23 +328,9 @@ public class ModernSimulatorFrame extends JFrame {
         // Ajouter les menus à la barre (dans l'ordre)
         menuBar.add(viewMenu);
         menuBar.add(incidentMenu);
-        menuBar.add(vehicleMenu);
         menuBar.add(configMenu);
 
         return menuBar;
-    }
-
-    // ---  POUR LA TABLETTE ---
-    public void sendMessageToMicrobit(String message) {
-        if (microbitLink != null) {
-            microbitLink.sendMessage(message);
-        } else {
-            System.out.println("Pas de Micro:bit connecté, message ignoré par le hardware.");
-        }
-    }
-
-    public boolean isMicrobitConnected() {
-        return microbitLink != null;
     }
 
     private void setupKeyboardShortcuts() {
@@ -2373,7 +2350,16 @@ public class ModernSimulatorFrame extends JFrame {
     }
 
     private void setupEventHandlers() {
-        vehicleCombo.addActionListener(e -> updateFieldsFromSelectedVehicle());
+        vehicleCombo.addActionListener(e -> {
+            // 1. Mettre à jour les infos textuelles (existant)
+            updateFieldsFromSelectedVehicle();
+            
+            // 2. AJOUT : Centrer la carte sur le véhicule sélectionné
+            Vehicle selected = (Vehicle) vehicleCombo.getSelectedItem();
+            if (selected != null) {
+                mapPanel.centerOnVehicle(selected);
+            }
+        });
     }
 
     private void updateFieldsFromSelectedVehicle() {
@@ -2610,7 +2596,7 @@ public class ModernSimulatorFrame extends JFrame {
                     gravite = extractIntValue(incidentPart, "\"gravite\":");
 
                     if (statut == null || statut.isEmpty()) {
-                        statut = "SIGNALE";
+                        statut = "NEW";
                     }
                     if (gravite == 0) {
                         gravite = 1;
@@ -2682,7 +2668,7 @@ public class ModernSimulatorFrame extends JFrame {
         boolean success = fr.cpe.sdmis.sim.api.ApiClient.updateIncident(
                 incidentId,
                 newGravity,
-                "SIGNALE",
+                "NEW",
                 incident.getPosition().getLatitude(),
                 incident.getPosition().getLongitude());
 
@@ -2692,7 +2678,7 @@ public class ModernSimulatorFrame extends JFrame {
 
             // Actualiser la liste et la carte
             refreshIncidentsList(null);
-            updateIncidentOnMap(incidentId, newGravity, "SIGNALE");
+            updateIncidentOnMap(incidentId, newGravity, "NEW");
 
             JOptionPane.showMessageDialog(this,
                     "Gravité mise à jour!\n"
@@ -3693,5 +3679,97 @@ public class ModernSimulatorFrame extends JFrame {
             // Centrer la vue sur tous les véhicules
             mapPanel.centerOnAllVehicles();
         }
+    }
+
+    // --- MÉTHODES IOT (CONVERSION TEXTE -> BINAIRE) ---
+
+    // Codes Ressources et Statuts (Doivent correspondre à MicrobitLink)
+    public static final byte RES_EAU = 0;
+    public static final byte RES_MED = 1;
+    public static final byte RES_ECH = 2;
+    public static final byte RES_REN = 3;
+    
+    public static final byte STATUS_DIS = 0;
+    public static final byte STATUS_INT = 1;
+    public static final byte STATUS_HOS = 2;
+    public static final byte STATUS_CAS = 3;
+
+    // --- INTERFACE AVEC LA TABLETTE (MAPPING TEXTE -> BINAIRE) ---
+
+    // Dictionnaires statiques pour la correspondance (doivent correspondre au Python)
+    private static final String[] LISTE_HOPITAUX = { "Edouard Herriot", "Lyon Sud", "Croix-Rousse", "Desgenettes", "Saint-Joseph" };
+    private static final String[] LISTE_RENFORTS = { "Equipe Cynophile", "Equipe Plongée", "Groupe GRIMP", "Unité NRBC", "Renfort Incendie" };
+
+    /**
+     * Appelé par la Tablette pour changer le statut ou partir à l'hôpital
+     */
+    public void sendIoTStatus(int vehicleId, String statusCode, String detail) {
+        if (microbitLink == null) return;
+
+        byte statusByte = 0;
+        byte infoByte = 0;
+
+        switch (statusCode) {
+            case "DISPO":
+                statusByte = 0x00; // DISPONIBLE
+                break;
+            case "INTER":
+                statusByte = 0x01; // EN INTERVENTION
+                break;
+            case "HOPITAL":
+                statusByte = 0x02; // VERS HOPITAL
+                // On cherche l'index de l'hôpital dans la liste pour l'envoyer comme "info"
+                for (int i = 0; i < LISTE_HOPITAUX.length; i++) {
+                    if (LISTE_HOPITAUX[i].equals(detail)) {
+                        infoByte = (byte) i;
+                        break;
+                    }
+                }
+                break;
+        }
+
+        System.out.println("📱 [TABLETTE] Status: " + statusCode + " (" + detail + ") -> Byte: " + statusByte + " Info: " + infoByte);
+        microbitLink.sendStaMessage(vehicleId, statusByte, infoByte);
+    }
+
+    /**
+     * Appelé par la Tablette pour demander de l'eau ou des renforts
+     */
+    public void sendIoTRequest(int vehicleId, String type, int quantity, String detail) {
+        if (microbitLink == null) return;
+
+        byte codeResource = 0;
+        int finalQuantity = quantity;
+
+        if (type.equals("EAU")) {
+            codeResource = 0; // 0 = EAU (Standard)
+        } 
+        else if (type.equals("RENFORT")) {
+            // On utilise le code 3 (RENFORTS) que le Micro:bit connait
+            codeResource = 3;
+            
+            // On détermine le sous-type
+            int subType = 0;
+            if (detail.contains("Cynophile")) subType = 10;
+            else if (detail.contains("Plong")) subType = 11;
+            else if (detail.contains("GRIMP")) subType = 12;
+            else if (detail.contains("NRBC")) subType = 13;
+            else if (detail.contains("Incendie")) subType = 14;
+            
+            // HACK : On cache le sous-type dans la quantité
+            // Ex: 1 Plongée(11) -> Quantité 111
+            if (subType > 0) {
+                finalQuantity = (quantity * 100) + subType;
+            }
+        }
+
+        System.out.println("📱 [TABLETTE] Req: " + type + " -> Code:" + codeResource + " QtyEncoded:" + finalQuantity);
+        
+        // Envoi
+        microbitLink.sendReqMessage(vehicleId, codeResource, finalQuantity);
+    }
+
+    public boolean isMicrobitConnected() {
+        return microbitLink != null && microbitLink.isPhysicalConnection();
     }
 }
