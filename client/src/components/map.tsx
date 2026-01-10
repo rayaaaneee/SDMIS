@@ -16,6 +16,12 @@ import {
 import { IoMdClose } from "react-icons/io";
 
 import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
+import VehiclesSidebar from "./VehiclesSidebar";
+import VehicleAssignmentDialog from "./VehicleAssignmentDialog";
+import BarracksDialog from "./BarracksDialog";
+import RouteDisplay from "./RouteDisplay";
+import CreateIncidentDialog from "./CreateIncidentDialog";
+import CreateVehicleDialog from "./CreateVehicleDialog";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -25,9 +31,16 @@ import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
 import { useCasernes, type Caserne } from "./utils/useCasernes";
+import { useVehicles } from "./utils/useVehicles";
+import { useVehiclePositions } from "./utils/useVehiclePositions";
+import { useIncidentPositions } from "./utils/useIncidentPositions";
+import { useVehicleStatus } from "./utils/useVehicleStatus";
+import { useRoutes } from "./utils/useRoutes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
-import { InputAdornment, Paper, TextField } from "@mui/material";
-import { Search as SearchIcon } from "@mui/icons-material";
+import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
+import { getApiUrl } from "@/lib/apiConfig";
+import { InputAdornment, Paper, TextField, Fab, Typography } from "@mui/material";
+import { Search as SearchIcon, Add as AddIcon, DirectionsCar as CarIcon, MyLocation as LocationIcon } from "@mui/icons-material";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -61,6 +74,11 @@ const MapView: FC = () => {
 
     const { activeIncidents, historyIncidents } = useIncidents();
     const { casernes } = useCasernes();
+    const { vehicles, refetch: refetchVehicles } = useVehicles();
+    const { updateVehiclePosition } = useVehiclePositions();
+    const { updateIncidentPosition } = useIncidentPositions();
+    const { setVehicleToPatrol: setVehicleToPatrolStatus } = useVehicleStatus();
+    const { routes, addRoute } = useRoutes();
 
     const [incidentIconMap, setIncidentIconMap] =
         useState<Map<string, google.maps.Icon> | null>(null);
@@ -70,6 +88,29 @@ const MapView: FC = () => {
     const [showTraffic, setShowTraffic] = useState(false);
     const [mapType, setMapType] =
         useState<"roadmap" | "satellite" | "hybrid" | "terrain">("terrain");
+    
+    // État pour la création d'incidents
+    const [createIncidentOpen, setCreateIncidentOpen] = useState(false);
+    const [clickedPosition, setClickedPosition] = useState<{lat: number, lng: number} | null>(null);
+    
+    // État pour la création de véhicules
+    const [createVehicleOpen, setCreateVehicleOpen] = useState(false);
+    
+    // État pour le placement de véhicules
+    const [vehiclePlacementMode, setVehiclePlacementMode] = useState(false);
+    const [selectedVehicleForPlacement, setSelectedVehicleForPlacement] = useState<any>(null);
+    
+    // État pour l'affectation de véhicules
+    const [assignmentDialogOpen, setAssignmentDialogOpen] = useState(false);
+    const [selectedIncidentForAssignment, setSelectedIncidentForAssignment] = useState<Incident | null>(null);
+    
+    // État pour la gestion des casernes
+    const [barracksDialogOpen, setBarracksDialogOpen] = useState(false);
+    const [selectedCaserne, setSelectedCaserne] = useState<Caserne | null>(null);
+    
+    // État pour le mode patrouille
+    const [patrolMode, setPatrolMode] = useState(false);
+    const [vehicleToPatrol, setVehicleToPatrol] = useState<any>(null);
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
 
@@ -173,17 +214,280 @@ const MapView: FC = () => {
         []
     );
 
+    const handleIncidentCreated = useCallback((incident: any) => {
+        console.log('✅ Incident créé avec succès:', incident);
+        // L'incident sera automatiquement ajouté via le WebSocket
+    }, []);
+
+    const handleVehicleCreated = useCallback((vehicle: any) => {
+        console.log('✅ Véhicule créé avec succès:', vehicle);
+        // Refresh the vehicles list
+        refetchVehicles();
+    }, [refetchVehicles]);
+
+    const handleIncidentPositionUpdate = useCallback(async (incidentId: number, lat: number, lng: number) => {
+        try {
+            // Utiliser l'endpoint PUT standard pour l'instant
+            const incident = activeIncidents.find(i => i.id === incidentId);
+            if (incident) {
+                const updatedIncident = {
+                    ...incident,
+                    latitude: lat,
+                    longitude: lng
+                };
+                
+                // Utiliser l'endpoint PUT standard
+                const response = await fetch(getApiUrl(`/api/incidents/${incidentId}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(updatedIncident)
+                });
+                
+                if (response.ok) {
+                    console.log('✅ Position incident mise à jour');
+                } else {
+                    throw new Error('Erreur API');
+                }
+            }
+        } catch (err) {
+            console.error('❌ Erreur mise à jour position incident:', err);
+            showModal(
+                "Erreur",
+                "Impossible de mettre à jour la position de l'incident."
+            );
+        }
+    }, [activeIncidents, showModal]);
+
+    const handleVehiclePositionUpdate = useCallback(async (vehicleId: number, lat: number, lng: number) => {
+        try {
+            await updateVehiclePosition(vehicleId, lat, lng);
+            
+            // Refresh the vehicles list
+            refetchVehicles();
+        } catch (err) {
+            console.error('❌ Erreur mise à jour position véhicule:', err);
+            showModal(
+                "Erreur",
+                "Impossible de mettre à jour la position du véhicule."
+            );
+        }
+    }, [updateVehiclePosition, refetchVehicles, showModal]);
+
+    const handleVehicleMapClick = useCallback((vehicle: any) => {
+        // Zoom sur le véhicule
+        if (vehicle.latitude && vehicle.longitude) {
+            mapRef.current?.setCenter({
+                lat: vehicle.latitude,
+                lng: vehicle.longitude,
+            });
+            mapRef.current?.setZoom(17);
+        }
+        
+        // Afficher les infos du véhicule
+        const infos = [
+            `🚒 ${getVehicleTypeLabel(vehicle.type || '')}`,
+            `📻 ${vehicle.radioName || 'Nom radio non défini'}`,
+            `📍 Position: ${vehicle.latitude?.toFixed(6)}, ${vehicle.longitude?.toFixed(6)}`,
+            `🏠 Statut: ${vehicle.status || 'Inconnu'}`,
+        ];
+        
+        if (vehicle.waterCapacity && vehicle.waterCapacity > 0) {
+            infos.push(`💧 Eau: ${vehicle.waterCapacity}L`);
+        }
+        
+        if (vehicle.estMedicalise) {
+            infos.push(`🏥 Véhicule médicalisé`);
+        }
+        
+        if (vehicle.porteeEchelle && vehicle.porteeEchelle > 0) {
+            infos.push(`🪜 Échelle: ${vehicle.porteeEchelle}m`);
+        }
+        
+        showModal(
+            `Véhicule ${vehicle.radioName || vehicle.id}`,
+            infos.join('\n')
+        );
+    }, [showModal]);
+
+    const handleVehicleSelect = useCallback((vehicle: any) => {
+        // Centrer la carte sur le véhicule
+        if (vehicle.latitude && vehicle.longitude) {
+            mapRef.current?.setCenter({
+                lat: vehicle.latitude,
+                lng: vehicle.longitude,
+            });
+            mapRef.current?.setZoom(17);
+        }
+        setSelectedVehicleForPlacement(vehicle);
+    }, []);
+
+    const handleVehiclePositionMode = useCallback((vehicle: any) => {
+        setSelectedVehicleForPlacement(vehicle);
+        setVehiclePlacementMode(true);
+        showModal(
+            "Mode Placement Véhicule",
+            `Cliquez sur la carte pour repositionner ${vehicle.radioName || 'le véhicule'}`
+        );
+    }, [showModal]);
+
+    const handleIncidentAssignment = useCallback((incident: Incident) => {
+        setSelectedIncidentForAssignment(incident);
+        setAssignmentDialogOpen(true);
+    }, []);
+
+    const handleVehicleAssignment = useCallback(async (vehicleId: number, incidentId: number, route: any) => {
+        try {
+            console.log(`🚒 Affectation véhicule ${vehicleId} → incident ${incidentId}`);
+            
+            // Ajouter la route à l'affichage
+            addRoute(route);
+            
+            // Ici, on pourrait appeler l'API pour enregistrer l'affectation
+            // await postWithAuth(getApiUrl('/api/interventions'), {
+            //   incident_id: incidentId,
+            //   vehicule_ids: [vehicleId],
+            //   decision_auto: false,
+            // });
+            
+            showModal(
+                "Affectation Réussie",
+                `Véhicule ${vehicleId} affecté à l'incident ${incidentId}. Trajectoire affichée sur la carte.`
+            );
+            
+        } catch (err) {
+            console.error('❌ Erreur affectation:', err);
+            showModal(
+                "Erreur",
+                "Impossible d'affecter le véhicule à l'incident."
+            );
+        }
+    }, [addRoute, showModal]);
+
+    const handleCaserneClick = useCallback((caserne: Caserne) => {
+        setSelectedCaserne(caserne);
+        setBarracksDialogOpen(true);
+    }, []);
+
+    const handleVehicleToPatrol = useCallback((vehicle: any) => {
+        setVehicleToPatrol(vehicle);
+        setPatrolMode(true);
+        showModal(
+            "Mode Patrouille",
+            `Cliquez sur la carte pour positionner ${vehicle.radioName || 'le véhicule'} en patrouille`
+        );
+    }, [showModal]);
+
+    const handleVehiclePatrolPlacement = useCallback(async (vehicle: any, lat: number, lng: number) => {
+        try {
+            await setVehicleToPatrolStatus(vehicle, { lat, lng });
+            refetchVehicles();
+            setPatrolMode(false);
+            setVehicleToPatrol(null);
+            showModal(
+                "Patrouille Activée",
+                `${vehicle.radioName || 'Véhicule'} est maintenant en patrouille`
+            );
+        } catch (err) {
+            console.error('❌ Erreur patrouille:', err);
+            showModal(
+                "Erreur",
+                "Impossible de mettre le véhicule en patrouille."
+            );
+        }
+    }, [setVehicleToPatrolStatus, refetchVehicles, showModal]);
+
+    const handleMapClick = useCallback((event: google.maps.MapMouseEvent) => {
+        if (event.latLng) {
+            const lat = event.latLng.lat();
+            const lng = event.latLng.lng();
+            
+            if (vehiclePlacementMode && selectedVehicleForPlacement) {
+                // Mode placement de véhicule - mettre à jour la position
+                handleVehiclePositionUpdate(selectedVehicleForPlacement.id, lat, lng);
+                setVehiclePlacementMode(false);
+                setSelectedVehicleForPlacement(null);
+            } else if (patrolMode && vehicleToPatrol) {
+                // Mode patrouille - placer le véhicule en patrouille
+                handleVehiclePatrolPlacement(vehicleToPatrol, lat, lng);
+            } else {
+                // Mode par défaut : création d'incident à l'endroit cliqué
+                setClickedPosition({ lat, lng });
+                setCreateIncidentOpen(true);
+            }
+        }
+    }, [vehiclePlacementMode, selectedVehicleForPlacement, patrolMode, vehicleToPatrol, handleVehiclePositionUpdate, handleVehiclePatrolPlacement]);
+
     if (loadError) return <div>Erreur de chargement Google Maps</div>;
     if (!isLoaded) return <div>Chargement de la carte…</div>;
 
     return (
         <GoogleMap
-            mapContainerStyle={containerStyle}
+            mapContainerStyle={{
+                ...containerStyle,
+                cursor: (vehiclePlacementMode || patrolMode) ? 'crosshair' : 'default'
+            }}
             center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
             zoom={markerPosition.zoom}
             onLoad={onLoadMap}
             onUnmount={onUnmountMap}
+            onClick={handleMapClick}
         >
+
+            {/* Indicateur mode placement */}
+            {vehiclePlacementMode && (
+                <Paper
+                    elevation={3}
+                    sx={{
+                        position: 'absolute',
+                        top: 80,
+                        left: 16,
+                        zIndex: 10,
+                        p: 2,
+                        bgcolor: 'warning.light',
+                        color: 'warning.contrastText',
+                        borderRadius: 2,
+                    }}
+                >
+                    <Typography variant="body2" fontWeight="bold">
+                        🎯 Mode Placement Véhicule
+                    </Typography>
+                    <Typography variant="caption">
+                        {selectedVehicleForPlacement 
+                            ? `Véhicule sélectionné: ${selectedVehicleForPlacement.radioName || 'Véhicule'}`
+                            : 'Cliquez sur un véhicule puis sur la carte'
+                        }
+                    </Typography>
+                </Paper>
+            )}
+
+            {/* Indicateur mode patrouille */}
+            {patrolMode && (
+                <Paper
+                    elevation={3}
+                    sx={{
+                        position: 'absolute',
+                        top: 80,
+                        left: 16,
+                        zIndex: 10,
+                        p: 2,
+                        bgcolor: 'success.light',
+                        color: 'success.contrastText',
+                        borderRadius: 2,
+                    }}
+                >
+                    <Typography variant="body2" fontWeight="bold">
+                        🚓 Mode Patrouille
+                    </Typography>
+                    <Typography variant="caption">
+                        {vehicleToPatrol 
+                            ? `Positionnez ${vehicleToPatrol.radioName || 'le véhicule'} en patrouille`
+                            : 'Cliquez sur la carte pour positionner'
+                        }
+                    </Typography>
+                </Paper>
+            )}
 
             <Paper
                 elevation={3}
@@ -276,6 +580,37 @@ const MapView: FC = () => {
                             }}
                             icon={stationIcon ?? undefined}
                             title={c.name}
+                            onClick={() => handleCaserneClick(c)}
+                        />
+                    )
+            )}
+
+            {/* Véhicules */}
+            {vehicles.map(
+                (vehicle) =>
+                    vehicle.latitude != null &&
+                    vehicle.longitude != null && (
+                        <Marker
+                            key={`vehicle-${vehicle.id}`}
+                            position={{
+                                lat: vehicle.latitude,
+                                lng: vehicle.longitude,
+                            }}
+                            icon={buildVehicleIcon(
+                                getVehicleIconUrl(vehicle.type || '', vehicle.availability || vehicle.available)
+                            )}
+                            title={`${getVehicleTypeLabel(vehicle.type || '')} - ${vehicle.radioName || 'Véhicule'} (${vehicle.status || 'Statut inconnu'})`}
+                            draggable={true}
+                            onClick={() => handleVehicleMapClick(vehicle)}
+                            onDragEnd={(e) => {
+                                if (e.latLng) {
+                                    handleVehiclePositionUpdate(
+                                        vehicle.id!,
+                                        e.latLng.lat(),
+                                        e.latLng.lng()
+                                    );
+                                }
+                            }}
                         />
                     )
             )}
@@ -298,6 +633,17 @@ const MapView: FC = () => {
                                     ) ??
                                     incidentIconMap.get("default")
                                 }
+                                title={`Incident ${inc.type || 'inconnu'} - ${inc.status || 'Statut inconnu'}`}
+                                draggable={true}
+                                onDragEnd={(e) => {
+                                    if (e.latLng && inc.id) {
+                                        handleIncidentPositionUpdate(
+                                            inc.id,
+                                            e.latLng.lat(),
+                                            e.latLng.lng()
+                                        );
+                                    }
+                                }}
                             />
                         )
                 )}
@@ -319,10 +665,122 @@ const MapView: FC = () => {
 
             {showTraffic && <TrafficLayer />}
 
+            {/* Affichage des trajectoires */}
+            <RouteDisplay routes={routes} showDirections={true} />
+
+            {/* Boutons flottants */}
+            <Fab
+                color="primary"
+                aria-label="Créer un incident"
+                sx={{
+                    position: 'absolute',
+                    bottom: 100,
+                    left: 16,
+                    zIndex: 1000,
+                }}
+                onClick={() => setCreateIncidentOpen(true)}
+            >
+                <AddIcon />
+            </Fab>
+
+            <Fab
+                color="secondary"
+                aria-label="Créer un véhicule"
+                sx={{
+                    position: 'absolute',
+                    bottom: 100,
+                    left: 80,
+                    zIndex: 1000,
+                }}
+                onClick={() => setCreateVehicleOpen(true)}
+            >
+                <CarIcon />
+            </Fab>
+
+            <Fab
+                color={vehiclePlacementMode ? "error" : "info"}
+                aria-label={vehiclePlacementMode ? "Annuler placement" : "Mode placement véhicule"}
+                sx={{
+                    position: 'absolute',
+                    bottom: 100,
+                    left: 144,
+                    zIndex: 1000,
+                }}
+                onClick={() => {
+                    if (vehiclePlacementMode) {
+                        setVehiclePlacementMode(false);
+                        setSelectedVehicleForPlacement(null);
+                    } else {
+                        showModal(
+                            "Mode Placement Véhicule",
+                            "Cliquez sur un véhicule puis sur la carte pour le repositionner, ou faites-le glisser directement."
+                        );
+                    }
+                }}
+            >
+                <LocationIcon />
+            </Fab>
+
             <IncidentsSidebar
                 activeIncidents={activeIncidents}
                 historyIncidents={historyIncidents}
                 onSelect={handleSelectIncident}
+                onAssign={handleIncidentAssignment}
+            />
+
+            <VehiclesSidebar
+                vehicles={vehicles}
+                casernes={casernes}
+                onVehicleSelect={handleVehicleSelect}
+                onVehiclePosition={handleVehiclePositionMode}
+                onVehicleUpdate={refetchVehicles}
+                selectedVehicle={selectedVehicleForPlacement}
+            />
+
+            {/* Dialogs */}
+            <CreateIncidentDialog
+                open={createIncidentOpen}
+                onClose={() => {
+                    setCreateIncidentOpen(false);
+                    setClickedPosition(null);
+                }}
+                initialPosition={clickedPosition || undefined}
+                onIncidentCreated={handleIncidentCreated}
+            />
+
+            <CreateVehicleDialog
+                open={createVehicleOpen}
+                onClose={() => {
+                    setCreateVehicleOpen(false);
+                }}
+                onVehicleCreated={handleVehicleCreated}
+            />
+
+            <VehicleAssignmentDialog
+                open={assignmentDialogOpen}
+                onClose={() => {
+                    setAssignmentDialogOpen(false);
+                    setSelectedIncidentForAssignment(null);
+                }}
+                incident={selectedIncidentForAssignment}
+                availableVehicles={vehicles.filter(v => v.availability || v.available)}
+                onAssign={handleVehicleAssignment}
+                onIncidentDeleted={() => {
+                    // L'incident sera automatiquement supprimé via WebSocket
+                    console.log('✅ Incident supprimé');
+                }}
+            />
+
+            <BarracksDialog
+                open={barracksDialogOpen}
+                onClose={() => {
+                    setBarracksDialogOpen(false);
+                    setSelectedCaserne(null);
+                }}
+                caserne={selectedCaserne}
+                vehicles={vehicles}
+                onVehicleUpdate={refetchVehicles}
+                onVehicleToPatrol={handleVehicleToPatrol}
             />
         </GoogleMap>
     );

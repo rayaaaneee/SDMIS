@@ -39,6 +39,7 @@ type Props = {
     activeIncidents: Incident[];
     historyIncidents: Incident[];
     onSelect: (inc: Incident) => void;
+    onAssign?: (inc: Incident) => void;
     onClose?: () => void;
 };
 
@@ -88,7 +89,8 @@ const IncidentCard: FC<{
     inc: Incident;
     onClick: (i: Incident) => void;
     onAffect: (i: Incident) => void;
-}> = ({ inc, onClick, onAffect }) => {
+    onAssignWithRoute?: (i: Incident) => void;
+}> = ({ inc, onClick, onAffect, onAssignWithRoute }) => {
     const label = inc.type || inc.typeIncident?.name || "Unknown";
     const isEnCours = (inc.status ?? "").toUpperCase() === "EN_COURS";
     const isNew = (inc.status ?? "").toUpperCase() === "NEW";
@@ -163,26 +165,49 @@ const IncidentCard: FC<{
                         variant="outlined"
                     />
                     {(inc.status ?? "").toUpperCase() !== "TERMINE" && (
-                        <Button
-                            variant="contained"
-                            color="primary"
-                            size="small"
-                            onClick={(e) => {
-                                e.stopPropagation(); // prevent card click
-                                onAffect(inc);
-                            }}
-                            sx={{
-                                textTransform: "none",
-                                borderRadius: "16px",
-                                height: "24px",
-                                padding: "0 8px",
-                                minWidth: "auto",
-                                fontSize: "0.8125rem",
-                                bgcolor: "red",
-                            }}
-                        >
-                            Affect
-                        </Button>
+                        <>
+                            <Button
+                                variant="contained"
+                                color="primary"
+                                size="small"
+                                onClick={(e) => {
+                                    e.stopPropagation(); // prevent card click
+                                    onAffect(inc);
+                                }}
+                                sx={{
+                                    textTransform: "none",
+                                    borderRadius: "16px",
+                                    height: "24px",
+                                    padding: "0 8px",
+                                    minWidth: "auto",
+                                    fontSize: "0.8125rem",
+                                    bgcolor: "red",
+                                }}
+                            >
+                                Affect
+                            </Button>
+                            {onAssignWithRoute && (
+                                <Button
+                                    variant="contained"
+                                    color="secondary"
+                                    size="small"
+                                    onClick={(e) => {
+                                        e.stopPropagation(); // prevent card click
+                                        onAssignWithRoute(inc);
+                                    }}
+                                    sx={{
+                                        textTransform: "none",
+                                        borderRadius: "16px",
+                                        height: "24px",
+                                        padding: "0 8px",
+                                        minWidth: "auto",
+                                        fontSize: "0.8125rem",
+                                    }}
+                                >
+                                    🛣️ Route
+                                </Button>
+                            )}
+                        </>
                     )}
                 </Stack>
             </CardContent>
@@ -194,6 +219,7 @@ const IncidentsSidebar: FC<Props> = ({
     activeIncidents,
     historyIncidents,
     onSelect,
+    onAssign,
     onClose,
 }) => {
     const [open, setOpen] = useState(true);
@@ -342,6 +368,7 @@ const IncidentsSidebar: FC<Props> = ({
                                         inc={inc}
                                         onClick={onSelect}
                                         onAffect={handleAffect}
+                                        onAssignWithRoute={onAssign}
                                     />
                                 ))
                             )}
@@ -371,6 +398,7 @@ const IncidentsSidebar: FC<Props> = ({
                                         inc={inc}
                                         onClick={onSelect}
                                         onAffect={handleAffect}
+                                        onAssignWithRoute={onAssign}
                                     />
                                 ))
                             )}
