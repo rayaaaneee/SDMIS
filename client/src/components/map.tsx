@@ -221,13 +221,51 @@ const MapView: FC = () => {
     );
 
     return (
-        <GoogleMap
-            mapContainerStyle={containerStyle}
-            center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
-            zoom={markerPosition.zoom}
-            onLoad={onLoadMap}
-            onUnmount={onUnmountMap}
-        >
+        <>
+            <style>
+                {`
+                    .pac-container {
+                        width: 350px !important;
+                        left: 275px !important;
+                        top: 68px !important;
+                        box-sizing: border-box !important;
+                        border-radius: 8px !important;
+                        margin-top: 4px !important;
+                        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1) !important;
+                        border: 1px solid #e0e0e0 !important;
+                    }
+                    
+                    @media (max-width: 600px) {
+                        .pac-container {
+                            width: 90vw !important;
+                            max-width: 400px !important;
+                            left: 5vw !important;
+                            top: 68px !important;
+                        }
+                    }
+                    
+                    .pac-item {
+                        padding: 8px 12px !important;
+                        cursor: pointer !important;
+                        border: none !important;
+                    }
+                    
+                    .pac-item:hover {
+                        background-color: #f5f5f5 !important;
+                    }
+                    
+                    .pac-item-selected {
+                        background-color: #e3f2fd !important;
+                    }
+                `}
+            </style>
+            <GoogleMap
+                mapContainerStyle={containerStyle}
+                center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
+                zoom={markerPosition.zoom}
+                onLoad={onLoadMap}
+                onUnmount={onUnmountMap}
+            >
 
             <Paper
                 elevation={3}
@@ -369,6 +407,7 @@ const MapView: FC = () => {
                 onSelect={handleSelectIncident}
             />
         </GoogleMap>
+        </>
     );
 };
 
