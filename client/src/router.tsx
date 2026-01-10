@@ -44,6 +44,9 @@ const Router = () => {
             <Route path="/auth/signin" element={<SignIn />} />
             <Route path="/auth/debug" element={<AuthDebug />} />
             <Route path="/api-test" element={<ApiTest />} />
+            
+            {/* About route - renders Home with modal opened by navbar */}
+            <Route path="/about" element={<Home />} />
 
             <Route path="/forbidden" element={<Forbidden />} />
             <Route path="*" element={<NotFound />} />

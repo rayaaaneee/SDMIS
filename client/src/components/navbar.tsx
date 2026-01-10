@@ -1,5 +1,5 @@
-import React, { type FC } from "react";
-import { Link, useLocation } from "react-router-dom";
+import React, { type FC, useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -20,6 +20,11 @@ import {
     useMediaQuery,
     Badge,
     Avatar,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    Chip,
+    Stack,
 } from "@mui/material";
 import {
     Menu as MenuIcon,
@@ -31,6 +36,9 @@ import {
     VpnKey as VpnKeyIcon,
     Api as ApiIcon,
     Logout as LogoutIcon,
+    Info as InfoIcon,
+    LocalFireDepartment as FireIcon,
+    Close as CloseIcon,
 } from "@mui/icons-material";
 import keycloak from "@/auth/keycloak";
 import { hasRole } from "@/auth/roles";
@@ -51,13 +59,61 @@ const handleLogout = () => {
 
 const NavBar: FC = () => {
     const [mobileOpen, setMobileOpen] = React.useState(false);
+    const [aboutOpen, setAboutOpen] = React.useState(false);
     const [profilePictureUrl, setProfilePictureUrl] = React.useState<string | null>(null);
+    // Store the actual page path (ignoring /about) for menu highlighting
+    const [actualPath, setActualPath] = React.useState<string>('/');
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
     const location = useLocation();
+    const navigate = useNavigate();
     const isDevelopment = import.meta.env.MODE === 'development' || import.meta.env.DEV;
     const { unreadCount } = useNotifications();
     const { user, isAuthenticated } = useAuth();
+
+    // Handle /about URL on initial load - keep URL but show home in background
+    useEffect(() => {
+        if (location.pathname === '/about') {
+            // If loading /about directly, show home page in background but keep URL
+            // Use timeout to avoid cascading renders warning
+            const timer = setTimeout(() => {
+                setActualPath('/');
+                setAboutOpen(true);
+            }, 0);
+            return () => clearTimeout(timer);
+        } else {
+            // Update actual path when navigating to real pages
+            const timer = setTimeout(() => setActualPath(location.pathname), 0);
+            return () => clearTimeout(timer);
+        }
+    }, [location.pathname]);
+
+    // Open about modal and update URL (without navigation)
+    const handleAboutOpen = () => {
+        setAboutOpen(true);
+        // Change URL to /about without navigating (keeps current page in background)
+        window.history.pushState({ aboutModal: true, previousPath: actualPath }, '', '/about');
+    };
+
+    // Close about modal and restore previous URL
+    const handleAboutClose = () => {
+        setAboutOpen(false);
+        // Restore the actual page URL without navigation
+        window.history.replaceState(null, '', actualPath);
+    };
+
+    // Handle browser back/forward buttons
+    useEffect(() => {
+        const handlePopState = (event: PopStateEvent) => {
+            if (event.state?.aboutModal) {
+                setAboutOpen(true);
+            } else {
+                setAboutOpen(false);
+            }
+        };
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, []);
 
     // Fetch profile picture on component mount
     React.useEffect(() => {
@@ -189,8 +245,9 @@ const NavBar: FC = () => {
 
                         {/* Section Items */}
                         {section.items.map((item) => {
-                            const isActive = location.pathname === item.path || 
-                                             location.pathname.startsWith(item.path + '/');
+                            // Use actualPath for menu highlighting (ignores /about URL)
+                            const isActive = actualPath === item.path || 
+                                             actualPath.startsWith(item.path + '/');
                             return (
                                 <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
                                     <ListItemButton
@@ -244,8 +301,28 @@ const NavBar: FC = () => {
                 ))}
             </List>
 
-            {/* Logout Button */}
+            {/* About & Logout Section */}
             <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+                <Button
+                    fullWidth
+                    variant="text"
+                    startIcon={<InfoIcon />}
+                    onClick={handleAboutOpen}
+                    sx={{
+                        mb: 1.5,
+                        borderRadius: 1.5,
+                        textTransform: 'none',
+                        fontWeight: 500,
+                        color: 'text.secondary',
+                        justifyContent: 'flex-start',
+                        px: 2,
+                        '&:hover': {
+                            bgcolor: 'action.hover',
+                        }
+                    }}
+                >
+                    À propos
+                </Button>
                 <Button
                     fullWidth
                     variant="outlined"
@@ -304,10 +381,10 @@ const NavBar: FC = () => {
                     keepMounted: true, // Better mobile performance
                 }}
                 sx={{
-                    width: DRAWER_WIDTH,
+                    width: isMobile ? '100%' : DRAWER_WIDTH,
                     flexShrink: 0,
                     '& .MuiDrawer-paper': {
-                        width: DRAWER_WIDTH,
+                        width: isMobile ? '100%' : DRAWER_WIDTH,
                         boxSizing: 'border-box',
                         ...(isMobile && {
                             mt: '64px', // Height of AppBar
@@ -317,6 +394,113 @@ const NavBar: FC = () => {
             >
                 {drawer}
             </Drawer>
+
+            {/* About Dialog */}
+            <Dialog
+                open={aboutOpen}
+                onClose={handleAboutClose}
+                maxWidth="sm"
+                fullWidth
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                        handleAboutClose();
+                    }
+                }}
+                PaperProps={{
+                    sx: { borderRadius: 3 }
+                }}
+            >
+                <DialogTitle sx={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between',
+                    bgcolor: 'primary.main',
+                    color: 'primary.contrastText',
+                }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <FireIcon sx={{ fontSize: 32 }} />
+                        <Typography variant="h5" fontWeight="bold">
+                            SDMIS
+                        </Typography>
+                    </Box>
+                    <IconButton 
+                        onClick={handleAboutClose}
+                        sx={{ color: 'primary.contrastText' }}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                </DialogTitle>
+                <DialogContent sx={{ pt: 3 }}>
+                    <Typography variant="subtitle1" color="text.secondary" gutterBottom sx={{ mt: 2 }}>
+                        Système de Gestion des Moyens d'Intervention des Sapeurs-Pompiers
+                    </Typography>
+                    
+                    <Divider sx={{ my: 2 }} />
+
+                    <Typography variant="body1" paragraph>
+                        SDMIS est une plateforme complète de gestion des interventions d'urgence 
+                        conçue pour les services départementaux d'incendie et de secours.
+                    </Typography>
+
+                    <Typography variant="h6" gutterBottom sx={{ mt: 3, fontWeight: 600 }}>
+                        🎯 Objectifs
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" paragraph>
+                        Permettre aux centres de secours de suivre et gérer en temps réel leurs 
+                        véhicules, personnels, casernes et interventions pour une coordination 
+                        optimale des opérations de secours.
+                    </Typography>
+
+                    <Typography variant="h6" gutterBottom sx={{ mt: 2, fontWeight: 600 }}>
+                        ✨ Fonctionnalités principales
+                    </Typography>
+                    <Stack spacing={1} sx={{ mb: 2 }}>
+                        {[
+                            '🗺️ Carte interactive avec suivi GPS des véhicules',
+                            '🚒 Gestion des véhicules et leur disponibilité',
+                            '👨‍🚒 Administration du personnel pompier',
+                            '🏢 Gestion des casernes et leurs capacités',
+                            '🚨 Suivi des incidents et affectation des équipes',
+                            '📊 Tableau de bord avec statistiques en temps réel',
+                        ].map((feature, index) => (
+                            <Typography key={index} variant="body2" color="text.secondary">
+                                {feature}
+                            </Typography>
+                        ))}
+                    </Stack>
+
+                    <Divider sx={{ my: 2 }} />
+
+                    <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
+                        🛠️ Technologies
+                    </Typography>
+                    <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 3 }}>
+                        {['React', 'TypeScript', 'Material UI', 'Vite', 'Kotlin', 'Spring Boot', 'PostgreSQL', 'MongoDB', 'Keycloak', 'RabbitMQ', 'Docker', 'Nginx'].map((tech) => (
+                            <Chip 
+                                key={tech} 
+                                label={tech} 
+                                size="small" 
+                                variant="outlined"
+                                sx={{ borderRadius: 1 }}
+                            />
+                        ))}
+                    </Stack>
+
+                    <Box sx={{ 
+                        bgcolor: 'primary.light', 
+                        borderRadius: 2, 
+                        p: 2,
+                        textAlign: 'center'
+                    }}>
+                        <Typography variant="body2" color="primary.contrastText">
+                            Projet CPE Lyon — 4ème année
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)' }}>
+                            Version 1.0.0 • 2025-2026
+                        </Typography>
+                    </Box>
+                </DialogContent>
+            </Dialog>
         </>
     );
 };

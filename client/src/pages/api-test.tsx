@@ -56,14 +56,15 @@ const ApiTest = () => {
     const isSuccess = response === expectedResponse;
 
     return (
-        <Box sx={{ p: 3 }}>
-            <Typography variant="h4" fontWeight={700} gutterBottom>
-                Test API
-            </Typography>
-            <Typography variant="body2" color="text.secondary" paragraph>
-                Testez la connectivité de l'API en appelant l'endpoint racine
-            </Typography>
-
+        <Box sx={{ 
+            minHeight: '100vh',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            p: { xs: 2, sm: 3 }, 
+            maxWidth: 800, 
+            mx: "auto" 
+        }}>
             <Card sx={{ mt: 3, maxWidth: 800 }}>
                 <CardContent>
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>

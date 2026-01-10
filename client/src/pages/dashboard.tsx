@@ -56,13 +56,13 @@ const Dashboard: FC = () => {
     ];
 
     return (
-        <Container maxWidth="xl" sx={{ py: 4 }}>
+        <Container maxWidth="xl" sx={{ py: { xs: 2, sm: 3, md: 4 }, px: { xs: 2, sm: 3 } }}>
             {/* Page Header */}
-            <Stack spacing={3} sx={{ mb: 4 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <Stack spacing={{ xs: 2, sm: 3 }} sx={{ mb: { xs: 3, sm: 4 } }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1.5, sm: 2 }, flexWrap: "wrap" }}>
                     <DashboardIcon
                         sx={{
-                            fontSize: 40,
+                            fontSize: { xs: 32, sm: 40 },
                             background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
                             color: "white",
                             p: 1,
@@ -73,6 +73,7 @@ const Dashboard: FC = () => {
                         <Typography
                             variant="h3"
                             sx={{
+                                fontSize: { xs: "1.75rem", sm: "2.5rem", md: "3rem" },
                                 fontWeight: 700,
                                 background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
                                 backgroundClip: "text",
@@ -90,7 +91,7 @@ const Dashboard: FC = () => {
             </Stack>
 
             {/* Statistics Cards */}
-            <Grid container spacing={3}>
+            <Grid container spacing={{ xs: 2, sm: 3 }}>
                 {stats.map((stat) => (
                     <Grid size={{ xs: 12, sm: 6, md: 3 }} key={stat.title}>
                         <Card
@@ -98,6 +99,7 @@ const Dashboard: FC = () => {
                             onClick={() => stat.link && navigate(stat.link)}
                             sx={{
                                 height: "100%",
+                                minHeight: { xs: 120, sm: 140 },
                                 transition: "transform 0.2s, box-shadow 0.2s",
                                 cursor: stat.link ? "pointer" : "default",
                                 "&:hover": {

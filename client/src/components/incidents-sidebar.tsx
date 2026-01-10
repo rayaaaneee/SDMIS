@@ -245,14 +245,15 @@ const IncidentsSidebar: FC<Props> = ({
             <Box
                 sx={{
                     position: "absolute",
-                    right: 60,
-                    bottom: 25,
+                    right: { xs: 8, sm: 60 },
+                    bottom: { xs: 16, sm: 25 },
                     zIndex: 1300,
                 }}
             >
                 <Button
                     variant="contained"
                     onClick={() => setOpen(true)}
+                    sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                 >
                     Active Incidents ({activeIncidents.length})
                 </Button>
@@ -264,17 +265,18 @@ const IncidentsSidebar: FC<Props> = ({
         <Box
             sx={{
                 position: "absolute",
-                right: 16,
-                bottom: 16,
+                right: { xs: 8, sm: 16 },
+                bottom: { xs: 8, sm: 16 },
+                left: { xs: 8, sm: 'auto' },
                 zIndex: 1300,
             }}
         >
             <Paper
                 elevation={4}
                 sx={{
-                    width: 360,
-                    maxHeight: "70vh",
-                    borderRadius: 3,
+                    width: { xs: '100%', sm: 340, md: 360 },
+                    maxHeight: { xs: '60vh', sm: '70vh' },
+                    borderRadius: { xs: 2, sm: 3 },
                     overflow: "hidden",
                     display: "flex",
                     flexDirection: "column",
@@ -286,7 +288,7 @@ const IncidentsSidebar: FC<Props> = ({
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        px: 2,
+                        px: { xs: 1.5, sm: 2 },
                         py: 1,
                         borderBottom: "1px solid",
                         borderColor: "divider",
@@ -299,7 +301,7 @@ const IncidentsSidebar: FC<Props> = ({
                         >
                             <KeyboardArrowDownIcon fontSize="small" />
                         </IconButton>
-                        <Typography variant="h6" component="h3">
+                        <Typography variant="h6" component="h3" sx={{ fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                             Incidents
                         </Typography>
                     </Stack>
@@ -317,7 +319,7 @@ const IncidentsSidebar: FC<Props> = ({
                 {/* Scrollable content */}
                 <Box
                     sx={{
-                        p: 2,
+                        p: { xs: 1.5, sm: 2 },
                         overflowY: "auto",
                     }}
                 >
@@ -384,37 +386,39 @@ const IncidentsSidebar: FC<Props> = ({
                 open={affectOpen}
                 onClose={handleCloseAffect}
                 fullWidth
+                fullScreen={{ xs: true, sm: false } as any}
                 maxWidth="lg"
                 PaperProps={{
                     sx: {
-                        minHeight: "60vh",
-                        borderRadius: 3,
-                        p: 2,
+                        minHeight: { xs: '100vh', sm: '60vh' },
+                        borderRadius: { xs: 0, sm: 3 },
+                        p: { xs: 1, sm: 2 },
+                        m: { xs: 0, sm: 2 },
                     },
                 }}
             >
-                <DialogTitle sx={{ fontSize: "1.5rem", fontWeight: 600 }}>
+                <DialogTitle sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' }, fontWeight: 600, px: { xs: 2, sm: 3 } }}>
                     Assign Team to Incident
                 </DialogTitle>
 
-                <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
                     {incidentToAffect ? (
                         <>
-                            <Typography variant="subtitle1" fontWeight={500}>
+                            <Typography variant="subtitle1" fontWeight={500} sx={{ fontSize: { xs: '0.95rem', sm: '1rem' } }}>
                                 Incident #{incidentToAffect.id ?? "?"} —{" "}
                                 {incidentToAffect.type ||
                                     incidentToAffect.typeIncident?.name ||
                                     "Unknown"}
                             </Typography>
 
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                                 Coordinates:{" "}
                                 {incidentToAffect.latitude != null && incidentToAffect.longitude != null
                                     ? `${incidentToAffect.latitude.toFixed(6)}, ${incidentToAffect.longitude.toFixed(6)}`
                                     : "Not available"}
                             </Typography>
 
-                            <Typography variant="body2" fontWeight={500} sx={{ mt: 2 }}>
+                            <Typography variant="body2" fontWeight={500} sx={{ mt: { xs: 1, sm: 2 }, fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>
                                 Available Teams:
                             </Typography>
                             <AffectTeamTable
@@ -431,11 +435,11 @@ const IncidentsSidebar: FC<Props> = ({
                     )}
                 </DialogContent>
 
-                <DialogActions>
-                    <Button onClick={() => affectRef.current?.affect()} disabled={teamsLoading}>
+                <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 } }}>
+                    <Button onClick={() => affectRef.current?.affect()} disabled={teamsLoading} sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>
                         Assign
                     </Button>
-                    <Button onClick={handleCloseAffect}>Close</Button>
+                    <Button onClick={handleCloseAffect} sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>Close</Button>
                 </DialogActions>
             </Dialog>
 

@@ -25,8 +25,8 @@ import buildingFire from "@/assets/icons/building_3433446.png";
 import { useIncidents } from "./utils/useIncidents";
 import { useCasernes, type Caserne } from "./utils/useCasernes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
-import { InputAdornment, Paper, TextField } from "@mui/material";
-import { Search as SearchIcon, Close as CloseIcon } from "@mui/icons-material";
+import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography } from "@mui/material";
+import { Search as SearchIcon, Close as CloseIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -172,8 +172,53 @@ const MapView: FC = () => {
         []
     );
 
-    if (loadError) return <div>Error loading Google Maps</div>;
-    if (!isLoaded) return <div>Loading map…</div>;
+    if (loadError) return (
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100vh',
+                gap: 2,
+                bgcolor: 'background.default',
+            }}
+        >
+            <Alert
+                severity="error"
+                icon={<ErrorIcon fontSize="large" />}
+                sx={{ maxWidth: 400 }}
+            >
+                <Typography variant="h6" gutterBottom>
+                    Erreur de chargement
+                </Typography>
+                <Typography variant="body2">
+                    Impossible de charger Google Maps. Veuillez vérifier votre connexion internet et réessayer.
+                </Typography>
+            </Alert>
+        </Box>
+    );
+
+    if (!isLoaded) return (
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '100%',
+                height: '100vh',
+                gap: 3,
+                bgcolor: 'background.default',
+            }}
+        >
+            <CircularProgress size={60} thickness={4} />
+            <Typography variant="h6" color="text.secondary">
+                Chargement de la carte...
+            </Typography>
+        </Box>
+    );
 
     return (
         <GoogleMap

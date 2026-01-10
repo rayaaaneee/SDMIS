@@ -194,9 +194,9 @@ const Account = () => {
     }
 
     return (
-        <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', py: 4 }}>
+        <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
             <Container maxWidth="lg">
-                <Stack spacing={4}>
+                <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
                     {/* Header */}
                     <Box sx={{ textAlign: 'center', mb: 2 }}>
                         <Typography
@@ -205,6 +205,7 @@ const Account = () => {
                             gutterBottom
                             sx={{
                                 fontWeight: 700,
+                                fontSize: { xs: '1.75rem', sm: '2.5rem', md: '3rem' },
                                 background: (theme) =>
                                     `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
                                 backgroundClip: 'text',
@@ -235,7 +236,7 @@ const Account = () => {
                             <Tab label="Admin" />
                         </Tabs>
 
-                        <Box sx={{ p: 4 }}>
+                        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
                             {activeTab === 0 && (
                                 <ProfileTab
                                     profile={profile}
@@ -275,7 +276,7 @@ interface ProfileTabProps {
 // Profile Tab Component
 const ProfileTab = ({ profile, formData, isEditing, handleChange, handleEdit, handleSave, handleCancel, showModal }: ProfileTabProps) => {
     return (
-        <Stack spacing={4}>
+        <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
             {/* Profile Section */}
             <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
                 <CardContent>
@@ -479,7 +480,7 @@ const AdminTab = () => {
     };
 
     return (
-        <Stack spacing={4}>
+        <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
             <Box>
                 <Typography variant="h4" fontWeight={600} color="primary" gutterBottom>
                     Panneau d'Administration

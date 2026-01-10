@@ -89,8 +89,8 @@ const Notifications: FC = () => {
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
             {/* Page Header */}
-            <Stack spacing={3} sx={{ mb: 4 }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+            <Stack spacing={{ xs: 2, sm: 3 }} sx={{ mb: { xs: 3, sm: 4 } }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1.5, sm: 2 }, flexWrap: "wrap", justifyContent: "space-between" }}>
                     <Badge badgeContent={unreadCount} color="error">
                         <NotificationsIcon
                             sx={{

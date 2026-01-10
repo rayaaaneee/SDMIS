@@ -93,7 +93,7 @@ const AuthDebug = () => {
                 py: 4,
             }}
         >
-            <Container maxWidth="lg">
+            <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
                 <Stack spacing={4}>
                     {/* Header */}
                     <Box sx={{ textAlign: "center" }}>

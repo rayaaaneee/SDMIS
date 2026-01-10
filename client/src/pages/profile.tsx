@@ -444,9 +444,9 @@ const Profile = () => {
 
     // Always show the page, even if profile failed to load
     return (
-        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: 4 }}>
+        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
             <Container maxWidth="lg">
-                <Stack spacing={4}>
+                <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
                     {/* Header */}
                     <Box sx={{ textAlign: "center", mb: 2 }}>
                         <Typography
@@ -689,6 +689,8 @@ const Profile = () => {
                             if (e.key === "Enter" && !passwordLoading) {
                                 e.preventDefault();
                                 handlePasswordChange();
+                            } else if (e.key === "Escape") {
+                                handlePasswordDialogClose();
                             }
                         }}
                     >
@@ -794,7 +796,9 @@ const Profile = () => {
                         maxWidth="sm"
                         fullWidth
                         onKeyDown={(e) => {
-                            if (e.key === "Enter" && !twoFALoading) {
+                            if (e.key === 'Escape') {
+                                handle2FADialogClose();
+                            } else if (e.key === "Enter" && !twoFALoading) {
                                 e.preventDefault();
                                 if (twoFAStep === "setup" && !twoFAEnabled && twoFAData && twoFACode) {
                                     handleVerify2FA();
@@ -899,7 +903,20 @@ const Profile = () => {
                     </Dialog>
 
                     {/* Delete Profile Picture Confirmation Dialog */}
-                    <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)} maxWidth="sm" fullWidth>
+                    <Dialog
+                        open={deleteDialogOpen}
+                        onClose={() => setDeleteDialogOpen(false)}
+                        maxWidth="sm"
+                        fullWidth
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !isDeleting) {
+                                e.preventDefault();
+                                handleDeleteProfilePicture();
+                            } else if (e.key === 'Escape') {
+                                setDeleteDialogOpen(false);
+                            }
+                        }}
+                    >
                         <DialogTitle>Supprimer la photo de profil</DialogTitle>
                         <DialogContent>
                             <Box sx={{ pt: 2 }}>

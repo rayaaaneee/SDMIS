@@ -8,7 +8,7 @@ const Forbidden = () => {
     const navigate = useNavigate();
 
     return (
-        <Container maxWidth="md" sx={{ py: 8 }}>
+        <Container maxWidth="md" sx={{ py: { xs: 4, sm: 6, md: 8 }, px: { xs: 2, sm: 3 } }}>
             <Card elevation={3} sx={{ textAlign: 'center' }}>
                 <CardContent sx={{ py: 6 }}>
                     <Box sx={{ mb: 3 }}>

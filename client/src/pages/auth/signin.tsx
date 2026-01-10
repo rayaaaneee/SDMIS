@@ -43,7 +43,7 @@ const SignIn = () => {
                     `linear-gradient(135deg, ${theme.palette.primary.main}15 0%, ${theme.palette.primary.dark}10 100%)`,
             }}
         >
-            <Container maxWidth="sm">
+            <Container maxWidth="sm" sx={{ px: { xs: 2, sm: 3 } }}>
                 <Card
                     elevation={8}
                     sx={{
@@ -56,8 +56,8 @@ const SignIn = () => {
                         sx={{
                             bgcolor: 'primary.main',
                             color: 'primary.contrastText',
-                            py: 4,
-                            px: 3,
+                            py: { xs: 3, sm: 4 },
+                            px: { xs: 2, sm: 3 },
                             textAlign: 'center',
                         }}
                     >
@@ -66,6 +66,7 @@ const SignIn = () => {
                             component="h1"
                             fontWeight={700}
                             gutterBottom
+                            sx={{ fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}
                         >
                             SDMIS
                         </Typography>
@@ -74,9 +75,9 @@ const SignIn = () => {
                         </Typography>
                     </Box>
 
-                    <CardContent sx={{ p: 4 }}>
+                    <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
                         {!isAuthenticated ? (
-                            <Stack spacing={3}>
+                            <Stack spacing={{ xs: 2, sm: 3 }}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
                                         Connexion

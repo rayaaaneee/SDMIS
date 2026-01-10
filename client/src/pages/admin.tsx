@@ -347,16 +347,17 @@ const Admin = () => {
     };
 
     return (
-        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: 4 }}>
+        <Box sx={{ bgcolor: "background.default", minHeight: "100vh", py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
             <Container maxWidth="xl">
-                <Stack spacing={4}>
+                <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
                     {/* Header */}
-                    <Box sx={{ textAlign: "center", mb: 2 }}>
+                    <Box sx={{ textAlign: "center", mb: { xs: 1, sm: 2 } }}>
                         <Typography
                             variant="h3"
                             component="h1"
                             gutterBottom
                             sx={{
+                                fontSize: { xs: "1.75rem", sm: "2.5rem", md: "3rem" },
                                 fontWeight: 700,
                                 background: (theme) =>
                                     `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
