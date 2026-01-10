@@ -15,7 +15,6 @@ import Profile from "./pages/profile";
 import Admin from "./pages/admin";
 import NotFound from "./pages/not-found";
 import Forbidden from "./pages/forbidden";
-import SignUp from "./pages/auth/signup";
 import SignIn from "./pages/auth/signin";
 import AuthDebug from "./pages/auth/debug";
 import ApiTest from "./pages/api-test";
@@ -59,7 +58,6 @@ const Router = () => {
             />
 
             {/* Authentication routes */}
-            <Route path="/auth/signup" element={<SignUp />} />
             <Route path="/auth/signin" element={<SignIn />} />
             <Route path="/auth/debug" element={<AuthDebug />} />
             <Route path="/api-test" element={<ApiTest />} />

@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
+import keycloak from "@/auth/keycloak";
 import {
     Box,
     Button,
@@ -16,6 +17,7 @@ import {
     Person as PersonIcon,
     Email as EmailIcon,
     Badge as BadgeIcon,
+    PersonAdd as PersonAddIcon,
 } from "@mui/icons-material";
 import { usePageTitle } from "@/hooks/use-page-title";
 
@@ -29,6 +31,10 @@ const SignIn = () => {
 
     const handleLogout = () => {
         logout();
+    };
+
+    const handleSignUp = () => {
+        keycloak.register();
     };
 
     return (
@@ -125,6 +131,39 @@ const SignIn = () => {
                                     <Typography variant="body2" textAlign="center" color="info.dark">
                                         <strong>Info :</strong> Vous serez redirigé vers la page de connexion Keycloak.
                                     </Typography>
+                                </Box>
+
+                                <Divider>
+                                    <Chip label="ou" size="small" />
+                                </Divider>
+
+                                <Box sx={{ textAlign: 'center' }}>
+                                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                                        Pas encore de compte ?
+                                    </Typography>
+                                    <Button
+                                        fullWidth
+                                        variant="outlined"
+                                        size="large"
+                                        startIcon={<PersonAddIcon />}
+                                        onClick={handleSignUp}
+                                        sx={{
+                                            mt: 1,
+                                            py: 1.5,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontSize: '1rem',
+                                            fontWeight: 600,
+                                            borderColor: 'primary.main',
+                                            color: 'primary.main',
+                                            '&:hover': {
+                                                borderColor: 'primary.dark',
+                                                bgcolor: 'primary.lighter',
+                                            },
+                                        }}
+                                    >
+                                        Créer un compte
+                                    </Button>
                                 </Box>
                             </Stack>
                         ) : (

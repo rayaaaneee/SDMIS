@@ -1,0 +1,123 @@
+/* ============================================
+   SDMIS Keycloak Login Page - Specific Styles
+   Additional customizations for login flow
+   ============================================ */
+
+/* Ensure full height coverage and no overflow */
+html, body, body.login-pf {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-x: hidden !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+}
+
+/* Login page specific layout */
+body.login-pf {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+/* Card container positioning */
+#kc-content {
+    width: 100%;
+    max-width: 500px;
+    box-sizing: border-box;
+}
+
+/* Wider for registration */
+body.login-pf.register #kc-content {
+    max-width: 900px;
+}
+
+#kc-content-wrapper {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* Logo/Brand area if present */
+#kc-logo {
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+#kc-logo img {
+    max-width: 200px;
+    height: auto;
+}
+
+/* Login form specific spacing */
+#kc-form-login {
+    margin-top: 0;
+}
+
+/* Remember me checkbox */
+#kc-form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    margin-bottom: 24px;
+}
+
+#kc-form-options .checkbox {
+    margin: 0;
+}
+
+/* Forgot password link */
+#kc-form-options a {
+    font-size: 0.875rem;
+}
+
+/* Registration link section */
+#kc-registration {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid #cbd5e1;
+    text-align: center;
+}
+
+#kc-registration span {
+    color: #1e293b;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    margin-right: 8px;
+}
+
+#kc-registration a {
+    color: #2563eb;
+    font-weight: 700;
+    font-size: 0.9375rem;
+}
+
+/* Enhanced username/email input */
+#username,
+#password,
+input[name="username"],
+input[name="password"] {
+    font-size: 1rem;
+}
+
+/* Password visibility toggle if present */
+.pf-c-button.pf-m-control {
+    border: 1px solid #e2e8f0;
+    border-left: none;
+    background: #f8fafc;
+    color: #64748b;
+    transition: all 0.2s ease;
+}
+
+.pf-c-button.pf-m-control:hover {
+    background: #f1f5f9;
+    color: #3b82f6;
+}
+
+/* Footer text if present */
+#kc-content + div {
+    text-align: center;
+    margin-top: 24px;
+    color: #64748b;
+    font-size: 0.75rem;
+}
