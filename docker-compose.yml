@@ -8,6 +8,7 @@ volumes:
   postgres_data:
   keycloak_data:
   mongodb_data:
+  grafana_data:
 
 services:
   # -----------------------------------------------------------
@@ -199,4 +200,34 @@ services:
       - sdmis-net
     depends_on:
       - mongodb
+
+  # -----------------------------------------------------------
+  # 9. Grafana - Monitoring & Visualization
+  # -----------------------------------------------------------
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sdmis_grafana
+    restart: always
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_PREINSTALL: grafana-clock-panel,grafana-piechart-panel
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - sdmis-net
+    depends_on:
+      database:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 

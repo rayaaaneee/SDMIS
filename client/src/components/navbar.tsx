@@ -450,8 +450,13 @@ const NavBar: FC = () => {
                     color: 'primary.contrastText',
                 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <FireIcon sx={{ fontSize: 32 }} />
-                        <Typography variant="h5" fontWeight="bold">
+                        <FireIcon sx={{
+                            fontSize: 32,
+                            '& path': {
+                                fill: 'white',
+                            },
+                        }} />
+                        <Typography variant="h5" fontWeight="bold" color="white">
                             SDMIS
                         </Typography>
                     </Box>
@@ -519,15 +524,16 @@ const NavBar: FC = () => {
                     </Stack>
 
                     <Box sx={{ 
-                        bgcolor: 'primary.light', 
+                        bgcolor: '#b3d5ff', 
                         borderRadius: 2, 
                         p: 2,
-                        textAlign: 'center'
+                        textAlign: 'center',
+                        color: "black"
                     }}>
-                        <Typography variant="body2" color="primary.contrastText">
+                        <Typography variant="body2">
                             Projet CPE Lyon — 4ème année
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.8)' }}>
+                        <Typography variant="caption">
                             Version 1.0.0 • 2025-2026
                         </Typography>
                     </Box>

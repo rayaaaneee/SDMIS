@@ -1,0 +1,30 @@
+apiVersion: 1
+
+datasources:
+  # PostgreSQL - Main Database
+  - name: PostgreSQL
+    type: postgres
+    url: database:5432
+    database: sdmis_db
+    user: sdmis_user
+    secureJsonData:
+      password: sdmis_pass
+    jsonData:
+      sslmode: disable
+      maxOpenConns: 10
+      maxIdleConns: 10
+      connMaxLifetime: 14400
+    isDefault: true
+    editable: true
+
+  # PostgreSQL - Keycloak Database
+  - name: Keycloak DB
+    type: postgres
+    url: database:5432
+    database: keycloak_db
+    user: keycloak_user
+    secureJsonData:
+      password: keycloak_pass
+    jsonData:
+      sslmode: disable
+    editable: true
