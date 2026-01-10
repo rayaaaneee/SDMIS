@@ -10,6 +10,7 @@ import SignIn from "./pages/auth/signin";
 import AuthDebug from "./pages/auth/debug";
 import ApiTest from "./pages/api-test";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import { ADMIN_ROLE } from "./lib/environment";
 
 const Router = () => {
     return (
@@ -17,11 +18,11 @@ const Router = () => {
             <Route path="/" element={<Home />} />
             <Route path="/profile" element={<Profile />} />
 
-            {/* Protected Admin Route - requires FRONT_ADMIN role */}
+            {/* Protected Admin Route - requires admin role from environment */}
             <Route
                 path="/admin"
                 element={
-                    <ProtectedRoute requiredRoles={["FRONT_ADMIN"]}>
+                    <ProtectedRoute requiredRoles={[ADMIN_ROLE]}>
                         <Admin />
                     </ProtectedRoute>
                 }

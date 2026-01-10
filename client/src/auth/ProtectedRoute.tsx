@@ -2,6 +2,7 @@ import { type FC, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { hasAnyRole, type KeycloakTokenParsed } from "./roles";
 import keycloak from "./keycloak";
+import { getClientId } from "@/lib/environment";
 
 interface ProtectedRouteProps {
     children: ReactNode;
@@ -21,7 +22,7 @@ export const ProtectedRoute: FC<ProtectedRouteProps> = ({
     children,
     requiredRoles,
     tokenParsed,
-    clientId = "sdmis-frontend",
+    clientId = getClientId(),
     redirectTo = "/forbidden",
 }) => {
     // Use provided token or get from keycloak instance

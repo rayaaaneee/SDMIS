@@ -1,5 +1,6 @@
 package sdmis.com.web_api.config
 
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.annotation.Order
@@ -19,6 +20,15 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 @EnableWebSecurity
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
 class SecurityConfig {
+
+    @Value("\${sdmis.security.client-id:NO_CLIENT_ID_DEFINED}")
+    private lateinit var clientId: String
+
+    @Value("\${sdmis.security.admin-role:NO_ROLE_DEFINED}")
+    private lateinit var adminRole: String
+
+    private val normalizedAdminRole: String
+        get() = adminRole.removePrefix("ROLE_")
 
     // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
     @Bean
@@ -90,7 +100,7 @@ class SecurityConfig {
 
             // client roles (si tu utilises des rôles côté client)
             val resourceAccess = jwt.claims["resource_access"] as? Map<*, *>
-            val clientAccess = resourceAccess?.get("sdmis-frontend") as? Map<*, *>
+            val clientAccess = resourceAccess?.get(clientId) as? Map<*, *>
             val clientRoles = clientAccess?.get("roles") as? Collection<*>
             clientRoles
                 ?.filterIsInstance<String>()

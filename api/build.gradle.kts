@@ -1,5 +1,3 @@
-import org.gradle.jvm.toolchain.JvmVendorSpec
-
 plugins {
 	kotlin("jvm") version "1.9.25"
 	kotlin("plugin.spring") version "1.9.25"
@@ -57,5 +55,4 @@ allOpen {
 
 tasks.test {
     useJUnitPlatform()
-    failOnNoDiscoveredTests = false
 }

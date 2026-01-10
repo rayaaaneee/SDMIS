@@ -3,6 +3,7 @@ import { Client } from "@stomp/stompjs";
 import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 import type { Incident as SidebarIncident } from "../incidents-sidebar";
+import { getWebSocketUrl } from "@/lib/environment";
 
 export type IncidentPayload = {
     id?: number;
@@ -103,7 +104,7 @@ export function useIncidents() {
     // STOMP realtime
     useEffect(() => {
         const client = new Client({
-            brokerURL: "ws://localhost:8081/ws",
+            brokerURL: getWebSocketUrl(),
             reconnectDelay: 5000,
             debug: (str: string) => console.debug("[STOMP]", str),
         });

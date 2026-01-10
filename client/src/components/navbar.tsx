@@ -28,6 +28,7 @@ import {
 } from "@mui/icons-material";
 import keycloak from "@/auth/keycloak";
 import { hasRole } from "@/auth/roles";
+import { ADMIN_ROLE } from "@/lib/environment";
 
 const DRAWER_WIDTH = 260;
 
@@ -54,7 +55,7 @@ const NavBar: FC = () => {
     };
 
     // Check if user has admin role
-    const isAdmin = hasRole("FRONT_ADMIN");
+    const isAdmin = hasRole(ADMIN_ROLE);
 
     const menuItems = [
         {

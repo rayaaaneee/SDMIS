@@ -1,9 +1,10 @@
 import Keycloak from "keycloak-js";
+import { getKeycloakUrl, getKeycloakRealm, getClientId } from "@/lib/environment";
 
 const keycloak = new Keycloak({
-    url: "http://localhost:8080/auth",
-    realm: "sdmis-realm",
-    clientId: "sdmis-frontend",
+    url: getKeycloakUrl(),
+    realm: getKeycloakRealm(),
+    clientId: getClientId(),
 });
 
 let initPromise: Promise<boolean> | null = null;
