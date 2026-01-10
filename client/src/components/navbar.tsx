@@ -188,6 +188,28 @@ const NavBar: FC = () => {
 
     const drawer = (
         <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {/* Close button for mobile */}
+            {isMobile && (
+                <Box
+                    sx={{
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        p: 1,
+                        borderBottom: 1,
+                        borderColor: 'divider',
+                    }}
+                >
+                    <IconButton
+                        onClick={handleDrawerToggle}
+                        sx={{
+                            color: 'text.secondary',
+                        }}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                </Box>
+            )}
+
             {/* Logo/Title Section */}
             <Box
                 sx={{
@@ -347,28 +369,29 @@ const NavBar: FC = () => {
 
     return (
         <>
-            {/* AppBar for Mobile */}
+            {/* Floating Hamburger Menu Button for Mobile */}
             {isMobile && (
-                <AppBar
-                    position="fixed"
+                <IconButton
+                    onClick={handleDrawerToggle}
                     sx={{
-                        zIndex: (theme) => theme.zIndex.drawer + 1,
+                        position: 'fixed',
+                        top: 16,
+                        right: 16,
+                        zIndex: (theme) => theme.zIndex.drawer + 50,
+                        bgcolor: 'primary.main',
+                        color: 'white',
+                        width: 56,
+                        height: 56,
+                        boxShadow: 3,
+                        '&:hover': {
+                            bgcolor: 'primary.dark',
+                            boxShadow: 6,
+                        },
+                        transition: 'all 0.3s ease',
                     }}
                 >
-                    <Toolbar>
-                        <IconButton
-                            color="inherit"
-                            edge="start"
-                            onClick={handleDrawerToggle}
-                            sx={{ mr: 2 }}
-                        >
-                            <MenuIcon />
-                        </IconButton>
-                        <Typography variant="h6" noWrap component="div">
-                            SDMIS
-                        </Typography>
-                    </Toolbar>
-                </AppBar>
+                    <MenuIcon />
+                </IconButton>
             )}
 
             {/* Drawer - Permanent on desktop, temporary on mobile */}
@@ -380,14 +403,21 @@ const NavBar: FC = () => {
                     keepMounted: true, // Better mobile performance
                 }}
                 sx={{
-                    width: isMobile ? '100%' : DRAWER_WIDTH,
+                    width: isMobile ? '85%' : DRAWER_WIDTH,
                     flexShrink: 0,
+                    zIndex: (theme) => theme.zIndex.drawer + 100,
                     '& .MuiDrawer-paper': {
-                        width: isMobile ? '100%' : DRAWER_WIDTH,
+                        width: isMobile ? '85%' : DRAWER_WIDTH,
+                        maxWidth: isMobile ? '320px' : DRAWER_WIDTH,
                         boxSizing: 'border-box',
-                        ...(isMobile && {
-                            mt: '64px', // Height of AppBar
-                        }),
+                        zIndex: (theme) => theme.zIndex.drawer + 100,
+                        '@media (max-width: 425px)': {
+                            width: '100%',
+                            maxWidth: '100%',
+                        },
+                    },
+                    '& .MuiBackdrop-root': {
+                        zIndex: (theme) => theme.zIndex.drawer + 99,
                     },
                 }}
             >
