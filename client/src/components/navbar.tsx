@@ -27,6 +27,7 @@ import {
     Logout as LogoutIcon,
 } from "@mui/icons-material";
 import keycloak from "@/auth/keycloak";
+import { hasRole } from "@/auth/roles";
 
 const DRAWER_WIDTH = 260;
 
@@ -52,6 +53,9 @@ const NavBar: FC = () => {
         setMobileOpen(!mobileOpen);
     };
 
+    // Check if user has admin role
+    const isAdmin = hasRole("FRONT_ADMIN");
+
     const menuItems = [
         {
             section: 'User',
@@ -60,12 +64,13 @@ const NavBar: FC = () => {
                 { text: 'Profile', icon: <AccountIcon />, path: '/profile' },
             ]
         },
-        {
+        // Conditionally show Admin section only if user has FRONT_ADMIN role
+        ...(isAdmin ? [{
             section: 'Admin',
             items: [
                 { text: 'Admin', icon: <AdminIcon />, path: '/admin' },
             ]
-        },
+        }] : []),
         ...(isDevelopment ? [{
             section: 'Development',
             items: [

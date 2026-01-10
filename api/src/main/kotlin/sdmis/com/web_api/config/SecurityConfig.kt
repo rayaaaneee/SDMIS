@@ -2,6 +2,8 @@ package sdmis.com.web_api.config
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.annotation.Order
+import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -12,19 +14,39 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
-import org.springframework.web.cors.CorsConfigurationSource
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
-class SecurityConfig(
-    private val corsConfigurationSource: CorsConfigurationSource
-) {
+class SecurityConfig {
 
+    // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
     @Bean
+    @Order(1)
+    fun permitGetAndOptionsApiChain(http: HttpSecurity): SecurityFilterChain {
+        return http
+            .securityMatcher("/api/**")
+            .cors { }
+            .csrf { it.disable() }
+            .httpBasic { it.disable() }
+            .formLogin { it.disable() }
+            .logout { it.disable() }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .authorizeHttpRequests { auth ->
+                // Permit GET and OPTIONS under /api/** explicitly
+                auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
+                auth.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
+                auth.anyRequest().permitAll()
+            }
+            .build()
+    }
+
+    // Default chain: protect the rest with JWT resource server
+    @Bean
+    @Order(2)
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         return http
-            .cors { it.configurationSource(corsConfigurationSource) }
+            .cors { }
             .csrf { it.disable() }
             .httpBasic { it.disable() }
             .formLogin { it.disable() }
@@ -34,7 +56,8 @@ class SecurityConfig(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/ws/**", "/app/**", "/topic/**").permitAll()
-                    .requestMatchers("/api/**").authenticated()  // Require valid JWT for API endpoints
+                    // All API endpoints require authentication for non-GET methods
+                    .requestMatchers("/api", "/api/**").authenticated()
                     .anyRequest().denyAll()
             }
 

@@ -304,7 +304,27 @@
       "security-admin-console": [],
       "admin-cli": [],
       "account-console": [],
-      "sdmis-frontend": [],
+      "sdmis-frontend": [
+        {
+          "id": "6461b375-7c1b-4160-a56e-dd860f504e1b",
+          "name": "FRONT_OPERATOR",
+          "description": "Operator role for frontend dashboard user access control.",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "407b1c00-d316-4d7a-9fa2-aeb783ae76cb",
+          "attributes": {}
+        },
+        {
+          "id": "c6dff07c-7b7b-4c62-beff-0268aa8c5b39",
+          "name": "FRONT_ADMIN",
+          "description": "Admin role for frontend dashboard user access control.",
+          "composite": false,
+          "clientRole": true,
+          "containerId": "407b1c00-d316-4d7a-9fa2-aeb783ae76cb",
+          "attributes": {}
+        }
+      ],
+      "sdmis-simulator": [],
       "broker": [
         {
           "id": "960d78a5-2138-489f-a676-ebc9a883a5fb",
@@ -460,6 +480,48 @@
   "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister": false,
   "webAuthnPolicyPasswordlessAcceptableAaguids": [],
   "webAuthnPolicyPasswordlessExtraOrigins": [],
+  "users": [
+    {
+      "id": "a02e9523-240e-4a47-9877-da6d1a9a726e",
+      "username": "service-account-sdmis-simulator",
+      "emailVerified": false,
+      "enabled": true,
+      "createdTimestamp": 1767946717464,
+      "totp": false,
+      "serviceAccountClientId": "sdmis-simulator",
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-sdmis-realm"
+      ],
+      "notBefore": 0,
+      "groups": []
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "username": "root",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Front",
+      "lastName": "Admin",
+      "email": "front-admin@local.dev",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "root",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "sdmis-frontend": [
+          "FRONT_ADMIN"
+        ]
+      },
+      "realmRoles": [
+        "default-roles-sdmis-realm"
+      ]
+    }
+  ],
   "scopeMappings": [
     {
       "clientScope": "offline_access",
@@ -750,8 +812,21 @@
       "authenticationFlowBindingOverrides": {},
       "fullScopeAllowed": true,
       "nodeReRegistrationTimeout": 0,
-      "defaultClientScopes": [],
-      "optionalClientScopes": []
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "organization",
+        "offline_access",
+        "microprofile-jwt"
+      ]
     },
     {
       "id": "8f9a2b3c-4d5e-6f7a-8b9c-0d1e2f3a4b5c",
@@ -815,6 +890,59 @@
         "configure": true,
         "manage": true
       }
+    },
+    {
+      "id": "7986453b-015a-4db5-a42a-c560541e2d78",
+      "clientId": "sdmis-iot",
+      "name": "",
+      "description": "",
+      "rootUrl": "",
+      "adminUrl": "",
+      "baseUrl": "",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "**********",
+      "redirectUris": [],
+      "webOrigins": [],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "publicClient": false,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "realm_client": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "client.secret.creation.time": "1767974899",
+        "backchannel.logout.session.required": "true",
+        "standard.token.exchange.enabled": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.revoke.offline.tokens": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "organization",
+        "offline_access",
+        "microprofile-jwt"
+      ]
     },
     {
       "id": "e30a69a1-64ac-4aed-bd59-50b13d2dce77",

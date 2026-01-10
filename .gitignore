@@ -16,6 +16,7 @@ simulation/Simul_sdm/libs/amqp-client-5.20.0.jar
 simulation/Simul_sdm/libs/gson-2.10.1.jar
 simulation/Simul_sdm/libs/slf4j-simple-1.7.36.jar
 simulation/Simul_sdm/libs/slf4j-api-1.7.36.jar
+<<<<<<< HEAD
 
 # IDE
 .vscode/
@@ -63,3 +64,7 @@ node_modules/
 .env.development.local
 .env.test.local
 .env.production.local
+=======
+Iot-gateway/.env
+.env
+>>>>>>> 1b8dfc924b2b77243d6ce00e215724615908a739
