@@ -454,10 +454,7 @@ const Profile = () => {
             return;
         }
 
-        if (passwordForm.newPassword.length < 8) {
-            setPasswordError("New password must be at least 8 characters long");
-            return;
-        }
+
 
         setPasswordLoading(true);
         try {
@@ -967,7 +964,6 @@ const Profile = () => {
                                     value={passwordForm.newPassword}
                                     onChange={(e) => setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
                                     required
-                                    helperText="Au moins 8 caractères"
                                     InputProps={{
                                         endAdornment: (
                                             <InputAdornment position="end">

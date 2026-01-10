@@ -40,7 +40,7 @@ data class ChangePasswordRequest(
     val currentPassword: String,
     
     @field:NotBlank(message = "New password is required")
-    @field:Size(min = 8, max = 100, message = "New password must be between 8 and 100 characters")
+    @field:Size(min = 1, max = 100, message = "New password must be between 1 and 100 characters")
     val newPassword: String
 )
 

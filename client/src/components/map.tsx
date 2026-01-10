@@ -718,57 +718,50 @@ const MapView: FC = () => {
                 <RouteDisplay routes={routes} showDirections={true} />
 
                 {/* Boutons flottants */}
-                <Fab
-                    color="primary"
-                    aria-label="Créer un incident"
-                    sx={{
-                        position: 'absolute',
-                        bottom: 100,
-                        left: 16,
-                        zIndex: 1000,
-                    }}
-                    onClick={() => setCreateIncidentOpen(true)}
-                >
-                    <AddIcon />
-                </Fab>
 
-                <Fab
-                    color="secondary"
-                    aria-label="Créer un véhicule"
-                    sx={{
-                        position: 'absolute',
-                        bottom: 100,
-                        left: 80,
-                        zIndex: 1000,
-                    }}
-                    onClick={() => setCreateVehicleOpen(true)}
-                >
-                    <CarIcon />
-                </Fab>
-
-                <Fab
-                    color={vehiclePlacementMode ? "error" : "info"}
-                    aria-label={vehiclePlacementMode ? "Annuler placement" : "Mode placement véhicule"}
-                    sx={{
-                        position: 'absolute',
-                        bottom: 100,
-                        left: 144,
-                        zIndex: 1000,
-                    }}
-                    onClick={() => {
-                        if (vehiclePlacementMode) {
-                            setVehiclePlacementMode(false);
-                            setSelectedVehicleForPlacement(null);
-                        } else {
-                            showModal(
-                                "Mode Placement Véhicule",
-                                "Cliquez sur un véhicule puis sur la carte pour le repositionner, ou faites-le glisser directement."
-                            );
-                        }
-                    }}
-                >
-                    <LocationIcon />
-                </Fab>
+                {/* Bouton "Créer un incident" */}
+                {/* Espacement horizontal entre les boutons flottants */}
+                {(() => {
+                    const fabSpacing = 72; // px
+                    return <>
+                        <Fab
+                            color="primary"
+                            aria-label="Créer un incident"
+                            sx={{
+                                position: 'absolute',
+                                bottom: 100,
+                                left: 16,
+                                zIndex: 1000,
+                            }}
+                            onClick={() => setCreateIncidentOpen(true)}
+                        >
+                            <AddIcon />
+                        </Fab>
+                        <Fab
+                            color={vehiclePlacementMode ? "error" : "info"}
+                            aria-label={vehiclePlacementMode ? "Annuler placement" : "Mode placement véhicule"}
+                            sx={{
+                                position: 'absolute',
+                                bottom: 100,
+                                left: 16 + fabSpacing,
+                                zIndex: 1000,
+                            }}
+                            onClick={() => {
+                                if (vehiclePlacementMode) {
+                                    setVehiclePlacementMode(false);
+                                    setSelectedVehicleForPlacement(null);
+                                } else {
+                                    showModal(
+                                        "Mode Placement Véhicule",
+                                        "Cliquez sur un véhicule puis sur la carte pour le repositionner, ou faites-le glisser directement."
+                                    );
+                                }
+                            }}
+                        >
+                            <LocationIcon />
+                        </Fab>
+                    </>;
+                })()}
 
                 <IncidentsSidebar
                     activeIncidents={activeIncidents}

@@ -20,7 +20,23 @@ import {
     FormControl,
     InputLabel,
     Snackbar,
+    Chip,
+    Tooltip,
+    Divider,
+    Avatar,
 } from "@mui/material";
+
+import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
+import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
+import WaterDropIcon from '@mui/icons-material/WaterDrop';
+import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import AirlineSeatReclineNormalIcon from '@mui/icons-material/AirlineSeatReclineNormal';
+import HeightIcon from '@mui/icons-material/Height';
+import ScaleIcon from '@mui/icons-material/Scale';
+import EmojiTransportationIcon from '@mui/icons-material/EmojiTransportation';
+import CreateVehicleDialog from "../components/CreateVehicleDialog";
 import Grid from "@mui/material/Grid";
 import {
     Edit as EditIcon,
@@ -33,7 +49,6 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import type { Vehicle, Barracks, Firefighter } from "@/model/database";
 import {
     getAllVehicles,
-    createVehicle,
     updateVehicle,
     deleteVehicle,
     getAllBarracks,
@@ -76,7 +91,6 @@ const Admin = () => {
     const [addVehicleOpen, setAddVehicleOpen] = useState(false);
     const [addBarrackOpen, setAddBarrackOpen] = useState(false);
     const [addFirefighterOpen, setAddFirefighterOpen] = useState(false);
-    const [isAddingVehicle, setIsAddingVehicle] = useState(false);
     const [isAddingBarrack, setIsAddingBarrack] = useState(false);
     const [isAddingFirefighter, setIsAddingFirefighter] = useState(false);
 
@@ -102,12 +116,7 @@ const Admin = () => {
         setSnackbar({ ...snackbar, open: false });
     };
 
-    // Form states for adding new entries
-    const [vehicleForm, setVehicleForm] = useState({
-        availability: "available",
-        status: "CASERNE",
-        licensePlate: "",
-    });
+    // Form state for CreateVehicleDialog is managed internally
 
     const [barracksForm, setBarracksForm] = useState({
         name: "",
@@ -255,32 +264,7 @@ const Admin = () => {
     };
 
     // Add handlers
-    const handleAddVehicle = async () => {
-        if (!vehicleForm.licensePlate.trim()) {
-            showError("Please fill in all required fields");
-            return;
-        }
-
-        if (isAddingVehicle) return;
-
-        setIsAddingVehicle(true);
-        try {
-            const newVehicle = await createVehicle({
-                licensePlate: vehicleForm.licensePlate,
-                availability: vehicleForm.availability,
-                status: vehicleForm.status,
-            });
-            setVehicles([...vehicles, newVehicle]);
-            setVehicleForm({ availability: "available", status: "CASERNE", licensePlate: "" });
-            setAddVehicleOpen(false);
-            showSuccess("Véhicule ajouté avec succès");
-        } catch (err) {
-            console.error("Error adding vehicle:", err);
-            showError("Erreur lors de l'ajout du véhicule");
-        } finally {
-            setIsAddingVehicle(false);
-        }
-    };
+    // handleAddVehicle is now handled by CreateVehicleDialog
 
     const handleAddBarrack = async () => {
         if (
@@ -400,45 +384,25 @@ const Admin = () => {
                                     </Typography>
                                 </Box>
                                 <Grid container spacing={2}>
-                                    {vehicles.map((vehicle) => (
+                                    {vehicles.map((vehicle: Vehicle) => (
                                         <Grid key={vehicle.id} size={{ xs: 12, sm: 6, md: 4 }}>
                                             <Card elevation={3} sx={{ borderRadius: 2 }}>
-                                                <CardContent>
+                                                <CardContent sx={{ pb: 2 }}>
                                                     {editingVehicle === vehicle.id ? (
                                                         <Stack spacing={2}>
-                                                            <TextField
-                                                                size="small"
-                                                                label="Disponibilité"
-                                                                value={editVehicleData?.availability || ""}
-                                                                onChange={(e) =>
-                                                                    setEditVehicleData({
-                                                                        ...editVehicleData!,
-                                                                        availability: e.target.value,
-                                                                    })
-                                                                }
-                                                            />
-                                                            <TextField
-                                                                size="small"
-                                                                label="Statut"
-                                                                value={editVehicleData?.status || ""}
-                                                                onChange={(e) =>
-                                                                    setEditVehicleData({
-                                                                        ...editVehicleData!,
-                                                                        status: e.target.value,
-                                                                    })
-                                                                }
-                                                            />
-                                                            <TextField
-                                                                size="small"
-                                                                label="Plaque d'immatriculation"
-                                                                value={editVehicleData?.licensePlate || ""}
-                                                                onChange={(e) =>
-                                                                    setEditVehicleData({
-                                                                        ...editVehicleData!,
-                                                                        licensePlate: e.target.value,
-                                                                    })
-                                                                }
-                                                            />
+                                                            <TextField size="small" label="Nom radio" value={editVehicleData?.radioName || ""} onChange={e => setEditVehicleData({ ...editVehicleData!, radioName: e.target.value })} />
+                                                            <TextField size="small" label="Type" value={editVehicleData?.type || ""} onChange={e => setEditVehicleData({ ...editVehicleData!, type: e.target.value })} />
+                                                            <TextField size="small" label="Plaque d'immatriculation" value={editVehicleData?.licensePlate || ""} onChange={e => setEditVehicleData({ ...editVehicleData!, licensePlate: e.target.value })} />
+                                                            <TextField size="small" label="Disponibilité" value={editVehicleData?.availability || ""} onChange={e => setEditVehicleData({ ...editVehicleData!, availability: e.target.value })} />
+                                                            <TextField size="small" label="Statut" value={editVehicleData?.status || ""} onChange={e => setEditVehicleData({ ...editVehicleData!, status: e.target.value })} />
+                                                            <TextField size="small" label="Capacité eau (L)" type="number" value={editVehicleData?.waterCapacity ?? ""} onChange={e => setEditVehicleData({ ...editVehicleData!, waterCapacity: Number(e.target.value) })} />
+                                                            <TextField size="small" label="Portée échelle (m)" type="number" value={editVehicleData?.porteeEchelle ?? ""} onChange={e => setEditVehicleData({ ...editVehicleData!, porteeEchelle: Number(e.target.value) })} />
+                                                            <TextField size="small" label="Places assises" type="number" value={editVehicleData?.placesAssis ?? ""} onChange={e => setEditVehicleData({ ...editVehicleData!, placesAssis: Number(e.target.value) })} />
+                                                            <TextField size="small" label="Hauteur (m)" type="number" value={editVehicleData?.height ?? ""} onChange={e => setEditVehicleData({ ...editVehicleData!, height: Number(e.target.value) })} />
+                                                            <TextField size="small" label="Poids (tonnes)" type="number" value={editVehicleData?.weight ?? ""} onChange={e => setEditVehicleData({ ...editVehicleData!, weight: Number(e.target.value) })} />
+                                                            <TextField size="small" label="Médicalisé" value={editVehicleData?.estMedicalise ? "Oui" : "Non"} onChange={e => setEditVehicleData({ ...editVehicleData!, estMedicalise: e.target.value === "Oui" })} />
+                                                            <TextField size="small" label="Latitude" type="number" value={editVehicleData?.latitude ?? ""} onChange={e => setEditVehicleData({ ...editVehicleData!, latitude: Number(e.target.value) })} />
+                                                            <TextField size="small" label="Longitude" type="number" value={editVehicleData?.longitude ?? ""} onChange={e => setEditVehicleData({ ...editVehicleData!, longitude: Number(e.target.value) })} />
                                                             <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
                                                                 <IconButton size="small" color="primary" onClick={handleSaveVehicle}>
                                                                     <SaveIcon />
@@ -449,32 +413,61 @@ const Admin = () => {
                                                             </Box>
                                                         </Stack>
                                                     ) : (
-                                                        <>
-                                                            <Typography variant="subtitle2" color="text.secondary">
-                                                                Plaque d'immatriculation
-                                                            </Typography>
-                                                            <Typography variant="h6" gutterBottom>
-                                                                {vehicle.licensePlate}
-                                                            </Typography>
-                                                            <Typography variant="body2" color="text.secondary">
-                                                                <strong>Disponibilité:</strong> {vehicle.availability}
-                                                            </Typography>
-                                                            <Typography variant="body2" color="text.secondary" gutterBottom>
-                                                                <strong>Statut:</strong> {vehicle.status}
-                                                            </Typography>
+                                                        <Stack spacing={1}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                                                                <Avatar sx={{ bgcolor: 'primary.main', width: 36, height: 36 }}>
+                                                                    <DirectionsCarIcon />
+                                                                </Avatar>
+                                                                <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>{vehicle.radioName}</Typography>
+                                                                <Chip
+                                                                    icon={vehicle.availability === 'available' ? <CheckCircleIcon color="success" /> : <CancelIcon color="error" />}
+                                                                    label={vehicle.availability === 'available' ? 'Disponible' : 'Indispo'}
+                                                                    color={vehicle.availability === 'available' ? 'success' : 'error'}
+                                                                    size="small"
+                                                                />
+                                                            </Box>
+                                                            <Divider sx={{ mb: 1 }} />
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Type de véhicule"><LocalFireDepartmentIcon color="warning" /></Tooltip>
+                                                                <Typography variant="body2"><strong>{vehicle.type}</strong></Typography>
+                                                                <Tooltip title="Statut"><EmojiTransportationIcon color="info" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.status}</Typography>
+                                                            </Stack>
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Plaque d'immatriculation"><DirectionsCarIcon color="action" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.licensePlate}</Typography>
+                                                            </Stack>
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Capacité eau"><WaterDropIcon color="primary" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.waterCapacity ?? '-'} L</Typography>
+                                                                <Tooltip title="Portée échelle"><HeightIcon color="secondary" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.porteeEchelle ?? '-'} m</Typography>
+                                                            </Stack>
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Places assises"><AirlineSeatReclineNormalIcon color="primary" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.placesAssis ?? '-'}</Typography>
+                                                                <Tooltip title="Hauteur"><HeightIcon color="disabled" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.height ?? '-'} m</Typography>
+                                                                <Tooltip title="Poids"><ScaleIcon color="disabled" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.weight ?? '-'} t</Typography>
+                                                            </Stack>
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Médicalisé"><LocalHospitalIcon color={vehicle.estMedicalise ? 'success' : 'disabled'} /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.estMedicalise ? 'Oui' : 'Non'}</Typography>
+                                                            </Stack>
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Position"><LocationOnIcon color="error" /></Tooltip>
+                                                                <Typography variant="body2">{vehicle.latitude ?? '-'}, {vehicle.longitude ?? '-'}</Typography>
+                                                            </Stack>
                                                             <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
                                                                 <IconButton size="small" color="primary" onClick={() => handleEditVehicle(vehicle)}>
                                                                     <EditIcon />
                                                                 </IconButton>
-                                                                <IconButton
-                                                                    size="small"
-                                                                    color="error"
-                                                                    onClick={() => openDeleteModal("vehicle", vehicle.id, vehicle.licensePlate)}
-                                                                >
+                                                                <IconButton size="small" color="error" onClick={() => openDeleteModal("vehicle", vehicle.id, vehicle.licensePlate)}>
                                                                     <DeleteIcon />
                                                                 </IconButton>
                                                             </Box>
-                                                        </>
+                                                        </Stack>
                                                     )}
                                                 </CardContent>
                                             </Card>
@@ -779,64 +772,36 @@ const Admin = () => {
                             </Box>
 
                             {/* Add Vehicle Modal */}
-                            <Dialog 
-                                open={addVehicleOpen} 
-                                onClose={() => setAddVehicleOpen(false)} 
-                                maxWidth="sm" 
-                                fullWidth
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && !isAddingVehicle) {
-                                        e.preventDefault();
-                                        handleAddVehicle();
-                                    }
+                            <CreateVehicleDialog
+                                open={addVehicleOpen}
+                                onClose={() => setAddVehicleOpen(false)}
+                                onVehicleCreated={(vehicle) => {
+                                    // Conversion explicite pour correspondre à model/database.d.ts
+                                    const safeVehicle = {
+                                        id: typeof vehicle.id === 'number' ? vehicle.id : Date.now(),
+                                        availability: typeof vehicle.availability === 'string'
+                                            ? vehicle.availability
+                                            : (vehicle.availability === true ? 'available' : 'unavailable'),
+                                        status: typeof vehicle.status === 'string' ? vehicle.status : 'CASERNE',
+                                        licensePlate: vehicle.licensePlate ?? '',
+                                        barracks: undefined,
+                                        latitude: vehicle.latitude,
+                                        longitude: vehicle.longitude,
+                                        type: vehicle.type,
+                                        crewCapacity: vehicle.placesAssis,
+                                        radioName: vehicle.radioName,
+                                        waterCapacity: vehicle.waterCapacity,
+                                        porteeEchelle: vehicle.porteeEchelle,
+                                        placesAssis: vehicle.placesAssis,
+                                        height: vehicle.height,
+                                        weight: vehicle.weight,
+                                        estMedicalise: vehicle.estMedicalise,
+                                    };
+                                    setVehicles((prev) => [...prev, safeVehicle]);
+                                    setAddVehicleOpen(false);
+                                    showSuccess("Véhicule ajouté avec succès");
                                 }}
-                            >
-                                <DialogTitle>Ajouter un véhicule</DialogTitle>
-                                <DialogContent>
-                                    <Stack spacing={3} sx={{ mt: 2 }}>
-                                        <TextField
-                                            fullWidth
-                                            label="Plaque d'immatriculation"
-                                            value={vehicleForm.licensePlate}
-                                            onChange={(e) => setVehicleForm({ ...vehicleForm, licensePlate: e.target.value })}
-                                            placeholder="e.g. ABC-123"
-                                            required
-                                        />
-                                        <FormControl fullWidth>
-                                            <InputLabel>Disponibilité</InputLabel>
-                                            <Select
-                                                value={vehicleForm.availability}
-                                                onChange={(e) =>
-                                                    setVehicleForm({ ...vehicleForm, availability: e.target.value as string })
-                                                }
-                                                label="Disponibilité"
-                                            >
-                                                <MenuItem value="available">Disponible</MenuItem>
-                                                <MenuItem value="unavailable">Indisponible</MenuItem>
-                                            </Select>
-                                        </FormControl>
-                                        <FormControl fullWidth>
-                                            <InputLabel>Statut</InputLabel>
-                                            <Select
-                                                value={vehicleForm.status}
-                                                onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value as string })}
-                                                label="Statut"
-                                            >
-                                                <MenuItem value="CASERNE">À la caserne</MenuItem>
-                                                <MenuItem value="EN_ROUTE">En route</MenuItem>
-                                                <MenuItem value="SUR_SITE">Sur site</MenuItem>
-                                                <MenuItem value="MAINTENANCE">Maintenance</MenuItem>
-                                            </Select>
-                                        </FormControl>
-                                    </Stack>
-                                </DialogContent>
-                                <DialogActions>
-                                    <Button onClick={() => setAddVehicleOpen(false)} disabled={isAddingVehicle}>Annuler</Button>
-                                    <Button onClick={handleAddVehicle} variant="contained" color="primary" disabled={isAddingVehicle}>
-                                        {isAddingVehicle ? "Ajout en cours..." : "Ajouter"}
-                                    </Button>
-                                </DialogActions>
-                            </Dialog>
+                            />
 
                             {/* Add Barrack Modal */}
                             <Dialog 
