@@ -1,3 +1,7 @@
+default:
+  tags:
+    - gcp
+
 stages:
   - test
   - build
