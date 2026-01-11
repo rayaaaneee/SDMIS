@@ -4,6 +4,7 @@ stages:
 
 variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
+  PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
 
 # ---------- TEST ----------
@@ -71,11 +72,18 @@ variables:
   script:
     - *kaniko_auth
     - |
+      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+        TAG1="${PROD_TAG}"
+      else
+        TAG1="${CI_COMMIT_REF_SLUG}"
+      fi
+      TAG2="${APP_TAG}"
+      echo "Pushing tags: ${TAG1} and ${TAG2}"
       /kaniko/executor \
         --context "${CI_PROJECT_DIR}/api" \
         --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}" \
-        --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}" \
+        --destination "${CI_REGISTRY_IMAGE}/api:${TAG1}" \
+        --destination "${CI_REGISTRY_IMAGE}/api:${TAG2}" \
         ${KANIKO_FLAGS}
 
 "build:keycloak":
@@ -88,11 +96,18 @@ variables:
   script:
     - *kaniko_auth
     - |
+      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+        TAG1="${PROD_TAG}"
+      else
+        TAG1="${CI_COMMIT_REF_SLUG}"
+      fi
+      TAG2="${APP_TAG}"
+      echo "Pushing tags: ${TAG1} and ${TAG2}"
       /kaniko/executor \
         --context "${CI_PROJECT_DIR}/keycloak" \
         --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}/keycloak:${APP_TAG}" \
-        --destination "${CI_REGISTRY_IMAGE}/keycloak:${CI_COMMIT_REF_SLUG}" \
+        --destination "${CI_REGISTRY_IMAGE}/keycloak:${TAG1}" \
+        --destination "${CI_REGISTRY_IMAGE}/keycloak:${TAG2}" \
         ${KANIKO_FLAGS}
 
 "build:client":
@@ -105,9 +120,16 @@ variables:
   script:
     - *kaniko_auth
     - |
+      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+        TAG1="${PROD_TAG}"
+      else
+        TAG1="${CI_COMMIT_REF_SLUG}"
+      fi
+      TAG2="${APP_TAG}"
+      echo "Pushing tags: ${TAG1} and ${TAG2}"
       /kaniko/executor \
         --context "${CI_PROJECT_DIR}/client" \
         --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}/client:${APP_TAG}" \
-        --destination "${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}" \
+        --destination "${CI_REGISTRY_IMAGE}/client:${TAG1}" \
+        --destination "${CI_REGISTRY_IMAGE}/client:${TAG2}" \
         ${KANIKO_FLAGS}

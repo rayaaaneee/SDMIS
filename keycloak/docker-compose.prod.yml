@@ -1,4 +1,0 @@
-services:
-  keycloak:
-    command: 
-      - start --import-realm
