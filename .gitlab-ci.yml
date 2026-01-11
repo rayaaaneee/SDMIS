@@ -142,4 +142,9 @@ variables:
         --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile" \
         --destination "${CI_REGISTRY_IMAGE}/client:${TAG1}" \
         --destination "${CI_REGISTRY_IMAGE}/client:${TAG2}" \
+        --build-arg VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
+        --build-arg VITE_KC_URL="${VITE_KC_URL}" \
+        --build-arg VITE_KC_REALM="${VITE_KC_REALM}" \
+        --build-arg VITE_KC_CLIENT_ID="${VITE_KC_CLIENT_ID}" \
+        --build-arg VITE_GOOGLE_MAPS_API_KEY="${VITE_GOOGLE_MAPS_API_KEY}" \
         ${KANIKO_FLAGS}
