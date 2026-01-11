@@ -18,6 +18,11 @@ variables:
   services:
     - name: postgres:16-alpine
       alias: database
+  rules:
+    - if: '$CLIENT_ONLY == "true"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+      when: on_success
   variables:
     POSTGRES_DB: testdb
     POSTGRES_USER: test
@@ -40,6 +45,11 @@ variables:
 "test:client":
   stage: test
   image: node:20-alpine
+  rules:
+    - if: '$CLIENT_ONLY == "true"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+      when: on_success
   before_script:
     - cd client
     - npm ci
@@ -71,10 +81,13 @@ variables:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
+  rules:
+    - if: '$CLIENT_ONLY == "true"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+      when: on_success
   # On attend la fin des tests avant de builder
   needs: ["test:api", "test:client"]
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
   script:
     - *kaniko_auth
     - |
@@ -97,10 +110,13 @@ variables:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
+  rules:
+    - if: '$CLIENT_ONLY == "true"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+      when: on_success
   # Sérialisation : keycloak après api
   needs: ["build:api"]
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
   script:
     - *kaniko_auth
     - |
@@ -123,10 +139,16 @@ variables:
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
-  # Sérialisation : client après keycloak
-  needs: ["build:keycloak"]
   rules:
+    # ✅ Pipeline client-only: ce job tourne même si les autres sont "never"
+    - if: '$CLIENT_ONLY == "true"'
+      when: on_success
     - if: '$CI_COMMIT_BRANCH'
+      when: on_success
+  # En pipeline normal: client après keycloak. En client-only: on supprime le besoin.
+  needs:
+    - job: "build:keycloak"
+      optional: true
   script:
     - *kaniko_auth
     - |
@@ -146,5 +168,5 @@ variables:
         --build-arg VITE_KC_BASE_URL="$VITE_KC_BASE_URL" \
         --build-arg VITE_KC_REALM="$VITE_KC_REALM" \
         --build-arg VITE_KC_FRONT_CLIENT="$VITE_KC_FRONT_CLIENT" \
-        --build-arg VITE_ADMIN_ROLE="$VITE_ADMIN_ROLE"
+        --build-arg VITE_ADMIN_ROLE="$VITE_ADMIN_ROLE" \
         ${KANIKO_FLAGS}
