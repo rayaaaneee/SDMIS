@@ -787,11 +787,13 @@
       "alwaysDisplayInConsole": true,
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
-        "http://localhost:5173/*"
+        "http://localhost:5173/*",
+        "https://sdmis-cpe.duckdns.org/*"
       ],
       "webOrigins": [
         "+",
-        "http://localhost:5173"
+        "http://localhost:5173",
+        "https://sdmis-cpe.duckdns.org"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -1980,14 +1982,6 @@
           "priority": 30,
           "autheticatorFlow": false,
           "userSetupAllowed": false
-        },
-        {
-          "authenticator": "auth-recovery-authn-code-form",
-          "authenticatorFlow": false,
-          "requirement": "DISABLED",
-          "priority": 40,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
         }
       ]
     },
@@ -2098,14 +2092,6 @@
           "authenticatorFlow": false,
           "requirement": "DISABLED",
           "priority": 30,
-          "autheticatorFlow": false,
-          "userSetupAllowed": false
-        },
-        {
-          "authenticator": "auth-recovery-authn-code-form",
-          "authenticatorFlow": false,
-          "requirement": "DISABLED",
-          "priority": 40,
           "autheticatorFlow": false,
           "userSetupAllowed": false
         }
@@ -2674,15 +2660,6 @@
       "enabled": true,
       "defaultAction": false,
       "priority": 110,
-      "config": {}
-    },
-    {
-      "alias": "CONFIGURE_RECOVERY_AUTHN_CODES",
-      "name": "Recovery Authentication Codes",
-      "providerId": "CONFIGURE_RECOVERY_AUTHN_CODES",
-      "enabled": true,
-      "defaultAction": false,
-      "priority": 120,
       "config": {}
     },
     {

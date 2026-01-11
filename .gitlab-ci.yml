@@ -10,7 +10,7 @@ variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
   PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
-  CLIENT_ONLY: "true"
+  SKIP_API: "true"
 
 # ---------- TEST ----------
 "test:api":
@@ -21,6 +21,8 @@ variables:
       alias: database
   rules:
     - if: '$CLIENT_ONLY == "true"'
+      when: never
+    - if: '$SKIP_API == "true"'
       when: never
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
@@ -48,6 +50,8 @@ variables:
   image: node:20-alpine
   rules:
     - if: '$CLIENT_ONLY == "true"'
+      when: never
+    - if: '$SKIP_API == "true"'
       when: never
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
@@ -85,6 +89,8 @@ variables:
   rules:
     - if: '$CLIENT_ONLY == "true"'
       when: never
+    - if: '$SKIP_API == "true"'
+      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
   # On attend la fin des tests avant de builder
@@ -114,10 +120,14 @@ variables:
   rules:
     - if: '$CLIENT_ONLY == "true"'
       when: never
+    - if: '$SKIP_API == "true"'
+      when: on_success
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
-  # Sérialisation : keycloak après api
-  needs: ["build:api"]
+  # Sérialisation : keycloak après api (optionnel si api skippé)
+  needs:
+    - job: "build:api"
+      optional: true
   script:
     - *kaniko_auth
     - |
