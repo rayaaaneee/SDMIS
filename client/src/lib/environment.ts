@@ -1,43 +1,62 @@
 /**
- * Centralized environment configuration
- * All VITE_* variables from .env
+ * PROD-ONLY env configuration (Vite)
+ * No hardcoded defaults. Missing env var => throws at runtime.
+ *
+ * Required:
+ * - VITE_KC_BASE_URL
+ * - VITE_KC_REALM
+ * - VITE_KC_FRONT_CLIENT
+ * - VITE_API_BASE_URL
+ * Optional:
+ * - VITE_ADMIN_ROLE (defaults to "FRONT_ADMIN")
  */
 
-export const getKeycloakUrl = (): string => {
-    return import.meta.env.VITE_KC_BASE_URL || "http://localhost:8080/auth";
+const requireString = (value: unknown, name: string): string => {
+    if (typeof value !== "string") {
+        throw new Error(`Missing env var: ${name}`);
+    }
+    const v = value.trim();
+    if (!v) {
+        throw new Error(`Empty env var: ${name}`);
+    }
+    return v;
 };
 
-export const getKeycloakRealm = (): string => {
-    return import.meta.env.VITE_KC_REALM || "sdmis-realm";
-};
-
-export const getClientId = (): string => {
-    return import.meta.env.VITE_KC_FRONT_CLIENT || "sdmis-frontend";
-};
-
-export const getApiBaseUrl = (): string => {
-    return import.meta.env.VITE_API_BASE_URL || "http://localhost:8081";
-};
-
-export const getWebSocketUrl = (): string => {
-    const apiUrl = getApiBaseUrl();
-    return apiUrl.replace("http://", "ws://").replace("https://", "wss://") + "/ws";
-};
-
-export const ADMIN_ROLE = import.meta.env.VITE_ADMIN_ROLE || "FRONT_ADMIN";
-
-// Export all as constants
 export const ENV_CONFIG = {
     keycloak: {
-        url: getKeycloakUrl(),
-        realm: getKeycloakRealm(),
-        clientId: getClientId(),
+        url: requireString(import.meta.env.VITE_KC_BASE_URL, "VITE_KC_BASE_URL"),
+        realm: requireString(import.meta.env.VITE_KC_REALM, "VITE_KC_REALM"),
+        clientId: requireString(import.meta.env.VITE_KC_FRONT_CLIENT, "VITE_KC_FRONT_CLIENT"),
     },
     api: {
-        baseUrl: getApiBaseUrl(),
-        wsUrl: getWebSocketUrl(),
+        baseUrl: requireString(import.meta.env.VITE_API_BASE_URL, "VITE_API_BASE_URL"),
+        wsUrl: (() => {
+            const apiUrl = requireString(import.meta.env.VITE_API_BASE_URL, "VITE_API_BASE_URL");
+            return apiUrl
+                .replace(/^http:\/\//, "ws://")
+                .replace(/^https:\/\//, "wss://") + "/ws";
+        })(),
     },
     security: {
-        adminRole: ADMIN_ROLE,
+        adminRole: requireString(import.meta.env.VITE_ADMIN_ROLE, "VITE_ADMIN_ROLE"),
     },
 } as const;
+
+export const KC_BASE_URL = ENV_CONFIG.keycloak.url;
+export const KC_REALM = ENV_CONFIG.keycloak.realm;
+export const KC_CLIENT_ID = ENV_CONFIG.keycloak.clientId;
+
+export const API_BASE_URL = ENV_CONFIG.api.baseUrl;
+export const WS_URL = ENV_CONFIG.api.wsUrl;
+
+export const ADMIN_ROLE = ENV_CONFIG.security.adminRole;
+
+export const getApiUrl = (path: string): string => {
+    const base = API_BASE_URL.endsWith("/") ? API_BASE_URL.slice(0, -1) : API_BASE_URL;
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    return `${base}${cleanPath}`;
+};
+
+export const getClientId = (): string => KC_CLIENT_ID;
+
+export const getWebSocketUrl = (): string => WS_URL;
