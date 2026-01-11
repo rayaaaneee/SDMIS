@@ -39,7 +39,7 @@ import { useRoutes, type CalculatedRoute } from "./utils/useRoutes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
 import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab } from "@mui/material";
-import { Search as SearchIcon, Add as AddIcon, DirectionsCar as CarIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
+import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
 import type { Position, MapMarkerPosition } from "@/types/domain";
 
 const containerStyle: React.CSSProperties = {
@@ -68,7 +68,6 @@ const MapView: FC = () => {
         []
     );
 
-    const [markerPosition, setMarkerPosition] = useState<MapMarkerPosition>(initialCenter);
     const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(null);
 
     const { activeIncidents, historyIncidents } = useIncidents();
@@ -175,7 +174,6 @@ const MapView: FC = () => {
                 "Search Error",
                 "No details available for this entry."
             );
-            setMarkerPosition(initialCenter);
             return;
         }
 
@@ -184,16 +182,11 @@ const MapView: FC = () => {
             map.fitBounds(p.geometry.viewport);
         } else {
             map.setCenter({ lat: loc.lat(), lng: loc.lng() });
+            map.setZoom(17);
         }
 
-        setMarkerPosition({
-            lat: loc.lat(),
-            lng: loc.lng(),
-            zoom: 17,
-            name: p.name || "",
-        });
         setPlace(p);
-    }, [initialCenter, showModal]);
+    }, [showModal]);
 
     const handleSelectIncident = useCallback((inc: Incident) => {
         if (inc.latitude == null || inc.longitude == null) return;
@@ -486,8 +479,11 @@ const MapView: FC = () => {
                     ...containerStyle,
                     cursor: (vehiclePlacementMode || patrolMode) ? 'crosshair' : 'default'
                 }}
-                center={{ lat: markerPosition.lat, lng: markerPosition.lng }}
-                zoom={markerPosition.zoom}
+                center={{ lat: initialCenter.lat, lng: initialCenter.lng }}
+                zoom={initialCenter.zoom}
+                options={{
+                    gestureHandling: 'greedy',
+                }}
                 onLoad={onLoadMap}
                 onUnmount={onUnmountMap}
                 onClick={handleMapClick}
@@ -561,7 +557,7 @@ const MapView: FC = () => {
                     <form onSubmit={(e) => e.preventDefault()}>
                         <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
                             <TextField
-                                defaultValue={markerPosition.name}
+                                defaultValue=""
                                 inputRef={autocompleteInputRef}
                                 fullWidth
                                 placeholder="Search a place..."
@@ -697,9 +693,9 @@ const MapView: FC = () => {
                             )
                     )}
 
-                {place && (
+                {place && place.geometry?.location && (
                     <OverlayView
-                        position={markerPosition}
+                        position={{ lat: place.geometry.location.lat(), lng: place.geometry.location.lng() }}
                         mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
                     >
                         <div className="relative bg-white p-4 rounded-lg shadow-lg">
