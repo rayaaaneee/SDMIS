@@ -118,8 +118,6 @@ variables:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CLIENT_ONLY == "true"'
-      when: never
     - if: '$SKIP_API == "true"'
       when: on_success
     - if: '$CI_COMMIT_BRANCH'
