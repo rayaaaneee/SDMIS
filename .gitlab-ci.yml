@@ -10,6 +10,7 @@ variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
   PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
+  CLIENT_ONLY: "true"
 
 # ---------- TEST ----------
 "test:api":
