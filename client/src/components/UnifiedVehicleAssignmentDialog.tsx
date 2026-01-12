@@ -228,6 +228,44 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
         decision_auto: true,
       });
 
+      // 🆕 2.5. Envoyer les routes calculées à l'API pour la simulation Java
+      console.log('🔍 [DEBUG] Début envoi routes, vehicleIds:', vehicleIds);
+      console.log('🔍 [DEBUG] Routes disponibles:', Array.from(routes.keys()));
+
+      for (const vehicleId of vehicleIds) {
+        const route = routes.get(vehicleId);
+        console.log(`🔍 [DEBUG] Véhicule ${vehicleId}, route trouvée:`, route ? 'OUI' : 'NON');
+
+        if (route) {
+          try {
+            const routeData = {
+              vehicleId: route.vehicleId,
+              incidentId: route.incidentId,
+              waypoints: route.waypoints.map(wp => ({
+                lat: wp.lat,
+                lng: wp.lng
+              })),
+              distanceMeters: route.info.distanceValue,
+              durationSeconds: route.info.durationValue
+            };
+
+            console.log(`📤 Envoi route à l'API pour véhicule ${vehicleId}:`, {
+              waypoints: routeData.waypoints.length,
+              distance: `${(routeData.distanceMeters / 1000).toFixed(2)} km`,
+              duration: `${Math.round(routeData.durationSeconds / 60)} min`,
+              url: getApiUrl(`/api/vehicles/${vehicleId}/route`)
+            });
+
+            const response = await postWithAuth(getApiUrl(`/api/vehicles/${vehicleId}/route`), routeData);
+            console.log(`✅ Route envoyée pour véhicule ${vehicleId}:`, response);
+          } catch (err) {
+            console.error(`❌ Erreur envoi route pour véhicule ${vehicleId}:`, err);
+          }
+        } else {
+          console.warn(`⚠️ Pas de route calculée pour véhicule ${vehicleId}`);
+        }
+      }
+
       // 3. Mettre à jour le statut de l'incident à "EN_COURS"
       await updateIncidentStatus(incident.id, 'EN_COURS');
 

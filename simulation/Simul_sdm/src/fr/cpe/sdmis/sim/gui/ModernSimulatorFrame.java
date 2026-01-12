@@ -173,6 +173,16 @@ public class ModernSimulatorFrame extends JFrame {
         });
 
         startContinuousTelemetry();
+        
+        // Démarrer automatiquement la simulation pour le suivi des routes
+        SwingUtilities.invokeLater(() -> {
+            if (!vehicles.isEmpty()) {
+                vehicleSimulation = new VehicleSimulation(vehicles, mapPanel);
+                vehicleSimulation.startSimulation();
+                mapPanel.setActiveSimulation(vehicleSimulation);  // Connecter pour dessiner les routes
+                System.out.println("✅ Simulation démarrée automatiquement - prête pour suivi des routes");
+            }
+        });
     }
 
     /**
@@ -1119,8 +1129,14 @@ public class ModernSimulatorFrame extends JFrame {
                     System.out.println("🔍 DEBUG: Incident #" + id + " - lat:" + latitude + ", lon:" + longitude
                             + ", gravité:" + gravite + ", statut:" + statut + ", type:" + typeNom);
 
-                    // Validation (gravité > 0 suffit)
-                    if (latitude != 0.0 && longitude != 0.0 && gravite > 0) {
+                    // 🔧 FIX: Si gravité == 0, appliquer une gravité par défaut de 3 (gravité moyenne)
+                    if (gravite == 0) {
+                        System.out.println("⚠️ Incident #" + id + " - gravité=0 détectée, application gravité par défaut=3");
+                        gravite = 3;
+                    }
+
+                    // Validation (coordonnées valides uniquement)
+                    if (latitude != 0.0 && longitude != 0.0) {
                         fr.cpe.sdmis.sim.model.Incident incident = new fr.cpe.sdmis.sim.model.Incident(
                                 id,
                                 (typeNom == null || typeNom.isEmpty()) ? "INCIDENT" : typeNom,
@@ -1138,8 +1154,8 @@ public class ModernSimulatorFrame extends JFrame {
                         System.out.println("✅ " + statusEmoji + " Incident #" + id + " chargé : " + typeNom + " à ("
                                 + longitude + ", " + latitude + ") gravité " + gravite + " statut " + statut);
                     } else {
-                        System.out.println("❌ Incident #" + id + " ignoré - coordonnées ou gravité invalides : ("
-                                + longitude + ", " + latitude + ") gravité " + gravite);
+                        System.out.println("❌ Incident #" + id + " ignoré - coordonnées invalides : ("
+                                + longitude + ", " + latitude + ")");
                     }
 
                 } catch (Exception ex) {
@@ -3672,8 +3688,9 @@ public class ModernSimulatorFrame extends JFrame {
             // Créer et démarrer la simulation
             vehicleSimulation = new VehicleSimulation(vehicles, mapPanel);
             vehicleSimulation.startSimulation();
+            mapPanel.setActiveSimulation(vehicleSimulation);  // Connecter pour dessiner les routes
 
-            statusLabel.setText("🎬 Simulation en cours... (1 minute)");
+            statusLabel.setText("🎬 Simulation en cours (permanente)");
             statusLabel.setForeground(ACCENT_COLOR);
 
             // Centrer la vue sur tous les véhicules

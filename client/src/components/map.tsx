@@ -340,16 +340,43 @@ const MapView: FC = () => {
             // Ajouter la route à l'affichage
             addRoute(route);
 
-            // Ici, on pourrait appeler l'API pour enregistrer l'affectation
-            // await postWithAuth(getApiUrl('/api/interventions'), {
-            //   incident_id: incidentId,
-            //   vehicule_ids: [vehicleId],
-            //   decision_auto: false,
-            // });
+            // 🆕 Envoyer la route à l'API pour la simulation Java
+            const routeData = {
+                vehicleId: route.vehicleId,
+                incidentId: route.incidentId,
+                waypoints: route.waypoints.map(wp => ({
+                    lat: wp.lat,
+                    lng: wp.lng
+                })),
+                distanceMeters: route.info.distanceValue,
+                durationSeconds: route.info.durationValue
+            };
+
+            console.log('📤 Envoi de la route à l\'API...', {
+                vehicleId,
+                waypointsCount: routeData.waypoints.length,
+                distance: `${(routeData.distanceMeters / 1000).toFixed(2)} km`,
+                duration: `${Math.round(routeData.durationSeconds / 60)} min`
+            });
+
+            const response = await fetch(getApiUrl(`/api/vehicles/${vehicleId}/route`), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(routeData)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Erreur API: ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log('✅ Route envoyée à la simulation Java:', result);
 
             showModal(
                 "Affectation Réussie",
-                `Véhicule ${vehicleId} affecté à l'incident ${incidentId}. Trajectoire affichée sur la carte.`
+                `Véhicule ${vehicleId} affecté à l'incident ${incidentId}.\n\nLa simulation Java va suivre l'itinéraire calculé:\n• ${route.waypoints.length} points de passage\n• Distance: ${route.info.distance}\n• Durée estimée: ${route.info.duration}`
             );
 
         } catch (err) {

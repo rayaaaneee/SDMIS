@@ -1,4 +1,5 @@
 import serial
+import serial.tools.list_ports
 import time
 import sys
 import re
@@ -12,8 +13,60 @@ from dotenv import load_dotenv
 # Charger les variables du fichier .env
 load_dotenv()
 
+# ==================== SÉLECTION DU PORT ====================
+def select_serial_port():
+    """Liste et permet de sélectionner un port série"""
+    print("\n" + "="*60)
+    print("🔌 SÉLECTION DU PORT SÉRIE")
+    print("="*60)
+    
+    # Lister tous les ports disponibles
+    ports = serial.tools.list_ports.comports()
+    
+    if not ports:
+        print("❌ Aucun port série détecté !")
+        print("📌 Conseil: Vérifiez que votre Micro:bit est branché")
+        return None
+    
+    print(f"\n📋 Ports série disponibles ({len(ports)}) :\n")
+    
+    for i, port in enumerate(ports, 1):
+        print(f"  [{i}] {port.device}")
+        print(f"      Description: {port.description}")
+        if port.manufacturer:
+            print(f"      Fabricant: {port.manufacturer}")
+        print()
+    
+    # Demander à l'utilisateur de choisir
+    while True:
+        try:
+            choice = input(f"📌 Choisissez un port (1-{len(ports)}) ou 'q' pour quitter : ").strip()
+            
+            if choice.lower() == 'q':
+                print("❌ Annulé par l'utilisateur")
+                return None
+            
+            choice_num = int(choice)
+            if 1 <= choice_num <= len(ports):
+                selected_port = ports[choice_num - 1].device
+                print(f"\n✅ Port sélectionné : {selected_port}")
+                print("="*60 + "\n")
+                return selected_port
+            else:
+                print(f"⚠️  Veuillez entrer un numéro entre 1 et {len(ports)}")
+        except ValueError:
+            print("⚠️  Entrée invalide, veuillez entrer un numéro")
+        except KeyboardInterrupt:
+            print("\n❌ Annulé par l'utilisateur")
+            return None
+
 # ================= CONFIGURATION =================
-SERIAL_PORT = "COM4"
+# Sélection interactive du port
+SERIAL_PORT = select_serial_port()
+if not SERIAL_PORT:
+    print("\n❌ Impossible de continuer sans port série.")
+    print("💡 Branchez votre Micro:bit et relancez le script.")
+    sys.exit(1)
 BAUD_RATE = 115200
 
 # API & KEYCLOAK
@@ -28,6 +81,7 @@ RABBIT_HOST = "localhost"
 RABBIT_PORT = 5672
 RABBIT_USER = "admin"
 RABBIT_PASS = "admin"
+#TODO: CREE UNE NOUVELLE QUEUE POUR LA PASSERELLE
 RABBIT_QUEUE = "incidents.in"
 
 # ================= DONNÉES MÉTIER =================

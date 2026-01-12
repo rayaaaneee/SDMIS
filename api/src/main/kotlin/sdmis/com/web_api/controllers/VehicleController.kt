@@ -7,6 +7,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate
 import sdmis.com.web_api.models.*
 import sdmis.com.web_api.repositories.*
 import sdmis.com.web_api.dtos.CreateVehicleDto
+import sdmis.com.web_api.dtos.RouteDto
 import java.time.LocalDateTime
 
 @RestController
@@ -23,6 +24,11 @@ class VehicleController(
     private val materielRepo: MaterielEmbarqueRepository,
     private val messagingTemplate: SimpMessagingTemplate
 ) {
+
+    companion object {
+        // Stockage en mémoire des routes calculées (vehicleId -> RouteDto)
+        private val vehicleRoutes = mutableMapOf<Int, RouteDto>()
+    }
 
     @GetMapping
     fun getAll(): List<Map<String, Any?>> {
@@ -263,5 +269,52 @@ class VehicleController(
                 "newLongitude" to longitude
             )
         )
+    }
+
+    // ========== ROUTE MANAGEMENT ==========
+
+    /**
+     * Enregistre une route calculée pour un véhicule
+     * La route est calculée par le frontend avec Google Maps
+     */
+    @PostMapping("/{id}/route")
+    fun setVehicleRoute(@PathVariable id: Int, @RequestBody route: RouteDto): ResponseEntity<Any> {
+        val vehicle = vehicleRepo.findById(id).orElse(null)
+            ?: return ResponseEntity.notFound().build()
+
+        // Stocker la route en mémoire
+        vehicleRoutes[id] = route
+        
+        println("🛣️ Route reçue pour véhicule $id: ${route.waypoints.size} points, ${route.distanceMeters}m, ${route.durationSeconds}s")
+        
+        return ResponseEntity.ok(mapOf(
+            "message" to "Route enregistrée",
+            "vehicleId" to id,
+            "waypointsCount" to route.waypoints.size,
+            "distanceMeters" to route.distanceMeters,
+            "durationSeconds" to route.durationSeconds
+        ))
+    }
+
+    /**
+     * Récupère la route calculée pour un véhicule
+     * Utilisé par la simulation Java pour suivre l'itinéraire
+     */
+    @GetMapping("/{id}/route")
+    fun getVehicleRoute(@PathVariable id: Int): ResponseEntity<Any> {
+        val route = vehicleRoutes[id]
+            ?: return ResponseEntity.notFound().build()
+        
+        return ResponseEntity.ok(route)
+    }
+
+    /**
+     * Supprime la route d'un véhicule (fin de mission)
+     */
+    @DeleteMapping("/{id}/route")
+    fun deleteVehicleRoute(@PathVariable id: Int): ResponseEntity<Void> {
+        vehicleRoutes.remove(id)
+        println("🗑️ Route supprimée pour véhicule $id")
+        return ResponseEntity.noContent().build()
     }
 }

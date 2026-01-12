@@ -87,13 +87,13 @@ public class MicrobitLink {
                 serialPort.writeBytes(data, data.length);
                 serialPort.flushIOBuffers(); // EXACTEMENT COMME DANS LE FICHIER TEST
                 
-                System.out.printf("📤 [%s] [USB] %s | Seq:%d | ID:%d | %d bytes%n", 
-                    time, type, seq, id, data.length);
+                //System.out.printf("📤 [%s] [USB] %s | Seq:%d | ID:%d | %d bytes%n", 
+                    //time, type, seq, id, data.length);
             } catch (Exception e) {
                 disconnect();
             }
         } else {
-            System.out.printf("💻 [%s] [SIMU] %s | Seq:%d | ID:%d%n", time, type, seq, id);
+            //System.out.printf("💻 [%s] [SIMU] %s | Seq:%d | ID:%d%n", time, type, seq, id);
         }
     }
 
