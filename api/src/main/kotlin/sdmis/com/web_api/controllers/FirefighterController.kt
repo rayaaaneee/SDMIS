@@ -6,18 +6,36 @@ import org.springframework.http.HttpStatus
 import sdmis.com.web_api.models.Firefighter
 import sdmis.com.web_api.repositories.FirefighterRepository
 import sdmis.com.web_api.repositories.BarracksRepository
+import jakarta.validation.Valid
+import jakarta.validation.constraints.*
 
 data class CreateFirefighterDto(
+    @field:NotBlank(message = "Username is required")
+    @field:Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
+    @field:Pattern(regexp = "^[a-zA-Z0-9_-]+$", message = "Username must contain only letters, numbers, underscores, and hyphens")
     val username: String,
+    
+    @field:Size(min = 1, max = 50, message = "First name must be between 1 and 50 characters")
     val firstName: String?,
+    
+    @field:Size(min = 1, max = 50, message = "Last name must be between 1 and 50 characters")
     val surname: String?,
+    
+    @field:Positive(message = "Barracks ID must be positive")
     val barracksId: Int?,
+    
+    @field:Pattern(regexp = "^(FIREFIGHTER|ADMIN|OFFICER)$", message = "Role must be FIREFIGHTER, ADMIN, or OFFICER")
     val role: String = "FIREFIGHTER"
 )
 
 data class UpdateFirefighterDto(
+    @field:Size(min = 1, max = 50, message = "First name must be between 1 and 50 characters")
     val firstName: String?,
+    
+    @field:Size(min = 1, max = 50, message = "Last name must be between 1 and 50 characters")
     val surname: String?,
+    
+    @field:Positive(message = "Barracks ID must be positive")
     val barracksId: Int?
 )
 
@@ -27,6 +45,7 @@ data class UpdateFirefighterDto(
     origins = ["http://localhost:5173", "http://localhost:3000", "http://localhost"],
     allowCredentials = "true"
 )
+@org.springframework.validation.annotation.Validated
 class FirefighterController(
     private val firefighterRepo: FirefighterRepository,
     private val barracksRepo: BarracksRepository
@@ -82,7 +101,7 @@ class FirefighterController(
     }
 
     @PostMapping
-    fun createFirefighter(@RequestBody dto: CreateFirefighterDto): ResponseEntity<Any> {
+    fun createFirefighter(@Valid @RequestBody dto: CreateFirefighterDto): ResponseEntity<Any> {
         // Check if username already exists
         if (firefighterRepo.findByUsername(dto.username) != null) {
             return ResponseEntity.badRequest().body("Username already exists")
@@ -125,7 +144,7 @@ class FirefighterController(
     @PutMapping("/{id}")
     fun updateFirefighter(
         @PathVariable id: Int,
-        @RequestBody dto: UpdateFirefighterDto
+        @Valid @RequestBody dto: UpdateFirefighterDto
     ): ResponseEntity<Map<String, Any?>> {
         val firefighter = firefighterRepo.findById(id).orElse(null)
             ?: return ResponseEntity.notFound().build()

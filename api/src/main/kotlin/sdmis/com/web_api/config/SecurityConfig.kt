@@ -1,5 +1,7 @@
 package sdmis.com.web_api.config
 
+import jakarta.annotation.PostConstruct
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.annotation.Order
@@ -21,6 +23,22 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 class SecurityConfig {
 
     // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
+    // EXCEPT /api/user/** which requires authentication
+    @Value("\${sdmis.security.client-id}")
+    private lateinit var clientId: String
+
+    @Value("\${sdmis.security.admin-role}")
+    private lateinit var adminRole: String
+
+    private val normalizedAdminRole: String
+        get() = adminRole.removePrefix("ROLE_")
+
+    @PostConstruct
+    fun validateConfig() {
+        require(clientId.isNotBlank()) { "sdmis.security.client-id must be set" }
+        require(adminRole.isNotBlank()) { "sdmis.security.admin-role must be set" }
+    }
+
     @Bean
     @Order(1)
     fun permitGetAndOptionsApiChain(http: HttpSecurity): SecurityFilterChain {
@@ -33,15 +51,22 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
+                // User endpoints require authentication (including profile pictures)
+                auth.requestMatchers("/api/user/**").authenticated()
                 // Permit GET and OPTIONS under /api/** explicitly
                 auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                 auth.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                 auth.anyRequest().permitAll()
             }
+            .oauth2ResourceServer { oauth2 ->
+                oauth2.jwt { jwt ->
+                    jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter())
+                }
+                oauth2.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+            }
             .build()
     }
 
-    // Default chain: protect the rest with JWT resource server
     @Bean
     @Order(2)
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -52,56 +77,40 @@ class SecurityConfig {
             .formLogin { it.disable() }
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
-
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/ws/**", "/app/**", "/topic/**").permitAll()
-                    // All API endpoints require authentication for non-GET methods
                     .requestMatchers("/api", "/api/**").authenticated()
+                    // si tu veux l’endpoint admin:
+                    // .requestMatchers("/admin/**").hasRole(normalizedAdminRole)
                     .anyRequest().denyAll()
             }
-
             .oauth2ResourceServer { oauth2 ->
                 oauth2.jwt { jwt ->
                     jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter())
                 }
                 oauth2.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
             }
-
             .build()
     }
 
-    /**
-     * Convertit les rôles Keycloak (realm_access.roles + resource_access.<client>.roles)
-     * en GrantedAuthorities Spring (ROLE_xxx) pour que @PreAuthorize/hasRole fonctionnent.
-     */
     @Bean
     fun keycloakJwtAuthenticationConverter(): JwtAuthenticationConverter {
         val converter = JwtAuthenticationConverter()
         converter.setJwtGrantedAuthoritiesConverter { jwt ->
             val authorities = mutableListOf<SimpleGrantedAuthority>()
 
-            // realm roles
             val realmAccess = jwt.claims["realm_access"] as? Map<*, *>
             val realmRoles = realmAccess?.get("roles") as? Collection<*>
-            realmRoles
-                ?.filterIsInstance<String>()
+            realmRoles?.filterIsInstance<String>()
                 ?.forEach { authorities += SimpleGrantedAuthority("ROLE_$it") }
 
-            // client roles (si tu utilises des rôles côté client)
             val resourceAccess = jwt.claims["resource_access"] as? Map<*, *>
-            val clientAccess = resourceAccess?.get("sdmis-frontend") as? Map<*, *>
+            val clientAccess = resourceAccess?.get(clientId) as? Map<*, *>
             val clientRoles = clientAccess?.get("roles") as? Collection<*>
-            clientRoles
-                ?.filterIsInstance<String>()
+            clientRoles?.filterIsInstance<String>()
                 ?.forEach { authorities += SimpleGrantedAuthority("ROLE_$it") }
-            // WORKAROUND TO BE FIXED
-            // Si aucun rôle trouvé, ajouter un rôle par défaut pour éviter "insufficient_scope"
-            if (authorities.isEmpty()) {
-                authorities += SimpleGrantedAuthority("ROLE_USER")
-            }
 
-            // Cast to Collection<GrantedAuthority> pour le type attendu
             authorities as Collection<GrantedAuthority>
         }
         return converter

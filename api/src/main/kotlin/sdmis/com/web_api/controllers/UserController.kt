@@ -3,22 +3,44 @@ package sdmis.com.web_api.controllers
 import org.springframework.web.bind.annotation.*
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
+import org.springframework.http.MediaType
+import org.springframework.validation.annotation.Validated
+import org.springframework.core.io.InputStreamResource
+import sdmis.com.web_api.services.KeycloakAdminService
+import sdmis.com.web_api.services.ProfilePictureService
+import jakarta.validation.Valid
+import jakarta.validation.constraints.*
 
 data class UserProfileResponse(
     val username: String,
     val email: String?,
     val name: String?,
     val firstName: String?,
-    val lastName: String?
+    val lastName: String?,
+    val profilePictureUrl: String?
 )
 
 data class UpdateProfileRequest(
-    val name: String?,
+    @field:Size(min = 1, max = 50, message = "First name must be between 1 and 50 characters")
+    val firstName: String?,
+    
+    @field:Size(min = 1, max = 50, message = "Last name must be between 1 and 50 characters")
+    val lastName: String?,
+    
+    @field:Email(message = "Email must be valid")
+    @field:Size(max = 100, message = "Email must not exceed 100 characters")
     val email: String?
 )
 
 data class ChangePasswordRequest(
+    @field:NotBlank(message = "Current password is required")
+    @field:Size(min = 1, max = 100, message = "Current password must be between 1 and 100 characters")
     val currentPassword: String,
+    
+    @field:NotBlank(message = "New password is required")
+    @field:Size(min = 1, max = 100, message = "New password must be between 1 and 100 characters")
     val newPassword: String
 )
 
@@ -29,56 +51,96 @@ data class Enable2FAResponse(
 )
 
 data class Verify2FARequest(
+    @field:NotBlank(message = "Verification code is required")
+    @field:Pattern(regexp = "^[0-9]{6}$", message = "Verification code must be exactly 6 digits")
     val code: String
 )
 
 @RestController
 @RequestMapping("/api/user")
-class UserController {
+@CrossOrigin(originPatterns = ["*"], allowCredentials = "true")
+@Validated
+class UserController(
+    private val keycloakAdminService: KeycloakAdminService,
+    private val profilePictureService: ProfilePictureService
+) {
 
     @GetMapping("/profile")
     fun getUserProfile(authentication: Authentication): UserProfileResponse {
         val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+        
+        // Check if user has a profile picture
+        val profilePictureUrl = if (profilePictureService.getProfilePictureMetadata(username) != null) {
+            "/api/user/profile-picture/$username"
+        } else {
+            null
+        }
 
         return UserProfileResponse(
-            username = jwt.claims["preferred_username"] as? String ?: "",
+            username = username,
             email = jwt.claims["email"] as? String,
             name = jwt.claims["name"] as? String,
             firstName = jwt.claims["given_name"] as? String,
-            lastName = jwt.claims["family_name"] as? String
+            lastName = jwt.claims["family_name"] as? String,
+            profilePictureUrl = profilePictureUrl
         )
     }
 
     @PutMapping("/profile")
     fun updateUserProfile(
-        @RequestBody request: UpdateProfileRequest,
+        @Valid @RequestBody request: UpdateProfileRequest,
         authentication: Authentication
-    ): Map<String, String> {
-        // TODO: Implement Keycloak Admin API call to update user
-        // For now, just return success message
-        return mapOf(
-            "message" to "Profile update not yet implemented. This requires Keycloak Admin API integration."
+    ): ResponseEntity<Map<String, String>> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        val success = keycloakAdminService.updateUserProfile(
+            username = username,
+            email = request.email,
+            firstName = request.firstName,
+            lastName = request.lastName
         )
+
+        return if (success) {
+            ResponseEntity.ok(mapOf(
+                "message" to "Profile updated successfully."
+            ))
+        } else {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf(
+                "message" to "Failed to update profile. Please try again later."
+            ))
+        }
     }
 
     @PostMapping("/change-password")
     fun changePassword(
-        @RequestBody request: ChangePasswordRequest,
+        @Valid @RequestBody request: ChangePasswordRequest,
         authentication: Authentication
-    ): Map<String, String> {
-        // TODO: Implement Keycloak Admin API call to change password
-        // For now, return a placeholder response
+    ): ResponseEntity<Map<String, String>> {
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
 
-        // In a real implementation:
-        // 1. Verify current password with Keycloak
-        // 2. Update to new password via Keycloak Admin API
-        // 3. Optionally invalidate all sessions except current
+        // Verify current password
+        val isCurrentPasswordValid = keycloakAdminService.verifyPassword(username, request.currentPassword)
+        if (!isCurrentPasswordValid) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(mapOf(
+                "message" to "Current password is incorrect"
+            ))
+        }
 
-        return mapOf(
-            "message" to "Password changed successfully for user: $username"
-        )
+        // Update to new password
+        val success = keycloakAdminService.changePassword(username, request.newPassword)
+
+        return if (success) {
+            ResponseEntity.ok(mapOf(
+                "message" to "Password changed successfully"
+            ))
+        } else {
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf(
+                "message" to "Failed to change password. Please try again later."
+            ))
+        }
     }
 
     @PostMapping("/2fa/enable")
@@ -156,4 +218,126 @@ class UserController {
             "enabled" to false
         )
     }
+
+    @PostMapping("/profile-picture", consumes = ["multipart/form-data"])
+    @CrossOrigin(
+        originPatterns = ["*"],
+        allowCredentials = "true",
+        methods = [RequestMethod.POST, RequestMethod.OPTIONS],
+        allowedHeaders = ["*"]
+    )
+    fun uploadProfilePicture(
+        @RequestParam("profilePicture") file: org.springframework.web.multipart.MultipartFile,
+        authentication: Authentication
+    ): ResponseEntity<Map<String, String>> {
+        // Get username from JWT token
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        // Validate file
+        if (file.isEmpty) {
+            return ResponseEntity.badRequest().body(
+                mapOf("message" to "No file provided")
+            )
+        }
+
+        // Validate file type (only images)
+        val contentType = file.contentType
+        if (contentType == null || !contentType.startsWith("image/")) {
+            return ResponseEntity.badRequest().body(
+                mapOf("message" to "File must be an image")
+            )
+        }
+
+        // Validate file size (max 5MB)
+        val maxSize = 5 * 1024 * 1024 // 5MB in bytes
+        if (file.size > maxSize) {
+            return ResponseEntity.badRequest().body(
+                mapOf("message" to "File size must not exceed 5MB")
+            )
+        }
+
+        return try {
+            // Store profile picture in MongoDB GridFS
+            val profilePicture = profilePictureService.storeProfilePicture(username, file)
+            
+            // Return success with image URL
+            ResponseEntity.ok(
+                mapOf(
+                    "message" to "Profile picture uploaded successfully",
+                    "imageUrl" to "/api/user/profile-picture/$username"
+                )
+            )
+        } catch (e: Exception) {
+            println("Error uploading profile picture for user $username: ${e.message}")
+            e.printStackTrace()
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                mapOf("message" to "Failed to upload profile picture. Please try again.")
+            )
+        }
+    }
+
+    @GetMapping("/profile-picture/{username}")
+    fun getProfilePicture(
+        @PathVariable username: String,
+        authentication: Authentication
+    ): ResponseEntity<*> {
+        // Security: Verify the authenticated user matches the requested username
+        val jwt = authentication.principal as Jwt
+        val authenticatedUsername = jwt.claims["preferred_username"] as? String ?: ""
+        
+        if (authenticatedUsername != username) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(
+                mapOf("message" to "You can only access your own profile picture")
+            )
+        }
+        
+        return try {
+            // Get profile picture metadata
+            val profilePicture = profilePictureService.getProfilePictureMetadata(username)
+                ?: return ResponseEntity.notFound().build<Any>()
+
+            // Get file from GridFS
+            val (gridFsFile, inputStream) = profilePictureService.getProfilePictureFile(profilePicture.gridFsId)
+                ?: return ResponseEntity.notFound().build<Any>()
+
+            // Return file with appropriate content type
+            ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(profilePicture.contentType))
+                .contentLength(profilePicture.size)
+                .header("Content-Disposition", "inline; filename=\"${profilePicture.filename}\"")
+                .body(InputStreamResource(inputStream))
+        } catch (e: Exception) {
+            println("Error retrieving profile picture for user $username: ${e.message}")
+            e.printStackTrace()
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build<Any>()
+        }
+    }
+
+    @DeleteMapping("/profile-picture")
+    fun deleteProfilePicture(authentication: Authentication): ResponseEntity<Map<String, String>> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        return try {
+            val deleted = profilePictureService.deleteProfilePicture(username)
+            
+            if (deleted) {
+                ResponseEntity.ok(
+                    mapOf("message" to "Profile picture deleted successfully")
+                )
+            } else {
+                ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    mapOf("message" to "No profile picture found")
+                )
+            }
+        } catch (e: Exception) {
+            println("Error deleting profile picture for user $username: ${e.message}")
+            e.printStackTrace()
+            ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
+                mapOf("message" to "Failed to delete profile picture. Please try again.")
+            )
+        }
+    }
 }
+

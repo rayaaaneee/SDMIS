@@ -15,14 +15,11 @@ import {
 } from '@mui/material';
 import {
   Star as StarIcon,
-  Delete as DeleteIcon,
 } from '@mui/icons-material';
 import { useRoutes, type CalculatedRoute } from './utils/useRoutes';
 import { useVehicleSelection, type VehicleScore } from './utils/useVehicleSelection';
-import { useIncidentActions } from './utils/useIncidentActions';
 import { getVehicleTypeLabel } from './utils/vehicleIcons';
-import type { Vehicle } from './utils/useVehicles';
-import type { Incident } from './incidents-sidebar';
+import type { Vehicle, Incident } from '@/types/domain';
 
 interface Props {
   open: boolean;
@@ -39,18 +36,16 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
   incident,
   availableVehicles,
   onAssign,
-  onIncidentDeleted,
+  onIncidentDeleted: _onIncidentDeleted,
 }) => {
   const { calculateRoute } = useRoutes();
   const { rankVehicles } = useVehicleSelection();
-  const { deleteIncident } = useIncidentActions();
   const [routes, setRoutes] = useState<Map<number, CalculatedRoute>>(new Map());
   const [calculatingVehicles, setCalculatingVehicles] = useState<Set<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [vehicleScores, setVehicleScores] = useState<VehicleScore[]>([]);
   const [bestVehicle, setBestVehicle] = useState<VehicleScore | null>(null);
   const [autoCalculationDone, setAutoCalculationDone] = useState(false);
-  const [deletingIncident, setDeletingIncident] = useState(false);
 
   // Calcul automatique des trajets pour tous les véhicules au chargement
   useEffect(() => {
@@ -58,15 +53,16 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
       console.log('🚀 Calcul automatique des trajets pour tous les véhicules...');
       calculateAllRoutes();
     }
-  }, [open, incident, availableVehicles, autoCalculationDone]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, incident, availableVehicles.length, autoCalculationDone]);
 
   const calculateAllRoutes = useCallback(async () => {
-    if (!incident || !incident.latitude || !incident.longitude) {
+    if (!incident?.latitude || !incident?.longitude) {
       setError('Position de l\'incident manquante');
       return;
     }
 
-    const validVehicles = availableVehicles.filter(v => 
+    const validVehicles = availableVehicles.filter(v =>
       v.id && v.latitude && v.longitude
     );
 
@@ -108,7 +104,7 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
     try {
       const results = await Promise.all(routePromises);
       const newRoutes = new Map<number, CalculatedRoute>();
-      
+
       results.forEach(({ vehicleId, route }) => {
         if (route) {
           newRoutes.set(vehicleId, route);
@@ -131,7 +127,7 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
       const scores = rankVehicles(availableVehicles, incident, routes);
       setVehicleScores(scores);
       setBestVehicle(scores.length > 0 ? scores[0] : null);
-      
+
       if (scores.length > 0) {
         console.log('🎯 Meilleur véhicule:', {
           vehicle: scores[0].vehicle.radioName,
@@ -150,33 +146,6 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
     }
   }, [routes, incident, onAssign, onClose]);
 
-  const handleDeleteIncident = useCallback(async () => {
-    if (!incident?.id) return;
-
-    const confirmed = window.confirm(
-      `Êtes-vous sûr de vouloir supprimer l'incident #${incident.id} ?\n\nCette action est irréversible.`
-    );
-
-    if (!confirmed) return;
-
-    setDeletingIncident(true);
-    setError(null);
-
-    try {
-      await deleteIncident(incident.id);
-      
-      if (onIncidentDeleted) {
-        onIncidentDeleted();
-      }
-      
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la suppression');
-    } finally {
-      setDeletingIncident(false);
-    }
-  }, [incident, deleteIncident, onIncidentDeleted, onClose]);
-
   const handleClose = useCallback(() => {
     setRoutes(new Map());
     setCalculatingVehicles(new Set());
@@ -184,7 +153,6 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
     setBestVehicle(null);
     setError(null);
     setAutoCalculationDone(false);
-    setDeletingIncident(false);
     onClose();
   }, [onClose]);
 
@@ -218,8 +186,8 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
               📋 Incident #{incident.id}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              <strong>Type:</strong> {incident.type || incident.typeIncident?.name || 'Inconnu'}<br/>
-              <strong>Position:</strong> {incident.latitude?.toFixed(6)}, {incident.longitude?.toFixed(6)}<br/>
+              <strong>Type:</strong> {incident.type || incident.typeIncident?.name || 'Inconnu'}<br />
+              <strong>Position:</strong> {incident.latitude?.toFixed(6)}, {incident.longitude?.toFixed(6)}<br />
               <strong>Gravité:</strong> {incident.severity || 'Non définie'}
             </Typography>
           </Box>
@@ -235,18 +203,18 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
                     🎯 <strong>Meilleur véhicule identifié</strong>
                   </Typography>
                   <Typography variant="body2">
-                    <strong>{bestVehicle.vehicle.radioName || `Véhicule ${bestVehicle.vehicle.id}`}</strong> 
+                    <strong>{bestVehicle.vehicle.radioName || `Véhicule ${bestVehicle.vehicle.id}`}</strong>
                     (Score: {bestVehicle.score}/100)
                   </Typography>
                   <Typography variant="body2" sx={{ mt: 1 }}>
-                    • 🚗 Trajet: {bestVehicle.route.info.duration}<br/>
-                    • 🚒 Type: {getVehicleTypeLabel(bestVehicle.vehicle.type || '')}<br/>
-                    • 🏥 Médicalisé: {(bestVehicle.vehicle.estMedicalise || (bestVehicle.vehicle.type || '').toUpperCase() === 'VSAV') ? 'OUI' : 'NON'}<br/>
-                    {bestVehicle.vehicle.waterCapacity && bestVehicle.vehicle.waterCapacity > 0 && 
+                    • 🚗 Trajet: {bestVehicle.route.info.duration}<br />
+                    • 🚒 Type: {getVehicleTypeLabel(bestVehicle.vehicle.type || '')}<br />
+                    • 🏥 Médicalisé: {(bestVehicle.vehicle.estMedicalise || (bestVehicle.vehicle.type || '').toUpperCase() === 'VSAV') ? 'OUI' : 'NON'}<br />
+                    {bestVehicle.vehicle.waterCapacity && bestVehicle.vehicle.waterCapacity > 0 &&
                       `• 💧 Eau: ${bestVehicle.vehicle.waterCapacity}L\n`}
                   </Typography>
                 </Box>
-                
+
                 <Button
                   variant="contained"
                   color="success"
@@ -268,7 +236,7 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
                 ⚠️ <strong>Aucun véhicule vraiment adapté</strong>
               </Typography>
               <Typography variant="body2">
-                Les véhicules disponibles ne sont pas optimaux pour ce type d'incident. 
+                Les véhicules disponibles ne sont pas optimaux pour ce type d'incident.
                 Vérifiez les équipements nécessaires ou attendez qu'un véhicule plus adapté soit disponible.
               </Typography>
             </Alert>
@@ -293,7 +261,7 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
             <Typography variant="h6" gutterBottom>
               📊 Analyse de tous les véhicules
             </Typography>
-            
+
             {vehicleScores.length === 0 ? (
               <Alert severity="warning">
                 Aucun véhicule disponible pour cette affectation.
@@ -308,7 +276,7 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
                           {vehicleScore.vehicle.radioName || `Véhicule ${vehicleScore.vehicle.id}`}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
-                          {getVehicleTypeLabel(vehicleScore.vehicle.type || '')} - 
+                          {getVehicleTypeLabel(vehicleScore.vehicle.type || '')} -
                           {vehicleScore.route ? ` ${vehicleScore.route.info.duration}` : ' Calcul en cours...'}
                         </Typography>
                         <Typography variant="caption" display="block" color="text.secondary">
@@ -324,7 +292,7 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
                     </Stack>
                   </Card>
                 ))}
-                
+
                 {vehicleScores.length > 3 && (
                   <Typography variant="caption" color="text.secondary" textAlign="center">
                     ... et {vehicleScores.length - 3} autre(s) véhicule(s) analysé(s)
@@ -336,14 +304,13 @@ const VehicleAssignmentDialog: React.FC<Props> = ({
 
           {/* Instructions */}
           <Alert severity="info">
-            💡 <strong>Affectation automatique intelligente:</strong><br/>
-            1. 🚀 <strong>Calcul automatique</strong> de tous les trajets<br/>
-            2. 🎯 <strong>Sélection du meilleur véhicule</strong> selon l'incident<br/>
-            3. ✅ <strong>Un seul clic "AFFECTER"</strong> pour valider<br/>
-            4. 🗑️ <strong>Bouton "Supprimer"</strong> pour annuler l'incident<br/><br/>
-            <strong>Critères de sélection :</strong><br/>
-            • Spécialisation (eau pour incendies, médicalisé pour urgences)<br/>
-            • Rapidité d'intervention<br/>
+            💡 <strong>Affectation automatique intelligente:</strong><br />
+            1. 🚀 <strong>Calcul automatique</strong> de tous les trajets<br />
+            2. 🎯 <strong>Sélection du meilleur véhicule</strong> selon l'incident<br />
+            3. ✅ <strong>Un seul clic "AFFECTER"</strong> pour valider<br /><br />
+            <strong>Critères de sélection :</strong><br />
+            • Spécialisation (eau pour incendies, médicalisé pour urgences)<br />
+            • Rapidité d'intervention<br />
             • Disponibilité immédiate
           </Alert>
         </Stack>

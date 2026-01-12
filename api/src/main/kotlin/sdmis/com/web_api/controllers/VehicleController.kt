@@ -15,6 +15,7 @@ import java.time.LocalDateTime
     origins = ["http://localhost:5173", "http://localhost:3000", "http://localhost"],
     allowCredentials = "true"
 )
+@org.springframework.validation.annotation.Validated
 class VehicleController(
     private val vehicleRepo: VehicleRepository,
     private val barracksRepo: BarracksRepository,
@@ -79,7 +80,7 @@ class VehicleController(
 
     // --- Méthode create ---
     @PostMapping
-    fun create(@RequestBody dto: CreateVehicleDto): ResponseEntity<Any> {
+    fun create(@jakarta.validation.Valid @RequestBody dto: CreateVehicleDto): ResponseEntity<Any> {
         val barracks = barracksRepo.findById(dto.barracksId).orElse(null)
             ?: return ResponseEntity.badRequest().body("Barracks not found")
 

@@ -11,10 +11,12 @@ export interface UserProfile {
     name: string | null;
     firstName: string | null;
     lastName: string | null;
+    profilePictureUrl?: string | null;
 }
 
 export interface UpdateProfileRequest {
-    name?: string;
+    firstName?: string;
+    lastName?: string;
     email?: string;
 }
 
@@ -60,7 +62,8 @@ export const changePassword = async (currentPassword: string, newPassword: strin
     });
     
     if (!response.ok) {
-        throw new Error(`Failed to change password: ${response.statusText}`);
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || `Failed to change password: ${response.statusText}`);
     }
     
     return await response.json();
@@ -129,4 +132,58 @@ export const get2FAStatus = async (): Promise<{ enabled: boolean }> => {
     }
     
     return await response.json();
+};
+
+/**
+ * Upload profile picture
+ */
+export const uploadProfilePicture = async (imageBlob: Blob): Promise<{ message: string; imageUrl: string }> => {
+    const formData = new FormData();
+    formData.append("profilePicture", imageBlob, "profile.jpg");
+    
+    const response = await fetchWithAuth(getApiUrl("/api/user/profile-picture"), {
+        method: "POST",
+        body: formData,
+        headers: {
+            // Don't set Content-Type - let browser set it with boundary for multipart/form-data
+        },
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || `Failed to upload profile picture: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Delete user's profile picture
+ */
+export const deleteProfilePicture = async (): Promise<{ message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/profile-picture"), {
+        method: "DELETE",
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || `Failed to delete profile picture: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Fetch profile picture with authentication and return blob URL
+ * This allows displaying images that require authentication
+ */
+export const getProfilePictureBlobUrl = async (username: string): Promise<string> => {
+    const response = await fetchWithAuth(getApiUrl(`/api/user/profile-picture/${username}`));
+    
+    if (!response.ok) {
+        throw new Error(`Failed to fetch profile picture: ${response.statusText}`);
+    }
+    
+    const blob = await response.blob();
+    return URL.createObjectURL(blob);
 };

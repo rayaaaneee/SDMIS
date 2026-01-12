@@ -55,8 +55,8 @@ export function useVehicles() {
     useEffect(() => {
         // On construit l'URL WebSocket en se basant sur la config API si possible, 
         // sinon on tape sur le port 8081 par défaut.
-        const wsUrl = 'http://localhost:8081/ws'; 
-        
+        const wsUrl = 'http://localhost:8081/ws';
+
         console.log("🔌 Connexion WebSocket...", wsUrl);
 
         const client = new Client({
@@ -70,7 +70,7 @@ export function useVehicles() {
                     if (message.body) {
                         try {
                             const updatedVehicle: Vehicle = JSON.parse(message.body);
-                            
+
                             // On met à jour la liste locale sans recharger
                             setVehicles((prevVehicles) => {
                                 const index = prevVehicles.findIndex(v => v.id === updatedVehicle.id);

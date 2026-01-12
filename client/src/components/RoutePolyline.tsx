@@ -1,6 +1,6 @@
 import React from 'react';
 import { Polyline } from '@react-google-maps/api';
-import { RouteInfo } from '@/hooks/useRoutes';
+import { type RouteInfo } from '@/hooks/useRoutes';
 
 interface Props {
   route: RouteInfo;

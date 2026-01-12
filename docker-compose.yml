@@ -7,6 +7,8 @@ networks:
 volumes:
   postgres_data:
   keycloak_data:
+  mongodb_data:
+  grafana_data:
 
 services:
   # -----------------------------------------------------------
@@ -61,8 +63,8 @@ services:
     container_name: kc_db
     restart: always
     environment:
-      KEYCLOAK_ADMIN: root
-      KEYCLOAK_ADMIN_PASSWORD: root
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: adminadmin
       KC_PROXY: edge
       
       KC_DB: postgres
@@ -86,6 +88,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    env_file:
+      - .env
 
   # -----------------------------------------------------------
   # 4. API WEB - JAVA (KOTLIN)
@@ -108,6 +112,10 @@ services:
         condition: service_healthy
       database:
         condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    env_file:
+      - .env
 
   # -----------------------------------------------------------
   # 5. FRONTEND - REACT/VITE (DEV)
@@ -130,6 +138,8 @@ services:
     depends_on:
       - api
       - keycloak
+    env_file:
+      - .env
 
   # -----------------------------------------------------------
   # 6. RabbitMQ - Message Broker
@@ -151,4 +161,86 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  # -----------------------------------------------------------
+  # 7. MongoDB - Profile Pictures Storage
+  # -----------------------------------------------------------
+  mongodb:
+    image: mongo:7
+    container_name: sdmis_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: sdmis_user
+      MONGO_INITDB_ROOT_PASSWORD: sdmis_pass
+      MONGO_INITDB_DATABASE: sdmis_files
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      # optionnel, mais dossier dédié mongo uniquement :
+      # - ./mongodb/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - sdmis-net
+    healthcheck:
+      test:
+        - "CMD"
+        - "mongosh"
+        - "mongodb://sdmis_user:sdmis_pass@localhost:27017/admin?authSource=admin"
+        - "--quiet"
+        - "--eval"
+        - "db.runCommand({ ping: 1 }).ok"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # -----------------------------------------------------------
+  # 8. Mongo Express - MongoDB Web Interface
+  # -----------------------------------------------------------
+  mongo-express:
+    image: mongo-express:latest
+    container_name: sdmis_mongo_express
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://sdmis_user:sdmis_pass@mongodb:27017/admin?authSource=admin
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin
+    ports:
+      - "8082:8081"
+    networks:
+      - sdmis-net
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  # -----------------------------------------------------------
+  # 9. Grafana - Monitoring & Visualization
+  # -----------------------------------------------------------
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sdmis_grafana
+    restart: always
+    environment:
+      GF_SECURITY_ADMIN_USER: root  
+      GF_SECURITY_ADMIN_PASSWORD: root
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_PREINSTALL: grafana-clock-panel,grafana-piechart-panel
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - sdmis-net
+    depends_on:
+      database:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 

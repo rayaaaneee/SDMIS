@@ -19,8 +19,7 @@ import {
 } from '@mui/icons-material';
 import { getVehicleTypeLabel, getVehicleStatusColor } from './utils/vehicleIcons';
 import { useVehicleInitialization } from './utils/useVehicleInitialization';
-import type { Vehicle } from './utils/useVehicles';
-import type { Caserne } from './utils/useCasernes';
+import type { Vehicle, Caserne } from '@/types/domain';
 
 interface Props {
   vehicles: Vehicle[];
@@ -205,8 +204,8 @@ const VehiclesSidebar: React.FC<Props> = ({
         <Box sx={{ p: 2, overflowY: 'auto' }}>
           {/* Alerte véhicules sans position */}
           {vehiclesWithoutPosition.length > 0 && (
-            <Alert 
-              severity="warning" 
+            <Alert
+              severity="warning"
               sx={{ mb: 2 }}
               action={
                 <Button

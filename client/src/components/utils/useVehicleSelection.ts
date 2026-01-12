@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import type { Vehicle } from "./useVehicles";
-import type { Incident } from "../incidents-sidebar";
+import type { Incident } from "@/types/domain";
 import type { CalculatedRoute } from "./useRoutes";
 
 export interface VehicleScore {
@@ -14,7 +14,7 @@ export interface VehicleScore {
 }
 
 export function useVehicleSelection() {
-    
+
     const calculateVehicleScore = useCallback((
         vehicle: Vehicle,
         incident: Incident,
@@ -22,7 +22,7 @@ export function useVehicleSelection() {
     ): VehicleScore => {
         let score = 0;
         const reasons: string[] = [];
-        
+
         // Score de distance (plus proche = meilleur)
         let distanceScore = 0;
         if (route) {
@@ -43,24 +43,24 @@ export function useVehicleSelection() {
         } else {
             distanceScore = 50; // Score neutre si pas de route
         }
-        
+
         // ALGORITHME SELON LE GRAPHIQUE : FILTRAGE STRICT PAR ÉQUIPEMENTS
         const incidentType = (incident.type || '').toLowerCase();
         const vehicleType = (vehicle.type || '').toUpperCase();
         let specializationScore = 0;
         let isAdapted = false;
-        
+
         // Utiliser les besoins réels de l'incident si disponibles
-        const needsWater = (incident as any).besoinEau > 0;
-        const needsLadder = (incident as any).besoinEchelle === true;
-        const needsMedical = (incident as any).besoinMedecin === true;
-        const waterNeeded = (incident as any).besoinEau || 0;
-        
+        const needsWater = (incident.besoinEau ?? 0) > 0;
+        const needsLadder = incident.besoinEchelle === true;
+        const needsMedical = incident.besoinMedecin === true;
+        const waterNeeded = incident.besoinEau ?? 0;
+
         // Si pas de besoins définis, utiliser le type d'incident (fallback)
         const isFireIncident = incidentType.includes('feu') || incidentType.includes('fire') || incidentType.includes('incendie');
         const isMedicalIncident = incidentType.includes('malaise') || incidentType.includes('medical') || incidentType.includes('urgence');
         const isRescueIncident = incidentType.includes('accident') || incidentType.includes('sauvetage');
-        
+
         if (needsWater || isFireIncident) {
             // INCIDENT NÉCESSITANT DE L'EAU
             if (vehicleType === 'FOURGON-POMPE-TONNE' || vehicleType === 'FPT') {
@@ -142,7 +142,7 @@ export function useVehicleSelection() {
                 reasons.push("🚐 Véhicule standard");
             }
         }
-        
+
         // Score de disponibilité
         let availabilityScore = 0;
         const status = (vehicle.status || '').toUpperCase();
@@ -165,7 +165,7 @@ export function useVehicleSelection() {
             availabilityScore = 50;
             reasons.push("❓ Statut inconnu");
         }
-        
+
         // CALCUL FINAL SELON LE GRAPHIQUE
         if (!isAdapted) {
             // Véhicule inadapté = score très faible peu importe la distance
@@ -185,7 +185,7 @@ export function useVehicleSelection() {
                 score = (distanceScore * 0.4) + (specializationScore * 0.4) + (availabilityScore * 0.2);
             }
         }
-        
+
         return {
             vehicle,
             route,
@@ -196,7 +196,7 @@ export function useVehicleSelection() {
             availabilityScore: Math.round(availabilityScore),
         };
     }, []);
-    
+
     const rankVehicles = useCallback((
         vehicles: Vehicle[],
         incident: Incident,
@@ -206,11 +206,11 @@ export function useVehicleSelection() {
             const route = vehicle.id ? routes.get(vehicle.id) : undefined;
             return calculateVehicleScore(vehicle, incident, route);
         });
-        
+
         // Trier par score décroissant
         return scores.sort((a, b) => b.score - a.score);
     }, [calculateVehicleScore]);
-    
+
     const getBestVehicle = useCallback((
         vehicles: Vehicle[],
         incident: Incident,
@@ -219,7 +219,7 @@ export function useVehicleSelection() {
         const ranked = rankVehicles(vehicles, incident, routes);
         return ranked.length > 0 ? ranked[0] : null;
     }, [rankVehicles]);
-    
+
     return {
         calculateVehicleScore,
         rankVehicles,
