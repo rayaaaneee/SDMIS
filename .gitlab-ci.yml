@@ -1,6 +1,6 @@
 default:
   tags:
-    - runner-vm
+    - local
 
 stages:
   # - test

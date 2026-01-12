@@ -22,10 +22,10 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
 class SecurityConfig {
 
-    @Value("${sdmis.security.client-id}")
+    @Value("\${sdmis.security.client-id}")
     private lateinit var clientId: String
 
-    @Value("${sdmis.security.admin-role}")
+    @Value("\${sdmis.security.admin-role}")
     private lateinit var adminRole: String
 
     private val normalizedAdminRole: String
@@ -37,11 +37,8 @@ class SecurityConfig {
         require(adminRole.isNotBlank()) { "sdmis.security.admin-role must be set" }
     }
 
-    /**
-     * High-priority chain for WebSocket handshake.
-     * Must be Order(1) to match /ws/** BEFORE the API chain tries to authenticate it.
-     * Caddy strips /api prefix, so backend receives /ws not /api/ws.
-     */
+    // Order(1): WebSocket handshake - no auth required
+    // Caddy strips /api prefix, so backend receives /ws not /api/ws
     @Bean
     @Order(1)
     fun webSocketSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -56,12 +53,8 @@ class SecurityConfig {
             .build()
     }
 
-    /**
-     * Main API security chain.
-     * - GET/OPTIONS: permitAll (public read)
-     * - POST/PUT/PATCH/DELETE: authenticated
-     * - /user/**: always authenticated
-     */
+    // Order(2): Main API security chain
+    // GET/OPTIONS: permitAll, POST/PUT/PATCH/DELETE: authenticated
     @Bean
     @Order(2)
     fun apiSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -74,6 +67,9 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
+                // Actuator health for prod monitoring
+                auth.requestMatchers("/api/actuator/health").permitAll()
+                
                 // User endpoints require authentication
                 auth.requestMatchers("/api/user/**").authenticated()
                 
@@ -99,9 +95,7 @@ class SecurityConfig {
             .build()
     }
 
-    /**
-     * Fallback chain for STOMP message broker paths.
-     */
+    // Order(3): STOMP message broker paths
     @Bean
     @Order(3)
     fun stompSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
