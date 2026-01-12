@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import Home from "./pages/home";
 import Dashboard from "./pages/dashboard";
@@ -59,10 +59,12 @@ const Router = () => {
             />
 
             {/* Authentication routes */}
-            <Route path="/auth/signin" element={<SignIn />} />
+            <Route path="/signin" element={<SignIn />} />
+            {/* Legacy alias to avoid 404s if old links still point to /auth/signin */}
+            <Route path="/auth/signin" element={<Navigate to="/signin" replace />} />
             <Route path="/auth/debug" element={<AuthDebug />} />
             <Route path="/api-test" element={<ApiTest />} />
-            
+
             {/* About route - renders Home with modal opened by navbar */}
             <Route path="/about" element={<Home />} />
 

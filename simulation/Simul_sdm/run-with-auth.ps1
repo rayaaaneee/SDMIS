@@ -97,6 +97,7 @@ Write-Host "Launching simulator with authentication..." -ForegroundColor Green
 Write-Host ""
 
 # Launch with classpath including libs
-& $JAVA_CMD -cp "build;$CLASSPATH" fr.cpe.sdmis.sim.App
+$mainClass = "fr.cpe.sdmis.sim.App"
+& $JAVA_CMD -cp "build;$CLASSPATH" $mainClass
 
 Read-Host "Press Enter to exit"

@@ -2,7 +2,7 @@ import { type FC, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { hasAnyRole, type KeycloakTokenParsed } from "./roles";
 import keycloak from "./keycloak";
-import { getClientId } from "@/lib/environment";
+import { getClientId, AUTH_REDIRECT_URL } from "@/lib/environment";
 
 interface ProtectedRouteProps {
     children: ReactNode;
@@ -30,7 +30,7 @@ export const ProtectedRoute: FC<ProtectedRouteProps> = ({
 
     // Check if user is authenticated
     if (!keycloak.authenticated) {
-        return <Navigate to="/auth/signin" replace />;
+        return <Navigate to={AUTH_REDIRECT_URL} replace />;
     }
 
     // Check if user has required roles

@@ -11,17 +11,28 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * Publisher RabbitMQ pour envoyer des messages dans les queues SDMIS
+ * Configuration via variables d'environnement (avec fallback localhost pour
+ * dev)
  */
 public class RabbitMQPublisher {
 
-    private static final String RABBITMQ_HOST = "localhost";
-    private static final int RABBITMQ_PORT = 5672;
-    private static final String RABBITMQ_USER = "admin";
-    private static final String RABBITMQ_PASSWORD = "admin";
-    private static final String INCIDENT_QUEUE = "incidents.in";
+    // Configuration via variables d'environnement avec valeurs par défaut
+    private static final String RABBITMQ_HOST = getEnvOrDefault("RABBITMQ_HOST", "localhost");
+    private static final int RABBITMQ_PORT = Integer.parseInt(getEnvOrDefault("RABBITMQ_PORT", "5672"));
+    private static final String RABBITMQ_USER = getEnvOrDefault("RABBITMQ_USER", "admin");
+    private static final String RABBITMQ_PASSWORD = getEnvOrDefault("RABBITMQ_PASSWORD", "admin");
+    private static final String INCIDENT_QUEUE = getEnvOrDefault("RABBITMQ_QUEUE", "incidents.in");
 
     private final ConnectionFactory factory;
     private final Gson gson;
+
+    /**
+     * Récupère une variable d'environnement avec valeur par défaut
+     */
+    private static String getEnvOrDefault(String key, String defaultValue) {
+        String value = System.getenv(key);
+        return (value != null && !value.isEmpty()) ? value : defaultValue;
+    }
 
     public RabbitMQPublisher() {
         this.factory = new ConnectionFactory();
@@ -30,6 +41,8 @@ public class RabbitMQPublisher {
         this.factory.setUsername(RABBITMQ_USER);
         this.factory.setPassword(RABBITMQ_PASSWORD);
         this.gson = new Gson();
+
+        System.out.println("[RabbitMQ] Connecting to " + RABBITMQ_HOST + ":" + RABBITMQ_PORT + " as " + RABBITMQ_USER);
     }
 
     /**

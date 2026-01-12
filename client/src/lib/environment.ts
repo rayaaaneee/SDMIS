@@ -93,6 +93,13 @@ export const isGoogleMapsEnabled = (): boolean => {
 };
 
 // =============================================================================
+// Auth Redirect Configuration
+// - Front route to use when redirecting unauthenticated users
+// - Default: "/signin" (avoid using "/auth/*" which may be proxied to Keycloak)
+// =============================================================================
+export const AUTH_REDIRECT_URL = optionalString(import.meta.env.VITE_AUTH_REDIRECT_URL, "/signin");
+
+// =============================================================================
 // WebSocket URL Builder
 // =============================================================================
 export const getWebSocketUrl = (): string => {

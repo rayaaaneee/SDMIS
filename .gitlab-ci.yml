@@ -155,4 +155,5 @@ variables:
         --build-arg VITE_KC_FRONT_CLIENT="$VITE_KC_FRONT_CLIENT" \
         --build-arg VITE_ADMIN_ROLE="$VITE_ADMIN_ROLE" \
         --build-arg VITE_GOOGLE_MAPS_API_KEY="$VITE_GOOGLE_MAPS_API_KEY" \
+        --build-arg VITE_AUTH_REDIRECT_URL="${VITE_AUTH_REDIRECT_URL}"
         ${KANIKO_FLAGS}

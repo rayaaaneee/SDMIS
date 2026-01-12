@@ -66,6 +66,9 @@ public class KeycloakTokenProvider {
         String username = getEnvOrProperty("KEYCLOAK_USERNAME", null);
         String password = getEnvOrProperty("KEYCLOAK_PASSWORD", null);
 
+        // Normalize baseUrl: ensure it ends with /auth for production
+        baseUrl = normalizeKeycloakBaseUrl(baseUrl);
+
         if (clientSecret != null && !clientSecret.isEmpty()) {
             System.out.println("🔐 Using client_credentials grant");
             return new KeycloakTokenProvider(baseUrl, realm, clientId, clientSecret);
@@ -76,6 +79,46 @@ public class KeycloakTokenProvider {
             throw new IllegalStateException(
                     "Either KEYCLOAK_CLIENT_SECRET or (KEYCLOAK_USERNAME + KEYCLOAK_PASSWORD) must be set");
         }
+    }
+
+    /**
+     * Normalize Keycloak base URL to ensure /auth is present
+     * Examples:
+     * - https://sdmis-cpe.duckdns.org -> https://sdmis-cpe.duckdns.org/auth
+     * - https://sdmis-cpe.duckdns.org/auth -> https://sdmis-cpe.duckdns.org/auth
+     * - http://localhost:8080 -> http://localhost:8080/auth (if Keycloak
+     * standalone)
+     * - http://localhost:8080/auth -> http://localhost:8080/auth
+     */
+    private static String normalizeKeycloakBaseUrl(String baseUrl) {
+        if (baseUrl == null || baseUrl.isEmpty()) {
+            throw new IllegalArgumentException("KEYCLOAK_BASE_URL cannot be null or empty");
+        }
+
+        // Remove trailing slash
+        baseUrl = baseUrl.replaceAll("/+$", "");
+
+        // If URL already ends with /auth, keep it as-is
+        if (baseUrl.endsWith("/auth")) {
+            System.out.println("✅ Keycloak URL already contains /auth: " + baseUrl);
+            return baseUrl;
+        }
+
+        // For localhost without /auth, add it (standard Keycloak setup)
+        if (baseUrl.contains("localhost") || baseUrl.contains("127.0.0.1")) {
+            baseUrl = baseUrl + "/auth";
+            System.out.println("✅ Added /auth to localhost URL: " + baseUrl);
+            return baseUrl;
+        }
+
+        // For production URLs (duckdns.org, etc.), REQUIRE /auth
+        if (!baseUrl.contains("/auth")) {
+            baseUrl = baseUrl + "/auth";
+            System.out.println("⚠️  Added /auth to production URL: " + baseUrl);
+            System.out.println("    Make sure Keycloak is accessible at this path!");
+        }
+
+        return baseUrl;
     }
 
     private static String getEnvOrProperty(String key, String defaultValue) {
@@ -109,6 +152,16 @@ public class KeycloakTokenProvider {
                 "%s/realms/%s/protocol/openid-connect/token",
                 keycloakBaseUrl, realm);
 
+        System.out.println("🔑 [Keycloak] Requesting token...");
+        System.out.println("   Method: POST");
+        System.out.println("   URL: " + tokenEndpoint);
+        System.out.println("   Realm: " + realm);
+        System.out.println("   Client ID: " + clientId);
+        System.out.println("   Grant Type: " + (clientSecret != null ? "client_credentials" : "password"));
+        if (username != null) {
+            System.out.println("   Username: " + username);
+        }
+
         URL url = new URL(tokenEndpoint);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
 
@@ -127,6 +180,8 @@ public class KeycloakTokenProvider {
                         "grant_type=client_credentials&client_id=%s&client_secret=%s",
                         URLEncoder.encode(clientId, "UTF-8"),
                         URLEncoder.encode(clientSecret, "UTF-8"));
+                System.out.println(
+                        "   Payload: grant_type=client_credentials&client_id=" + clientId + "&client_secret=[HIDDEN]");
             } else {
                 // password grant
                 formData = String.format(
@@ -134,6 +189,8 @@ public class KeycloakTokenProvider {
                         URLEncoder.encode(clientId, "UTF-8"),
                         URLEncoder.encode(username, "UTF-8"),
                         URLEncoder.encode(password, "UTF-8"));
+                System.out.println("   Payload: grant_type=password&client_id=" + clientId + "&username=" + username
+                        + "&password=[HIDDEN]");
             }
 
             // Send request
@@ -143,6 +200,7 @@ public class KeycloakTokenProvider {
             }
 
             int responseCode = conn.getResponseCode();
+            System.out.println("   Response Code: " + responseCode);
 
             if (responseCode == 200) {
                 // Parse JSON response
@@ -156,6 +214,9 @@ public class KeycloakTokenProvider {
                 System.out.println("✅ Keycloak token obtained successfully (expires in " + expiresIn + "s)");
             } else {
                 String errorResponse = readErrorResponse(conn);
+                System.err.println("❌ Failed to obtain token");
+                System.err.println("   Status: " + responseCode);
+                System.err.println("   Response: " + errorResponse);
                 throw new IOException(
                         "Failed to obtain Keycloak token. HTTP " + responseCode + ": " + errorResponse);
             }
