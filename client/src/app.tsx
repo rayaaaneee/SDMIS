@@ -46,8 +46,10 @@ const App = () => {
     const isDebugPage = location.pathname === "/auth/debug";
     const isDevelopment = import.meta.env.DEV;
 
-    // Show menu if: authenticated AND (not on auth route OR on debug page in dev mode)
-    const shouldShowMenu = isAuthenticated && (!isAuthRoute || (isDebugPage && isDevelopment));
+    // Show menu if: authenticated AND 2FA verified AND (not on auth route OR on debug page in dev mode)
+    const shouldShowMenu = isAuthenticated &&
+        (!requires2FA || is2FAVerified) &&
+        (!isAuthRoute || (isDebugPage && isDevelopment));
 
     if (isLoading) {
         return (

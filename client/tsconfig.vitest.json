@@ -1,0 +1,19 @@
+{
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "extends": "./tsconfig.app.json",
+    "compilerOptions": {
+        "types": [
+            "vitest/globals",
+            "node"
+        ],
+        "jsx": "react-jsx",
+        "noEmit": true
+    },
+    "include": [
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+        "src/**/*.spec.ts",
+        "src/**/*.spec.tsx",
+        "src/test/setup.ts"
+    ]
+}
