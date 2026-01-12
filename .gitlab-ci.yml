@@ -52,7 +52,7 @@ variables:
   script:
     - npm run lint
     - npm run type-check
-    - npm run test:run
+    - npx vitest run
   cache:
     key: "$CI_COMMIT_REF_SLUG"
     paths:
