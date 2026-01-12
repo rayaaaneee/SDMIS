@@ -237,7 +237,7 @@ const NavBar: FC = () => {
                             fontWeight: 'bold',
                         }}
                     >
-                        {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
+                        {(user?.username || user?.name || 'U').charAt(0).toUpperCase()}
                     </Avatar>
                     
                     <Box sx={{ flex: 1 }}>

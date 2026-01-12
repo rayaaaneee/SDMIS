@@ -158,6 +158,10 @@ const Profile = () => {
     const [twoFAError, setTwoFAError] = useState<string | null>(null);
     const [twoFALoading, setTwoFALoading] = useState(false);
     const [twoFAStep, setTwoFAStep] = useState<"initial" | "setup" | "verify">("initial");
+    
+    // Recovery codes state
+    const [recoveryCodesDialogOpen, setRecoveryCodesDialogOpen] = useState(false);
+    const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
 
     // Delete profile picture dialog state
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -513,6 +517,13 @@ const Profile = () => {
             if (result.success === "true") {
                 setTwoFAEnabled(true);
                 setTwoFADialogOpen(false);
+                
+                // Store recovery codes and show them to user
+                if (result.recoveryCodes && result.recoveryCodes.length > 0) {
+                    setRecoveryCodes(result.recoveryCodes);
+                    setRecoveryCodesDialogOpen(true);
+                }
+                
                 showSuccess(result.message || "Two-factor authentication enabled successfully!");
             } else {
                 setTwoFAError(result.message || "Invalid code. Please try again.");
@@ -1069,9 +1080,7 @@ const Profile = () => {
                                             </Alert>
                                             <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
                                                 <img
-                                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                                                        twoFAData.qrCode
-                                                    )}`}
+                                                    src={twoFAData.qrCode}
                                                     alt="QR Code"
                                                     style={{ maxWidth: "200px" }}
                                                 />
@@ -1384,6 +1393,86 @@ const Profile = () => {
                                 </Box>
                             )}
                         </Box>
+                    </Dialog>
+
+                    {/* Recovery Codes Dialog */}
+                    <Dialog
+                        open={recoveryCodesDialogOpen}
+                        onClose={() => setRecoveryCodesDialogOpen(false)}
+                        maxWidth="sm"
+                        fullWidth
+                    >
+                        <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white', pb: 2 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <SecurityIcon />
+                                <Typography variant="h6" component="span">
+                                    Codes de récupération 2FA
+                                </Typography>
+                            </Box>
+                        </DialogTitle>
+                        <DialogContent sx={{ mt: 3 }}>
+                            <Alert severity="warning" sx={{ mb: 3 }}>
+                                <Typography variant="body2" fontWeight={600} gutterBottom>
+                                    ⚠️ Important : Sauvegardez ces codes maintenant !
+                                </Typography>
+                                <Typography variant="body2">
+                                    Ces codes ne seront affichés qu'une seule fois. Si vous perdez l'accès à votre 
+                                    application d'authentification, vous pourrez utiliser ces codes pour vous connecter.
+                                    Chaque code ne peut être utilisé qu'une seule fois.
+                                </Typography>
+                            </Alert>
+                            
+                            <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
+                                <Stack spacing={1}>
+                                    {recoveryCodes.map((code, index) => (
+                                        <Box
+                                            key={index}
+                                            sx={{
+                                                p: 1.5,
+                                                bgcolor: 'white',
+                                                borderRadius: 1,
+                                                border: '1px solid',
+                                                borderColor: 'divider',
+                                                fontFamily: 'monospace',
+                                                fontSize: '1.1rem',
+                                                textAlign: 'center',
+                                                fontWeight: 600,
+                                                letterSpacing: '0.1em',
+                                            }}
+                                        >
+                                            {code}
+                                        </Box>
+                                    ))}
+                                </Stack>
+                            </Paper>
+
+                            <Box sx={{ mt: 2, p: 2, bgcolor: 'info.lighter', borderRadius: 1 }}>
+                                <Typography variant="caption" color="info.dark">
+                                    💡 <strong>Conseil :</strong> Imprimez ces codes ou sauvegardez-les dans un endroit sûr 
+                                    (gestionnaire de mots de passe, coffre-fort numérique, etc.).
+                                </Typography>
+                            </Box>
+                        </DialogContent>
+                        <DialogActions sx={{ px: 3, pb: 3 }}>
+                            <Button
+                                variant="outlined"
+                                onClick={() => {
+                                    const text = recoveryCodes.join('\n');
+                                    navigator.clipboard.writeText(text);
+                                    showSuccess('Codes copiés dans le presse-papiers !');
+                                }}
+                                startIcon={<CheckIcon />}
+                            >
+                                Copier tous les codes
+                            </Button>
+                            <Button
+                                variant="contained"
+                                onClick={() => setRecoveryCodesDialogOpen(false)}
+                                color="primary"
+                            >
+                                J'ai sauvegardé mes codes
+                            </Button>
+                        </DialogActions>
                     </Dialog>
 
                     {/* Snackbar for notifications */}

@@ -24,6 +24,9 @@ describe('useAuth', () => {
         login: vi.fn(),
         logout: vi.fn(),
         refreshUser: vi.fn().mockResolvedValue(undefined),
+        requires2FA: false,
+        is2FAVerified: false,
+        complete2FA: vi.fn(),
     };
 
     it('should throw error when used outside AuthProvider', () => {

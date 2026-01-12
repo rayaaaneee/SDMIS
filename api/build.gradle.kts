@@ -32,6 +32,9 @@ dependencies {
 	// Keycloak Admin Client (version must match Keycloak server version)
 	implementation("org.keycloak:keycloak-admin-client:26.0.5")
 	
+	// TOTP (Time-based One-Time Password) for 2FA
+	implementation("dev.samstevens.totp:totp:1.7.1")
+	
 	implementation("org.springframework.security:spring-security-oauth2-jose")
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("com.fasterxml.jackson.core:jackson-annotations")
