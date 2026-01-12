@@ -1,5 +1,5 @@
 import type { User } from "@/model/user";
-import { createContext, useContext } from "react";
+import { createContext } from "react";
 
 export interface AuthContextType {
     isAuthenticated: boolean;
@@ -9,14 +9,10 @@ export interface AuthContextType {
     login: () => void;
     logout: () => void;
     refreshUser: () => Promise<void>;
+    // 2FA state
+    requires2FA: boolean;
+    is2FAVerified: boolean;
+    complete2FA: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error("useAuth must be used within AuthProvider");
-    }
-    return context;
-};

@@ -10,7 +10,6 @@ import {
     Marker,
     TrafficLayer,
     Autocomplete,
-    OverlayView,
     useJsApiLoader,
 } from "@react-google-maps/api";
 
@@ -39,7 +38,7 @@ import { useRoutes, type CalculatedRoute } from "./utils/useRoutes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
 import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab } from "@mui/material";
-import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon, Warning as WarningIcon } from "@mui/icons-material";
+import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, ErrorOutline as ErrorIcon, Warning as WarningIcon } from "@mui/icons-material";
 import type { Position, MapMarkerPosition } from "@/types/domain";
 import { GOOGLE_MAPS_API_KEY, isGoogleMapsEnabled } from "@/lib/environment";
 
@@ -69,9 +68,7 @@ const MapView: FC = () => {
         []
     );
 
-    const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(null);
-
-    const { activeIncidents, historyIncidents } = useIncidents();
+    const { activeIncidents, historyIncidents, refetch: refetchIncidents } = useIncidents();
     const { casernes } = useCasernes();
     const { vehicles, refetch: refetchVehicles } = useVehicles();
     const { updateVehiclePosition } = useVehiclePositions();
@@ -174,8 +171,8 @@ const MapView: FC = () => {
         const p = ac.getPlace();
         if (!p?.geometry?.location) {
             showModal(
-                "Search Error",
-                "No details available for this entry."
+                "Erreur de recherche",
+                "Aucun détail disponible pour cette entrée."
             );
             return;
         }
@@ -187,8 +184,6 @@ const MapView: FC = () => {
             map.setCenter({ lat: loc.lat(), lng: loc.lng() });
             map.setZoom(17);
         }
-
-        setPlace(p);
     }, [showModal]);
 
     const handleSelectIncident = useCallback((inc: Incident) => {
@@ -210,8 +205,9 @@ const MapView: FC = () => {
 
     const handleIncidentCreated = useCallback((incident: Incident) => {
         console.log('✅ Incident créé avec succès:', incident);
-        // L'incident sera automatiquement ajouté via le WebSocket
-    }, []);
+        // Rafraîchir la liste des incidents immédiatement
+        refetchIncidents();
+    }, [refetchIncidents]);
 
     const handleVehicleCreated = useCallback((vehicle: Vehicle) => {
         console.log('✅ Véhicule créé avec succès:', vehicle);
@@ -576,7 +572,7 @@ const MapView: FC = () => {
                                 defaultValue=""
                                 inputRef={autocompleteInputRef}
                                 fullWidth
-                                placeholder="Search a place..."
+                                placeholder="Rechercher un lieu..."
                                 variant="outlined"
                                 InputProps={{
                                     startAdornment: (
@@ -708,21 +704,6 @@ const MapView: FC = () => {
                                 />
                             )
                     )}
-
-                {place && place.geometry?.location && (
-                    <OverlayView
-                        position={{ lat: place.geometry.location.lat(), lng: place.geometry.location.lng() }}
-                        mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
-                    >
-                        <div className="relative bg-white p-4 rounded-lg shadow-lg">
-                            <CloseIcon
-                                className="absolute top-2 right-2 cursor-pointer"
-                                onClick={() => setPlace(null)}
-                            />
-                            <strong>{place.name}</strong>
-                        </div>
-                    </OverlayView>
-                )}
 
                 {showTraffic && <TrafficLayer />}
 

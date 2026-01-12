@@ -100,7 +100,7 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
         return (
             <Box sx={{ p: { xs: 1.5, sm: 2 }, textAlign: "center" }}>
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
-                    No teams available
+                    Aucune équipe disponible
                 </Typography>
             </Box>
         );
@@ -123,9 +123,9 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                 />
                             </TableCell>
                             <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>ID</TableCell>
-                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Radio Name</TableCell>
-                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Status</TableCell>
-                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Availability</TableCell>
+                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Nom Radio</TableCell>
+                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Statut</TableCell>
+                            <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, fontWeight: 600 }}>Disponibilité</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -153,11 +153,11 @@ export const AffectTeamTable = forwardRef<AffectTeamTableHandle, AffectTeamTable
                                 <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                                     {team.availability ? (
                                         <Typography variant="body2" sx={{ color: "green", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                                            ✓ Available
+                                            ✓ Disponible
                                         </Typography>
                                     ) : (
                                         <Typography variant="body2" sx={{ color: "red", fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                                            ✗ Busy
+                                            ✗ Occupé
                                         </Typography>
                                     )}
                                 </TableCell>

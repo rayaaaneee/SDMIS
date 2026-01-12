@@ -10,6 +10,8 @@ import org.springframework.validation.annotation.Validated
 import org.springframework.core.io.InputStreamResource
 import sdmis.com.web_api.services.KeycloakAdminService
 import sdmis.com.web_api.services.ProfilePictureService
+import sdmis.com.web_api.services.TotpService
+import sdmis.com.web_api.services.RecoveryCodeService
 import jakarta.validation.Valid
 import jakarta.validation.constraints.*
 
@@ -19,7 +21,9 @@ data class UserProfileResponse(
     val name: String?,
     val firstName: String?,
     val lastName: String?,
-    val profilePictureUrl: String?
+    val profilePictureUrl: String?,
+    val roles: List<String>,
+    val createdAt: Long?
 )
 
 data class UpdateProfileRequest(
@@ -62,7 +66,9 @@ data class Verify2FARequest(
 @Validated
 class UserController(
     private val keycloakAdminService: KeycloakAdminService,
-    private val profilePictureService: ProfilePictureService
+    private val profilePictureService: ProfilePictureService,
+    private val totpService: TotpService,
+    private val recoveryCodeService: RecoveryCodeService
 ) {
 
     @GetMapping("/profile")
@@ -77,13 +83,24 @@ class UserController(
             null
         }
 
+        // Extract roles from resource_access (client roles)
+        val resourceAccess = jwt.claims["resource_access"] as? Map<*, *>
+        val clientAccess = resourceAccess?.get("sdmis-frontend") as? Map<*, *>
+        val clientRoles = (clientAccess?.get("roles") as? Collection<*>)
+            ?.filterIsInstance<String>() ?: emptyList()
+        
+        // Get account creation time from auth_time or iat claim
+        val createdAt = jwt.claims["auth_time"] as? Long
+
         return UserProfileResponse(
             username = username,
             email = jwt.claims["email"] as? String,
             name = jwt.claims["name"] as? String,
             firstName = jwt.claims["given_name"] as? String,
             lastName = jwt.claims["family_name"] as? String,
-            profilePictureUrl = profilePictureUrl
+            profilePictureUrl = profilePictureUrl,
+            roles = clientRoles,
+            createdAt = createdAt
         )
     }
 
@@ -144,79 +161,191 @@ class UserController(
     }
 
     @PostMapping("/2fa/enable")
-    fun enable2FA(authentication: Authentication): Enable2FAResponse {
-        // TODO: Implement Keycloak Admin API call to enable 2FA
-        // For now, return a mock QR code and secret
+    fun enable2FA(authentication: Authentication): ResponseEntity<Any> {
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
+        
+        println("🔐 2FA Enable request for user: $username")
 
-        // In a real implementation:
-        // 1. Generate TOTP secret
-        // 2. Register secret in Keycloak for this user
-        // 3. Generate QR code URL
-        // 4. Return QR code and secret
+        // Check if 2FA is already enabled
+        if (keycloakAdminService.is2FAEnabled(username)) {
+            return ResponseEntity.badRequest().body(mapOf(
+                "message" to "Two-factor authentication is already enabled"
+            ))
+        }
 
-        val mockSecret = "JBSWY3DPEHPK3PXP" // Base32 encoded secret
-        val qrCodeUrl = "otpauth://totp/SDMIS:$username?secret=$mockSecret&issuer=SDMIS"
+        // Generate new TOTP secret
+        val secret = totpService.generateSecret()
+        println("🔐 Generated secret for $username: ${secret.take(4)}...")
+        
+        // Generate QR code as data URL (base64 PNG image)
+        val qrCodeDataUrl = totpService.generateQrCodeDataUrl(username, secret)
+        
+        // Store the pending secret in Keycloak user attributes (for verification step)
+        val stored = keycloakAdminService.storePendingTotpSecret(username, secret)
+        println("🔐 Secret storage result for $username: $stored")
+        
+        if (!stored) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf(
+                "message" to "Failed to initialize 2FA setup. Please try again."
+            ))
+        }
+        
+        // Verify the secret was actually stored
+        val verifyStored = keycloakAdminService.getPendingTotpSecret(username)
+        println("🔐 Verification of stored secret: ${if (verifyStored != null) "SUCCESS" else "FAILED"}")
 
-        return Enable2FAResponse(
-            qrCode = qrCodeUrl,
-            secret = mockSecret,
-            message = "Scan this QR code with your authenticator app"
-        )
+        return ResponseEntity.ok(Enable2FAResponse(
+            qrCode = qrCodeDataUrl,
+            secret = secret,
+            message = "Scan this QR code with your authenticator app, then enter the 6-digit code to verify"
+        ))
     }
 
     @PostMapping("/2fa/verify")
     fun verify2FA(
-        @RequestBody request: Verify2FARequest,
+        @Valid @RequestBody request: Verify2FARequest,
         authentication: Authentication
-    ): Map<String, String> {
-        // TODO: Implement TOTP code verification
-        // For now, accept any 6-digit code
+    ): ResponseEntity<Map<String, Any>> {
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
+        
+        println("🔐 2FA Verification attempt for user: $username with code: ${request.code}")
 
-        if (request.code.length != 6 || !request.code.all { it.isDigit() }) {
-            return mapOf(
+        // Get the pending TOTP secret
+        val secret = keycloakAdminService.getPendingTotpSecret(username)
+        println("🔐 Retrieved pending secret for $username: ${if (secret != null) "found (${secret.take(4)}...)" else "NOT FOUND"}")
+        
+        if (secret == null) {
+            return ResponseEntity.badRequest().body(mapOf(
                 "success" to "false",
-                "message" to "Invalid code format. Please enter a 6-digit code."
-            )
+                "message" to "No pending 2FA setup found. Please start the setup process again."
+            ))
         }
 
-        // In a real implementation:
-        // 1. Verify the TOTP code against the secret
-        // 2. Enable 2FA in Keycloak if code is valid
-        // 3. Return success/failure
+        // Verify the TOTP code
+        val isValidCode = totpService.verifyCode(request.code, secret)
+        println("🔐 Code verification result: $isValidCode")
+        
+        if (!isValidCode) {
+            return ResponseEntity.badRequest().body(mapOf(
+                "success" to "false",
+                "message" to "Invalid verification code. Please check your authenticator app and try again."
+            ))
+        }
 
-        return mapOf(
+        // Generate recovery codes
+        val recoveryCodes = recoveryCodeService.generateRecoveryCodes()
+        val hashedCodes = recoveryCodes.map { recoveryCodeService.hashCode(it) }
+        println("🔐 Generated ${recoveryCodes.size} recovery codes for $username")
+
+        // Code is valid - configure TOTP in Keycloak with recovery codes
+        val configured = keycloakAdminService.configureTOTP(username, secret, request.code, hashedCodes)
+        if (!configured) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf(
+                "success" to "false",
+                "message" to "Failed to enable 2FA. Please try again."
+            ))
+        }
+
+        // Clear the pending secret
+        keycloakAdminService.clearPendingTotpSecret(username)
+
+        return ResponseEntity.ok(mapOf(
             "success" to "true",
-            "message" to "Two-factor authentication enabled successfully for user: $username"
-        )
+            "message" to "Two-factor authentication enabled successfully!",
+            "recoveryCodes" to recoveryCodes
+        ))
     }
 
     @PostMapping("/2fa/disable")
-    fun disable2FA(authentication: Authentication): Map<String, String> {
-        // TODO: Implement Keycloak Admin API call to disable 2FA
+    fun disable2FA(authentication: Authentication): ResponseEntity<Map<String, String>> {
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
 
-        // In a real implementation:
-        // 1. Remove 2FA configuration from Keycloak
-        // 2. Invalidate backup codes if any
+        // Check if 2FA is enabled
+        if (!keycloakAdminService.is2FAEnabled(username)) {
+            return ResponseEntity.badRequest().body(mapOf(
+                "message" to "Two-factor authentication is not enabled"
+            ))
+        }
 
-        return mapOf(
-            "message" to "Two-factor authentication disabled successfully for user: $username"
-        )
+        // Disable 2FA in Keycloak
+        val disabled = keycloakAdminService.disable2FA(username)
+        if (!disabled) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(mapOf(
+                "message" to "Failed to disable 2FA. Please try again."
+            ))
+        }
+
+        return ResponseEntity.ok(mapOf(
+            "message" to "Two-factor authentication disabled successfully"
+        ))
     }
 
     @GetMapping("/2fa/status")
     fun get2FAStatus(authentication: Authentication): Map<String, Boolean> {
-        // TODO: Check if 2FA is enabled for this user in Keycloak
-        // For now, return false (not enabled)
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        val isEnabled = keycloakAdminService.is2FAEnabled(username)
 
         return mapOf(
-            "enabled" to false
+            "enabled" to isEnabled
         )
+    }
+
+    @PostMapping("/2fa/login-verify")
+    fun verify2FALogin(
+        @Valid @RequestBody request: Verify2FARequest,
+        authentication: Authentication
+    ): ResponseEntity<Map<String, String>> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+        
+        println("🔐 2FA Login Verification for user: $username with code: ${request.code}")
+
+        // Both TOTP and recovery codes are 6 digits, try TOTP first then recovery
+        val cleanCode = request.code.trim()
+        
+        // Try TOTP code first
+        val secret = keycloakAdminService.getConfiguredTotpSecret(username)
+        
+        if (secret == null) {
+            println("❌ No TOTP secret configured for user: $username")
+            return ResponseEntity.badRequest().body(mapOf(
+                "success" to "false",
+                "message" to "No 2FA configuration found for this user."
+            ))
+        }
+
+        val isValidTotpCode = totpService.verifyCode(cleanCode, secret)
+        println("🔐 TOTP code verification result: $isValidTotpCode")
+        
+        if (isValidTotpCode) {
+            println("✅ 2FA Login Verification successful with TOTP for user: $username")
+            return ResponseEntity.ok(mapOf(
+                "success" to "true",
+                "message" to "Two-factor authentication verified successfully!"
+            ))
+        }
+        
+        // TOTP failed, try recovery code
+        val isValidRecoveryCode = keycloakAdminService.verifyAndConsumeRecoveryCode(username, cleanCode)
+        
+        if (isValidRecoveryCode) {
+            println("✅ 2FA Login Verification successful using recovery code for user: $username")
+            return ResponseEntity.ok(mapOf(
+                "success" to "true",
+                "message" to "Two-factor authentication verified successfully with recovery code!"
+            ))
+        }
+        
+        println("❌ Invalid code for user: $username")
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(mapOf(
+            "success" to "false",
+            "message" to "Invalid verification code. Please try again."
+        ))
     }
 
     @PostMapping("/profile-picture", consumes = ["multipart/form-data"])
