@@ -9,38 +9,42 @@ import os
 from datetime import datetime
 from dotenv import load_dotenv
 
-# Charger les variables d'environnement
+# Charger les variables du fichier .env
 load_dotenv()
 
-# === CONFIGURATION ===
-SERIAL_PORT = "COM4"  # Vérifiez votre port
+# ================= CONFIGURATION =================
+# SÉRIE
+SERIAL_PORT = "COM4"
 BAUD_RATE = 115200
+
+# API & KEYCLOAK
+# 🔴 CORRECTION : Route en anglais 'vehicles'
 API_BASE_URL = "http://localhost:8081/api"
 KEYCLOAK_URL = "http://localhost:8080"
 REALM = "sdmis-realm"
-
-# Identifiants Client
 CLIENT_ID = "sdmis-iot"
-CLIENT_SECRET = os.getenv("KEYCLOAK_CLIENT_SECRET")
+CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 
-# Configuration RabbitMQ
+# RABBITMQ
 RABBIT_HOST = "localhost"
 RABBIT_PORT = 5672
 RABBIT_USER = "admin"
 RABBIT_PASS = "admin"
 RABBIT_QUEUE = "incidents.in"
 
-# === ETAT GLOBAL ===
+# ================= DONNÉES MÉTIER =================
 vehicle_positions = {}
 current_token = None
 token_expiry = 0
 
-# === DICTIONNAIRES ===
+# 🔴 CORRECTION : Clés JSON en anglais (status, availability)
+# Note : Les valeurs (CASERNE, EN_MISSION) dépendent de vos Enums Java. 
+# Si elles ont aussi changé en anglais (ON_DUTY, AVAILABLE...), mettez-les à jour ici.
 STATUS_MAPPING = {
-    "0": {"statut": "CASERNE", "disponibilite": True},
-    "1": {"statut": "EN_MISSION", "disponibilite": False},
-    "2": {"statut": "EN_MISSION", "disponibilite": False},
-    "3": {"statut": "CASERNE", "disponibilite": True}
+    "0": {"status": "CASERNE", "availability": True},    # DISPO
+    "1": {"status": "EN_MISSION", "availability": False}, # INTERVENTION
+    "2": {"status": "EN_MISSION", "availability": False}, # HOPITAL
+    "3": {"status": "CASERNE", "availability": True}     # RETOUR BASE
 }
 
 RESOURCE_NAMES = {
@@ -49,83 +53,80 @@ RESOURCE_NAMES = {
     "12": "RENFORT_GRIMP", "13": "RENFORT_NRBC", "14": "RENFORT_INCENDIE"
 }
 
-# --- AUTHENTIFICATION ---
+# ================= AUTHENTIFICATION =================
 
 def get_valid_token():
-    """Tente de récupérer un token, retourne None si échec (mode dégradé)."""
     global current_token, token_expiry
-    
-    # Si on a un token valide, on le garde
     if current_token and time.time() < (token_expiry - 10):
         return current_token
 
     if not CLIENT_SECRET:
-        print("⚠️ [AUTH] Pas de CLIENT_SECRET dans .env -> Mode sans token")
+        print("❌ [AUTH] Pas de CLIENT_SECRET dans .env")
         return None
 
+    url = f"{KEYCLOAK_URL}/auth/realms/{REALM}/protocol/openid-connect/token"
+    
+    payload = {
+        "grant_type": "client_credentials",
+        "client_id": CLIENT_ID,
+        "client_secret": CLIENT_SECRET
+    }
+    
     try:
-        url = f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect/token"
-        payload = {
-            "grant_type": "client_credentials",
-            "client_id": CLIENT_ID,
-            "client_secret": CLIENT_SECRET
-        }
         r = requests.post(url, data=payload, timeout=2)
-        
         if r.status_code == 200:
             data = r.json()
             current_token = data["access_token"]
             token_expiry = time.time() + data["expires_in"]
-            # On n'affiche le succès qu'une fois pour ne pas spammer
             return current_token
         else:
-            # On affiche l'erreur mais on ne bloque pas le script
-            print(f"⚠️ [AUTH] Échec Keycloak ({r.status_code}) -> Mode sans token")
+            print(f"⚠️ [AUTH] Échec : {r.status_code} - {r.text}")
             return None
     except Exception as e:
-        print(f"⚠️ [AUTH] Erreur connexion ({e}) -> Mode sans token")
+        print(f"⚠️ [AUTH] Erreur connexion : {e}")
         return None
 
 def get_headers():
-    """Retourne les headers avec ou sans token."""
     token = get_valid_token()
     headers = {"Content-Type": "application/json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     return headers
 
-# --- API HTTP ---
+# ================= APPELS API HTTP (ROUTES MISES À JOUR) =================
 
 def send_position_api(vid, lat, lon):
-    url = f"{API_BASE_URL}/vehicules/{vid}/position"
+    # 🔴 CORRECTION : Route '/vehicles' au lieu de '/vehicules'
+    url = f"{API_BASE_URL}/vehicles/{vid}/position"
     payload = {"latitude": float(lat), "longitude": float(lon)}
     
     try:
-        # On utilise get_headers() qui marche même sans token
         r = requests.post(url, json=payload, headers=get_headers(), timeout=1)
         if r.status_code == 200:
             print(f"   ☁️ [API] Pos V-{vid} OK")
         elif r.status_code == 401:
-            print("   ⚠️ [API] 401 Unauthorized (Token invalide ou API sécurisée)")
+            print("   ⚠️ [API] 401 Token expiré")
             global current_token
-            current_token = None # Force le refresh pour la prochaine fois
+            current_token = None
         else:
-            print(f"   ⚠️ [API] Erreur {r.status_code}: {r.text}")
+            print(f"   ⚠️ [API] Erreur {r.status_code}")
     except Exception as e:
-        print(f"   ❌ [API] Erreur : {e}")
+        print(f"   ❌ [API] Exception : {e}")
 
 def update_status_api(vid, stat_code_str):
     config = STATUS_MAPPING.get(stat_code_str)
     if not config: return
 
-    url = f"{API_BASE_URL}/vehicules/{vid}/etat"
+    # 🔴 CORRECTION : Route '/vehicles' et endpoint '/status' (au lieu de /etat)
+    url = f"{API_BASE_URL}/vehicles/{vid}/status"
+    
     try:
         r = requests.put(url, json=config, headers=get_headers(), timeout=1)
         if r.status_code == 200:
-            print(f"   ☁️ [API] Statut V-{vid} -> {config['statut']}")
+            print(f"   ☁️ [API] Statut V-{vid} -> {config['status']}")
     except: pass
 
-# --- RABBITMQ ---
+# ================= RABBITMQ (CHAMPS ANGLAIS) =================
 
 def publish_rabbitmq_incident(incident_data):
     try:
@@ -133,12 +134,14 @@ def publish_rabbitmq_incident(incident_data):
         conn = pika.BlockingConnection(pika.ConnectionParameters(host=RABBIT_HOST, port=RABBIT_PORT, credentials=creds))
         ch = conn.channel()
         ch.queue_declare(queue=RABBIT_QUEUE, durable=True)
+        
         ch.basic_publish(exchange='', routing_key=RABBIT_QUEUE, body=json.dumps(incident_data))
-        print(f"   🐰 [RABBIT] Incident publié : {incident_data['type']}")
+        print(f"   🐰 [RABBIT] Renfort demandé : {incident_data['type']}")
         conn.close()
-    except Exception as e: print(f"   ❌ RabbitMQ: {e}")
+    except Exception as e:
+        print(f"   ❌ [RABBIT] Erreur: {e}")
 
-# --- PARSING ---
+# ================= TRAITEMENT DES DONNÉES =================
 
 def parse_line(line):
     line = line.strip()
@@ -147,6 +150,7 @@ def parse_line(line):
     match = re.search(r'[A-Z]{3,}', line)
     if not match: return
     clean_line = line[match.start():].strip()
+    
     parts = clean_line.split('|')
     msg_type = parts[0]
     
@@ -158,6 +162,7 @@ def parse_line(line):
 
     vid = data.get("VEHICULE", "?")
     
+    # --- 1. POSITION ---
     if msg_type == "POSITION":
         lat, lon = data.get("LATITUDE"), data.get("LONGITUDE")
         if lat and lon:
@@ -165,12 +170,14 @@ def parse_line(line):
             print(f"📍 [POS] V-{vid} | {lat}, {lon}")
             send_position_api(vid, lat, lon)
 
+    # --- 2. STATUT ---
     elif msg_type == "STATUT":
         stat = data.get("ETAT")
         info = data.get("INFO", "0")
         print(f"🔔 [STA] V-{vid} : Code {stat} (Info: {info})")
         update_status_api(vid, stat)
 
+    # --- 3. DEMANDE ---
     elif msg_type == "DEMANDE":
         code_str = data.get("RESSOURCE", "0")
         qte_val = int(data.get("QUANTITE", "0"))
@@ -178,11 +185,9 @@ def parse_line(line):
         real_qty = qte_val
         res_name = "INCONNU"
 
-        # Protection EAU : Si c'est explicitement de l'eau, on ne décode pas
         if code_str == "0" or code_str == "EAU":
             res_name = "EAU"
             real_qty = qte_val
-        # Sinon, si quantité > 100, on applique le hack des renforts
         elif qte_val >= 100:
             subtype = str(qte_val % 100)
             real_qty = qte_val // 100
@@ -194,40 +199,54 @@ def parse_line(line):
         
         if "RENFORT" in res_name:
             last_pos = vehicle_positions.get(vid, (45.7640, 4.8357))
+            
+            # 🔴 CORRECTION : Champs en anglais pour IncidentMessage.kt
+            # gravite -> severity, statut -> status
             publish_rabbitmq_incident({
                 "type": res_name.lower(),
                 "latitude": last_pos[0],
                 "longitude": last_pos[1],
-                "gravite": 1,
-                "severity": 1,
-                "statut": "NEW"
+                "severity": 1,      # Au lieu de gravite
+                "status": "NEW"     # Au lieu de statut (Si l'enum Java est NEW, sinon remettre SIGNALE ou EN_ATTENTE)
             })
+
+# ================= MAIN =================
 
 def connect_serial():
     try: return serial.Serial(SERIAL_PORT, BAUD_RATE, timeout=1)
     except:
-        print(f"❌ Erreur port {SERIAL_PORT}")
+        print(f"❌ Erreur ouverture port {SERIAL_PORT}")
         sys.exit(1)
 
 def main():
     ser = connect_serial()
     ser.reset_input_buffer()
-    print("🚀 Passerelle IoT Démarrée")
     
-    # Vérification initiale du secret
-    if CLIENT_SECRET:
-        print("✅ Secret trouvé dans .env")
+    print("-" * 50)
+    print("🚀 Passerelle IoT SDMIS (Version API Anglaise)")
+    print(f"📡 API:  {API_BASE_URL}/vehicles")
+    print("-" * 50)
+
+    if get_valid_token():
+        print("✅ Auth OK")
     else:
-        print("⚠️ Pas de secret dans .env -> Mode API non sécurisée uniquement")
+        print("⚠️ Auth échouée (Check .env)")
 
     while True:
         try:
             if ser.in_waiting > 0:
                 line = ser.readline().decode('utf-8', errors='ignore')
                 parse_line(line)
-            else: time.sleep(0.01)
-        except KeyboardInterrupt: break
-        except Exception as e: print(f"Erreur: {e}")
+            else:
+                time.sleep(0.01)
+        except KeyboardInterrupt:
+            print("\nArrêt...")
+            break
+        except Exception as e:
+            print(f"Erreur: {e}")
+            time.sleep(1)
+
+    ser.close()
 
 if __name__ == "__main__":
     main()
