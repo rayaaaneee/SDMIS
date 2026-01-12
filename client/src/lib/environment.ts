@@ -11,7 +11,9 @@
  * - VITE_API_BASE_URL     : API base URL. If empty, uses relative paths (same host)
  *                           Convention: should NOT include /api suffix
  *                           Example: https://domain (NOT https://domain/api)
- * - VITE_GOOGLE_MAPS_API_KEY : Google Maps API key (optional, maps disabled if missing)
+ * 
+ * NOTE: Google Maps API key is now served from backend (/api/config/maps-key)
+ * for security. See useGoogleMapsConfig hook instead of frontend environment vars.
  */
 
 const isDev = import.meta.env.DEV;
@@ -82,15 +84,10 @@ export const ADMIN_ROLE = requireString(
 // =============================================================================
 // Google Maps Configuration (OPTIONAL)
 // =============================================================================
-export const GOOGLE_MAPS_API_KEY = optionalString(import.meta.env.VITE_GOOGLE_MAPS_API_KEY, "");
-
-export const isGoogleMapsEnabled = (): boolean => {
-    const enabled = Boolean(GOOGLE_MAPS_API_KEY);
-    if (!enabled && !isDev) {
-        console.warn("[ENV] VITE_GOOGLE_MAPS_API_KEY is not set - Google Maps features disabled");
-    }
-    return enabled;
-};
+// NOTE: Google Maps API key is now fetched from backend (/api/config/maps-key)
+// instead of being embedded in frontend code for security reasons.
+// The backend serves the key only to authenticated/trusted requests.
+// =============================================================================
 
 // =============================================================================
 // Auth Redirect Configuration
