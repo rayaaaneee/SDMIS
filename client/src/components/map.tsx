@@ -38,9 +38,10 @@ import { useVehicleStatus } from "./utils/useVehicleStatus";
 import { useRoutes, type CalculatedRoute } from "./utils/useRoutes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
-import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab } from "@mui/material";
+import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab, AlertTitle } from "@mui/material";
 import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
 import type { Position, MapMarkerPosition } from "@/types/domain";
+import { useGoogleMapsConfig } from "@/hooks/useGoogleMapsConfig";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -51,7 +52,16 @@ const libraries: (
     "places" | "drawing" | "geometry" | "visualization"
 )[] = ["places"];
 
-const MapView: FC = () => {
+/**
+ * MapViewContent: The actual map component that uses useJsApiLoader
+ * This is a separate component so we can pass the API key as a prop
+ * and ensure useJsApiLoader is only called once the key is available
+ */
+interface MapViewContentProps {
+    apiKey: string;
+}
+
+const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
     const mapRef = useRef<google.maps.Map | null>(null);
     const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
     const autocompleteInputRef = useRef<HTMLInputElement | null>(null);
@@ -109,11 +119,10 @@ const MapView: FC = () => {
     const [patrolMode, setPatrolMode] = useState(false);
     const [vehicleToPatrol, setVehicleToPatrol] = useState<Vehicle | null>(null);
 
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
-
+    // Initialize Maps loader with the provided API key
     const { isLoaded, loadError } = useJsApiLoader({
         id: "sdmis-google-map",
-        googleMapsApiKey: apiKey,
+        googleMapsApiKey: mapsApiKey,
         libraries,
     });
 
@@ -819,6 +828,60 @@ const MapView: FC = () => {
             </GoogleMap>
         </>
     );
+};
+
+/**
+ * MapView: Wrapper component that fetches the Maps API key and renders MapViewContent
+ * This ensures useJsApiLoader is only called once the key is available
+ */
+const MapView: FC = () => {
+    const { apiKey, enabled: mapsEnabled, loading: configLoading, error: configError } = useGoogleMapsConfig();
+
+    // Loading state: waiting for config
+    if (configLoading) {
+        return (
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '100%',
+                    height: '100vh',
+                    gap: 3,
+                    bgcolor: 'background.default',
+                }}
+            >
+                <CircularProgress />
+                <Typography>Loading maps configuration...</Typography>
+            </Box>
+        );
+    }
+
+    // Error or not enabled
+    if (configError || !mapsEnabled || !apiKey) {
+        return (
+            <Box
+                sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '100%',
+                    height: '100vh',
+                    bgcolor: 'background.default',
+                }}
+            >
+                <Alert severity="warning" sx={{ maxWidth: '500px' }}>
+                    <AlertTitle>Google Maps not configured</AlertTitle>
+                    Google Maps functionality is currently unavailable.
+                    {configError && <Typography variant="caption">Error: {configError.message}</Typography>}
+                </Alert>
+            </Box>
+        );
+    }
+
+    // Render map with the loaded API key
+    return <MapViewContent apiKey={apiKey} />;
 };
 
 export default MapView;
