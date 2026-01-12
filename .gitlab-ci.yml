@@ -10,8 +10,6 @@ variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
   PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
-  CLIENT_ONLY: "true"
-  SKIP_API: "false"
 
 # ---------- TEST ----------
 "test:api":
@@ -21,10 +19,6 @@ variables:
     - name: postgres:16-alpine
       alias: database
   rules:
-    - if: '$CLIENT_ONLY == "true"'
-      when: never
-    - if: '$SKIP_API == "true"'
-      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
   variables:
@@ -50,10 +44,6 @@ variables:
   stage: test
   image: node:20-alpine
   rules:
-    - if: '$CLIENT_ONLY == "true"'
-      when: never
-    - if: '$SKIP_API == "true"'
-      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
   before_script:
@@ -88,13 +78,8 @@ variables:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CLIENT_ONLY == "true"'
-      when: never
-    - if: '$SKIP_API == "true"'
-      when: never
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
-  # On attend la fin des tests avant de builder
   needs: ["test:api", "test:client"]
   script:
     - *kaniko_auth
@@ -119,16 +104,10 @@ variables:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CLIENT_ONLY == "true"'
-      when: never
-    - if: '$SKIP_API == "true"'
-      when: on_success
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
-  # Sérialisation : keycloak après api (optionnel si api skippé)
   needs:
     - job: "build:api"
-      optional: true
   script:
     - *kaniko_auth
     - |
@@ -152,15 +131,10 @@ variables:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    # ✅ Pipeline client-only: ce job tourne même si les autres sont "never"
-    - if: '$CLIENT_ONLY == "true"'
-      when: on_success
     - if: '$CI_COMMIT_BRANCH'
       when: on_success
-  # En pipeline normal: client après keycloak. En client-only: on supprime le besoin.
   needs:
     - job: "build:keycloak"
-      optional: true
   script:
     - *kaniko_auth
     - |
