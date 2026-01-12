@@ -13,7 +13,9 @@ class RecoveryCodeService {
     companion object {
         const val CODE_LENGTH = 6
         const val NUMBER_OF_CODES = 4
-        private const val CHARACTERS = "0123456789"
+        // Alphanumeric characters (letters + digits) for recovery codes
+        // Excludes confusing characters: 0/O, 1/I/L
+        private const val CHARACTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
     }
 
     private val random = SecureRandom()
