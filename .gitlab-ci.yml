@@ -1,6 +1,6 @@
 default:
-  tags:
-    - local
+  tags: [local]
+  interruptible: true
 
 stages:
   - test
@@ -10,55 +10,42 @@ variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
   PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
+  # npm cache location
+  NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
 
-# ---------- TEST ----------
-"test:api":
-  stage: test
-  image: eclipse-temurin:21-jdk
-  services:
-    - name: postgres:16-alpine
-      alias: database
+workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: on_success
-  variables:
-    POSTGRES_DB: testdb
-    POSTGRES_USER: test
-    POSTGRES_PASSWORD: test
-    SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
-    SPRING_DATASOURCE_USERNAME: "test"
-    SPRING_DATASOURCE_PASSWORD: "test"
-  script:
-    - cd api
-    - chmod +x ./gradlew
-    - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
-    - ./gradlew test --no-daemon
-  artifacts:
-    when: always
-    reports:
-      junit: api/build/test-results/test/*.xml
-    paths:
-      - api/build/reports/tests/test/
+    - if: $CI_COMMIT_BRANCH
+      when: always
 
-"test:client":
-  stage: test
-  image: node:20-alpine
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: on_success
-  before_script:
-    - cd client
-    - npm ci
-  script:
-    - npm run lint
-    - npm run type-check
-    - npx vitest run
+# -------------------------
+# CACHES (réutilisables)
+# -------------------------
+.cache_npm: &cache_npm
   cache:
-    key: "$CI_COMMIT_REF_SLUG"
+    key:
+      files:
+        - client/package-lock.json
     paths:
-      - client/node_modules/
+      - .npm/
+    policy: pull-push
 
-# ---------- BUILD (Kaniko) ----------
+.cache_gradle: &cache_gradle
+  cache:
+    key:
+      files:
+        - api/gradle/wrapper/gradle-wrapper.properties
+        - api/gradle.properties
+    paths:
+      - api/.gradle/
+      - api/.gradle-wrapper/
+      - /root/.gradle/caches/
+      - /root/.gradle/wrapper/
+    policy: pull-push
+
+# -------------------------
+# AUTH KANIKO (réutilisable)
+# -------------------------
 .kaniko_auth: &kaniko_auth
   - mkdir -p /kaniko/.docker
   - |
@@ -73,14 +60,85 @@ variables:
     }
     EOF
 
-"build:api":
+# -------------------------
+# TEST API
+# -------------------------
+test:api:
+  stage: test
+  image: eclipse-temurin:21-jdk
+  services:
+    - name: postgres:16-alpine
+      alias: database
+  rules:
+    - changes:
+        - api/**/*
+        - .gitlab-ci.yml
+      when: on_success
+    - when: never
+  variables:
+    POSTGRES_DB: testdb
+    POSTGRES_USER: test
+    POSTGRES_PASSWORD: test
+    SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
+    SPRING_DATASOURCE_USERNAME: "test"
+    SPRING_DATASOURCE_PASSWORD: "test"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/api/.gradle"
+  <<: *cache_gradle
+  script:
+    - cd api
+    - chmod +x ./gradlew
+    - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
+    - ./gradlew test --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: api/build/test-results/test/*.xml
+    paths:
+      - api/build/reports/tests/test/
+
+# -------------------------
+# TEST CLIENT
+# -------------------------
+test:client:
+  stage: test
+  image: node:20-alpine
+  rules:
+    - changes:
+        - client/**/*
+        - .gitlab-ci.yml
+      when: on_success
+    - when: never
+  <<: *cache_npm
+  before_script:
+    - cd client
+    - npm ci
+  script:
+    - npm run lint
+    - npm run type-check
+    - npx vitest run
+  artifacts:
+    when: always
+    reports:
+      junit: client/junit.xml
+  # (optionnel) si tu configures vitest junit reporter
+
+# -------------------------
+# BUILD API (Kaniko)
+# -------------------------
+build:api:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CI_COMMIT_BRANCH'
+    - changes:
+        - api/**/*
+        - .gitlab-ci.yml
       when: on_success
+    - when: never
+  needs:
+    - job: test:api
+      optional: true
   script:
     - *kaniko_auth
     - |
@@ -98,14 +156,20 @@ variables:
         --destination "${CI_REGISTRY_IMAGE}/api:${TAG2}" \
         ${KANIKO_FLAGS}
 
-"build:keycloak":
+# -------------------------
+# BUILD KEYCLOAK (Kaniko)
+# -------------------------
+build:keycloak:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CI_COMMIT_BRANCH'
+    - changes:
+        - keycloak/**/*
+        - .gitlab-ci.yml
       when: on_success
+    - when: never
   script:
     - *kaniko_auth
     - |
@@ -123,16 +187,23 @@ variables:
         --destination "${CI_REGISTRY_IMAGE}/keycloak:${TAG2}" \
         ${KANIKO_FLAGS}
 
-"build:client":
+# -------------------------
+# BUILD CLIENT (Kaniko)
+# -------------------------
+build:client:
   stage: build
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CI_COMMIT_BRANCH'
+    - changes:
+        - client/**/*
+        - .gitlab-ci.yml
       when: on_success
+    - when: never
   needs:
-    - job: "test:client"
+    - job: test:client
+      optional: true
   script:
     - *kaniko_auth
     - |
