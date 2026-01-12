@@ -1,4 +1,4 @@
-package sdmis.com.web_api.config
+﻿package sdmis.com.web_api.config
 
 import jakarta.annotation.PostConstruct
 import org.springframework.beans.factory.annotation.Value
@@ -51,12 +51,24 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                // User endpoints require authentication (including profile pictures)
+                // WebSocket endpoints - no auth required
+                auth.requestMatchers("/api/ws/**").permitAll()
+                
+                // User endpoints require authentication
                 auth.requestMatchers("/api/user/**").authenticated()
-                // Permit GET and OPTIONS under /api/** explicitly
+                
+                // Public read-only endpoints
                 auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                 auth.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                auth.anyRequest().permitAll()
+                
+                // All write operations require authentication
+                auth.requestMatchers(HttpMethod.POST, "/api/**").authenticated()
+                auth.requestMatchers(HttpMethod.PUT, "/api/**").authenticated()
+                auth.requestMatchers(HttpMethod.PATCH, "/api/**").authenticated()
+                auth.requestMatchers(HttpMethod.DELETE, "/api/**").authenticated()
+                
+                // Deny anything else
+                auth.anyRequest().denyAll()
             }
             .oauth2ResourceServer { oauth2 ->
                 oauth2.jwt { jwt ->
