@@ -16,9 +16,7 @@ import {
   Checkbox,
 } from '@mui/material';
 import {
-  Star as StarIcon,
   Route as RouteIcon,
-  LocalFireDepartment as FireIcon,
   LocalHospital as MedicalIcon,
   Psychology as BrainIcon,
 } from '@mui/icons-material';
@@ -28,9 +26,9 @@ import { useVehicleStatus } from './utils/useVehicleStatus';
 import { getVehicleTypeLabel } from './utils/vehicleIcons';
 import { postWithAuth } from '@/lib/fetchWithAuth';
 import { getApiUrl } from '@/lib/apiConfig';
-import { analyzeIncidentWithDecisionEngine, type DecisionEngineResponse } from '@/services/decisionEngine';
-import type { Vehicle } from './utils/useVehicles';
-import type { Incident } from './incidents-sidebar';
+import { analyzeIncidentWithDecisionEngine, normalizeIncidentForAnalysis, normalizeAvailableVehicles, type DecisionEngineResponse } from '@/services/decisionEngine';
+import type { Vehicle } from '@/types/domain';
+import type { Incident } from '@/types/domain';
 
 interface Props {
   open: boolean;
@@ -72,16 +70,15 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
         console.log('🚀 [DEBUG] Incident:', incident);
         console.log('🚀 [DEBUG] Available vehicles:', availableVehicles);
 
-        if (!incident || !incident.latitude || !incident.longitude) {
-          console.error('❌ [DEBUG] Position de l\'incident manquante');
-          setError('Position de l\'incident manquante');
+        if (!incident || incident.latitude == null || incident.longitude == null || !incident.id || !incident.type) {
+          console.error('❌ [DEBUG] Incident validation failed: missing required fields');
+          setError('Incident missing required fields (id, latitude, longitude, type)');
           return;
         }
 
         const validVehicles = availableVehicles.filter(v =>
           v.id && v.latitude && v.longitude &&
-          (v.status === 'CASERNE' || v.status === 'PATROUILLE') &&
-          v.status !== 'EN_ROUTE' && v.status !== 'SUR_INTERVENTION' && v.status !== 'MAINTENANCE' && v.status !== 'BUSY'
+          (v.status === 'CASERNE' || v.status === 'PATROUILLE')
         );
 
         console.log('🚀 [DEBUG] Valid vehicles:', validVehicles);
@@ -98,8 +95,12 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
         try {
           console.log('🧠 [DEBUG] Appel Decision Engine...');
 
+          // Normalize data for decision engine
+          const normalizedIncident = normalizeIncidentForAnalysis(incident);
+          const normalizedVehicles = normalizeAvailableVehicles(validVehicles);
+
           // Appeler le decision-engine
-          const result = await analyzeIncidentWithDecisionEngine(incident, validVehicles);
+          const result = await analyzeIncidentWithDecisionEngine(normalizedIncident, normalizedVehicles);
           console.log('✅ [DEBUG] Résultat Decision Engine:', result);
 
           setDecisionResult(result);
@@ -185,7 +186,7 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
 
       analyze();
     }
-  }, [open, incident?.id, availableVehicles.length]); // Dépendances minimales
+  }, [open, incident, availableVehicles, calculateRoute, decisionResult, calculatingRoutes, onRouteDisplay]); // Dépendances complètes
 
   const handleVehicleToggle = useCallback((vehicleId: number) => {
     setSelectedVehicles(prev => {
@@ -213,7 +214,7 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
       if (onRouteDisplay) {
         const selectedRoutes = Array.from(selectedVehicles)
           .map(vehicleId => routes.get(vehicleId))
-          .filter(route => route !== undefined) as any[];
+          .filter(route => route !== undefined) as CalculatedRoute[];
 
         console.log('🗺️ Affichage des routes sélectionnées:', selectedRoutes.length);
         onRouteDisplay(selectedRoutes);
@@ -291,7 +292,14 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
         onAssignmentComplete();
       }
 
-      handleClose(true); // Garder les routes visibles après affectation réussie
+      // Reset states instead of calling handleClose to avoid circular dependency
+      setDecisionResult(null);
+      setSelectedVehicles(new Set());
+      setError(null);
+      setCalculatingRoutes(false);
+      setAssigning(false);
+      setShowAllVehicles(false);
+      // Don't clear routes - handleClose will be called when dialog closes naturally
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de l\'affectation');
       console.error('❌ Erreur affectation:', err);
@@ -321,7 +329,7 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
     setAssigning(false);
     setShowAllVehicles(false);
     onClose();
-  }, [incident?.status, onRouteDisplay, onClose]);
+  }, [incident, onRouteDisplay, onClose]);
 
   const getIncidentRequirements = useCallback(() => {
     if (!decisionResult) return null;

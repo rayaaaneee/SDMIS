@@ -33,15 +33,14 @@ import { useCasernes } from "./utils/useCasernes";
 import type { Caserne } from "@/types/domain";
 import { useVehicles } from "./utils/useVehicles";
 import type { Vehicle } from "@/types/domain";
+import type { CalculatedRoute } from "./utils/useRoutes";
 import { useVehiclePositions } from "./utils/useVehiclePositions";
 import { useVehicleStatus } from "./utils/useVehicleStatus";
-import { useRoutes, type CalculatedRoute } from "./utils/useRoutes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
 import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab } from "@mui/material";
 import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
 import type { Position, MapMarkerPosition } from "@/types/domain";
-import { getApiUrl } from "@/lib/apiConfig";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -76,7 +75,6 @@ const MapView: FC = () => {
     const { vehicles, refetch: refetchVehicles } = useVehicles();
     const { updateVehiclePosition } = useVehiclePositions();
     const { setVehicleToPatrol: setVehicleToPatrolStatus } = useVehicleStatus();
-    const { routes, addRoute } = useRoutes();
 
     const [incidentIconMap, setIncidentIconMap] =
         useState<Map<string, google.maps.Icon> | null>(null);
@@ -112,7 +110,7 @@ const MapView: FC = () => {
     const [vehicleToPatrol, setVehicleToPatrol] = useState<Vehicle | null>(null);
 
     // État pour l'affichage des routes
-    const [displayedRoutes, setDisplayedRoutes] = useState<any[]>([]);
+    const [displayedRoutes, setDisplayedRoutes] = useState<CalculatedRoute[]>([]);
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
 
@@ -221,40 +219,40 @@ const MapView: FC = () => {
         refetchVehicles();
     }, [refetchVehicles]);
 
-    const handleIncidentPositionUpdate = useCallback(async (incidentId: number, lat: number, lng: number) => {
-        try {
-            // Utiliser l'endpoint PUT standard pour l'instant
-            const incident = activeIncidents.find(i => i.id === incidentId);
-            if (incident) {
-                const updatedIncident = {
-                    ...incident,
-                    latitude: lat,
-                    longitude: lng
-                };
+    // const handleIncidentPositionUpdate = useCallback(async (incidentId: number, lat: number, lng: number) => {
+    //     try {
+    //         // Utiliser l'endpoint PUT standard pour l'instant
+    //         const incident = activeIncidents.find(i => i.id === incidentId);
+    //         if (incident) {
+    //             const updatedIncident = {
+    //                 ...incident,
+    //                 latitude: lat,
+    //                 longitude: lng
+    //             };
 
-                // Utiliser l'endpoint PUT standard
-                const response = await fetch(getApiUrl(`/api/incidents/${incidentId}`), {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(updatedIncident)
-                });
+    //             // Utiliser l'endpoint PUT standard
+    //             const response = await fetch(getApiUrl(`/api/incidents/${incidentId}`), {
+    //                 method: 'PUT',
+    //                 headers: {
+    //                     'Content-Type': 'application/json',
+    //                 },
+    //                 body: JSON.stringify(updatedIncident)
+    //             });
 
-                if (response.ok) {
-                    console.log('✅ Position incident mise à jour');
-                } else {
-                    throw new Error('Erreur API');
-                }
-            }
-        } catch (err) {
-            console.error('❌ Erreur mise à jour position incident:', err);
-            showModal(
-                "Erreur",
-                "Impossible de mettre à jour la position de l'incident."
-            );
-        }
-    }, [activeIncidents, showModal]);
+    //             if (response.ok) {
+    //                 console.log('✅ Position incident mise à jour');
+    //             } else {
+    //                 throw new Error('Erreur API');
+    //             }
+    //         }
+    //     } catch (err) {
+    //         console.error('❌ Erreur mise à jour position incident:', err);
+    //         showModal(
+    //             "Erreur",
+    //             "Impossible de mettre à jour la position de l'incident."
+    //         );
+    //     }
+    // }, [activeIncidents, showModal]);
 
     const handleVehiclePositionUpdate = useCallback(async (vehicleId: number, lat: number, lng: number) => {
         try {
@@ -333,60 +331,33 @@ const MapView: FC = () => {
         setAssignmentDialogOpen(true);
     }, []);
 
-    const handleVehicleAssignment = useCallback(async (vehicleId: number, incidentId: number, route: CalculatedRoute) => {
-        try {
-            console.log(`🚒 Affectation véhicule ${vehicleId} → incident ${incidentId}`);
+    // const handleVehicleAssignment = useCallback(async (vehicleId: number, incidentId: number, route: CalculatedRoute) => {
+    //     try {
+    //         console.log(`🚒 Affectation véhicule ${vehicleId} → incident ${incidentId}`);
 
-            // Ajouter la route à l'affichage
-            addRoute(route);
+    //         // Ajouter la route à l'affichage
+    //         addRoute(route);
 
-            // 🆕 Envoyer la route à l'API pour la simulation Java
-            const routeData = {
-                vehicleId: route.vehicleId,
-                incidentId: route.incidentId,
-                waypoints: route.waypoints.map(wp => ({
-                    lat: wp.lat,
-                    lng: wp.lng
-                })),
-                distanceMeters: route.info.distanceValue,
-                durationSeconds: route.info.durationValue
-            };
-
-            console.log('📤 Envoi de la route à l\'API...', {
-                vehicleId,
-                waypointsCount: routeData.waypoints.length,
-                distance: `${(routeData.distanceMeters / 1000).toFixed(2)} km`,
-                duration: `${Math.round(routeData.durationSeconds / 60)} min`
-            });
-
-            const response = await fetch(getApiUrl(`/api/vehicles/${vehicleId}/route`), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(routeData)
-            });
-
-            if (!response.ok) {
-                throw new Error(`Erreur API: ${response.status}`);
-            }
-
-            const result = await response.json();
-            console.log('✅ Route envoyée à la simulation Java:', result);
+            // Ici, on pourrait appeler l'API pour enregistrer l'affectation
+            // await postWithAuth(getApiUrl('/api/interventions'), {
+            //   incident_id: incidentId,
+            //   vehicule_ids: [vehicleId],
+            //   decision_auto: false,
+            // });
 
             showModal(
                 "Affectation Réussie",
-                `Véhicule ${vehicleId} affecté à l'incident ${incidentId}.\n\nLa simulation Java va suivre l'itinéraire calculé:\n• ${route.waypoints.length} points de passage\n• Distance: ${route.info.distance}\n• Durée estimée: ${route.info.duration}`
+                `Véhicule ${vehicleId} affecté à l'incident ${incidentId}. Trajectoire affichée sur la carte.`
             );
 
-        } catch (err) {
-            console.error('❌ Erreur affectation:', err);
-            showModal(
-                "Erreur",
-                "Impossible d'affecter le véhicule à l'incident."
-            );
-        }
-    }, [addRoute, showModal]);
+    //     } catch (err) {
+    //         console.error('❌ Erreur affectation:', err);
+    //         showModal(
+    //             "Erreur",
+    //             "Impossible d'affecter le véhicule à l'incident."
+    //         );
+    //     }
+    // }, [addRoute, showModal]);
 
     const handleCaserneClick = useCallback((caserne: Caserne) => {
         setSelectedCaserne(caserne);
