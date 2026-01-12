@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 
 import Home from "./pages/home";
 import Dashboard from "./pages/dashboard";
@@ -16,7 +16,6 @@ import Admin from "./pages/admin";
 import NotFound from "./pages/not-found";
 import Forbidden from "./pages/forbidden";
 import SignIn from "./pages/auth/signin";
-import AuthDebug from "./pages/auth/debug";
 import ApiTest from "./pages/api-test";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import { ADMIN_ROLE } from "./lib/environment";
@@ -24,12 +23,9 @@ import { ADMIN_ROLE } from "./lib/environment";
 const Router = () => {
     return (
         <Routes>
-            {/* Home route */}
             <Route path="/" element={<Home />} />
 
-            {/* Dashboard routes */}
             <Route path="/dashboard" element={<Dashboard />} />
-
             <Route path="/dashboard/incidents" element={<DashboardIncidents />} />
             <Route path="/dashboard/incident/:id" element={<IncidentDetail />} />
 
@@ -45,10 +41,8 @@ const Router = () => {
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/notifications/history" element={<Notifications />} />
 
-            {/* Profile route */}
             <Route path="/profile" element={<Profile />} />
 
-            {/* Protected Admin Route - requires admin role from environment */}
             <Route
                 path="/admin"
                 element={
@@ -58,17 +52,12 @@ const Router = () => {
                 }
             />
 
-            {/* Authentication routes */}
+            {/* Auth (frontend) */}
             <Route path="/signin" element={<SignIn />} />
-            {/* Legacy alias to avoid 404s if old links still point to /auth/signin */}
-            <Route path="/auth/signin" element={<Navigate to="/signin" replace />} />
-            <Route path="/auth/debug" element={<AuthDebug />} />
-            <Route path="/api-test" element={<ApiTest />} />
 
-            {/* About route - renders Home with modal opened by navbar */}
+            <Route path="/api-test" element={<ApiTest />} />
             <Route path="/about" element={<Home />} />
 
-            {/* Fallback routes */}
             <Route path="/forbidden" element={<Forbidden />} />
             <Route path="*" element={<NotFound />} />
         </Routes>
