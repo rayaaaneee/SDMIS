@@ -6,8 +6,8 @@
  * - VITE_KC_BASE_URL
  * - VITE_KC_REALM
  * - VITE_KC_FRONT_CLIENT
- * - VITE_API_BASE_URL
  * Optional:
+ * - VITE_API_BASE_URL (defaults to empty string to use same host)
  * - VITE_ADMIN_ROLE (defaults to "FRONT_ADMIN")
  */
 
@@ -22,6 +22,14 @@ const requireString = (value: unknown, name: string): string => {
     return v;
 };
 
+const optionalString = (value: unknown, defaultValue: string = ""): string => {
+    if (typeof value === "string") {
+        const v = value.trim();
+        return v || defaultValue;
+    }
+    return defaultValue;
+};
+
 export const ENV_CONFIG = {
     keycloak: {
         url: requireString(import.meta.env.VITE_KC_BASE_URL, "VITE_KC_BASE_URL"),
@@ -29,9 +37,14 @@ export const ENV_CONFIG = {
         clientId: requireString(import.meta.env.VITE_KC_FRONT_CLIENT, "VITE_KC_FRONT_CLIENT"),
     },
     api: {
-        baseUrl: requireString(import.meta.env.VITE_API_BASE_URL, "VITE_API_BASE_URL"),
+        baseUrl: optionalString(import.meta.env.VITE_API_BASE_URL, ""),
         wsUrl: (() => {
-            const apiUrl = requireString(import.meta.env.VITE_API_BASE_URL, "VITE_API_BASE_URL");
+            const apiUrl = optionalString(import.meta.env.VITE_API_BASE_URL, "");
+            if (!apiUrl) {
+                // Default: same host with /api/ws
+                const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+                return `${protocol}//${window.location.host}/api/ws`;
+            }
             return apiUrl
                 .replace(/^http:\/\//, "ws://")
                 .replace(/^https:\/\//, "wss://") + "/ws";
