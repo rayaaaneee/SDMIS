@@ -22,12 +22,10 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
 class SecurityConfig {
 
-    // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
-    // EXCEPT /api/user/** which requires authentication
-    @Value("\${sdmis.security.client-id}")
+    @Value("${sdmis.security.client-id}")
     private lateinit var clientId: String
 
-    @Value("\${sdmis.security.admin-role}")
+    @Value("${sdmis.security.admin-role}")
     private lateinit var adminRole: String
 
     private val normalizedAdminRole: String
@@ -39,9 +37,34 @@ class SecurityConfig {
         require(adminRole.isNotBlank()) { "sdmis.security.admin-role must be set" }
     }
 
+    /**
+     * High-priority chain for WebSocket handshake.
+     * Must be Order(1) to match /ws/** BEFORE the API chain tries to authenticate it.
+     * Caddy strips /api prefix, so backend receives /ws not /api/ws.
+     */
     @Bean
     @Order(1)
-    fun permitGetAndOptionsApiChain(http: HttpSecurity): SecurityFilterChain {
+    fun webSocketSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        return http
+            .securityMatcher("/ws", "/ws/**")
+            .cors { }
+            .csrf { it.disable() }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .authorizeHttpRequests { auth ->
+                auth.anyRequest().permitAll()
+            }
+            .build()
+    }
+
+    /**
+     * Main API security chain.
+     * - GET/OPTIONS: permitAll (public read)
+     * - POST/PUT/PATCH/DELETE: authenticated
+     * - /user/**: always authenticated
+     */
+    @Bean
+    @Order(2)
+    fun apiSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         return http
             .securityMatcher("/api/**")
             .cors { }
@@ -51,9 +74,6 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                // WebSocket endpoints - no auth required
-                auth.requestMatchers("/api/ws/**").permitAll()
-                
                 // User endpoints require authentication
                 auth.requestMatchers("/api/user/**").authenticated()
                 
@@ -79,29 +99,19 @@ class SecurityConfig {
             .build()
     }
 
+    /**
+     * Fallback chain for STOMP message broker paths.
+     */
     @Bean
-    @Order(2)
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    @Order(3)
+    fun stompSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         return http
+            .securityMatcher("/app/**", "/topic/**")
             .cors { }
             .csrf { it.disable() }
-            .httpBasic { it.disable() }
-            .formLogin { it.disable() }
-            .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                auth
-                    .requestMatchers("/api/ws/**", "/app/**", "/topic/**").permitAll()
-                    .requestMatchers("/api", "/api/**").authenticated()
-                    // si tu veux l’endpoint admin:
-                    // .requestMatchers("/admin/**").hasRole(normalizedAdminRole)
-                    .anyRequest().denyAll()
-            }
-            .oauth2ResourceServer { oauth2 ->
-                oauth2.jwt { jwt ->
-                    jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter())
-                }
-                oauth2.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                auth.anyRequest().permitAll()
             }
             .build()
     }

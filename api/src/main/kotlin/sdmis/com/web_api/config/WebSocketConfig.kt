@@ -18,11 +18,11 @@ class WebSocketConfig : WebSocketMessageBrokerConfigurer {
 
     override fun registerStompEndpoints(registry: StompEndpointRegistry) {
         // Register both native WebSocket and SockJS fallback so both transports work.
-        // Endpoint is /api/ws to match Caddy routing (handle /api/* keeps prefix)
-        registry.addEndpoint("/api/ws")
+        // Endpoint is /ws - Caddy strips /api prefix before forwarding
+        registry.addEndpoint("/ws")
             .setAllowedOriginPatterns("*")
 
-        registry.addEndpoint("/api/ws")
+        registry.addEndpoint("/ws")
             .setAllowedOriginPatterns("*")
             .withSockJS()
     }
