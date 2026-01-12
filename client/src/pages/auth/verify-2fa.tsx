@@ -34,7 +34,9 @@ export default function Verify2FA() {
     const { complete2FA, logout, user, isAuthenticated, isLoading, requires2FA, is2FAVerified } = useAuth();
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const returnUrl = searchParams.get("returnUrl") || "/";
+    // Get return URL but filter out auth pages
+    const rawReturnUrl = searchParams.get("returnUrl") || "/";
+    const returnUrl = rawReturnUrl.startsWith("/auth") ? "/" : rawReturnUrl;
 
     // Redirect to signin if not authenticated, or to home if 2FA already verified
     useEffect(() => {
@@ -42,7 +44,6 @@ export default function Verify2FA() {
             if (!isAuthenticated) {
                 navigate("/auth/signin", { replace: true });
             } else if (!requires2FA || is2FAVerified) {
-                // User doesn't need 2FA or already verified - redirect to home
                 navigate("/", { replace: true });
             }
         }
@@ -53,7 +54,7 @@ export default function Verify2FA() {
         if (isAuthenticated && requires2FA && !is2FAVerified) {
             inputRef.current?.focus();
         }
-    }, [isAuthenticated]);
+    }, [isAuthenticated, requires2FA, is2FAVerified]);
 
     // Use useCallback to have a stable reference that can receive code as parameter
     const handleVerify = useCallback(async (codeToVerify?: string) => {
