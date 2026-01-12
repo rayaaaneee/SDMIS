@@ -156,60 +156,61 @@ export function useVehicleSelection() {
                     reasons.push("🚐 Véhicule standard");
                 }
             }
+        }
 
-            // Score de disponibilité
-            let availabilityScore = 0;
-            const status = (vehicle.status || '').toUpperCase();
-            if (status === 'CASERNE') {
-                availabilityScore = 100;
-                reasons.push("🏠 En caserne - Immédiatement disponible");
-            } else if (status === 'PATROUILLE') {
-                availabilityScore = 90;
-                reasons.push("🚓 En patrouille - Rapidement disponible");
-            } else if (status === 'EN_ROUTE') {
-                availabilityScore = 10;
-                reasons.push("🚨 Déjà en route - Non disponible");
-            } else if (status === 'SUR_INTERVENTION') {
-                availabilityScore = 5;
-                reasons.push("🔥 En intervention - Non disponible");
-            } else if (status === 'MAINTENANCE') {
-                availabilityScore = 0;
-                reasons.push("🔧 En maintenance - Indisponible");
-            } else {
-                availabilityScore = 50;
-                reasons.push("❓ Statut inconnu");
-            }
+        // Score de disponibilité
+        let availabilityScore = 0;
+        const status = (vehicle.status || '').toUpperCase();
+        if (status === 'CASERNE') {
+            availabilityScore = 100;
+            reasons.push("🏠 En caserne - Immédiatement disponible");
+        } else if (status === 'PATROUILLE') {
+            availabilityScore = 90;
+            reasons.push("🚓 En patrouille - Rapidement disponible");
+        } else if (status === 'EN_ROUTE') {
+            availabilityScore = 10;
+            reasons.push("🚨 Déjà en route - Non disponible");
+        } else if (status === 'SUR_INTERVENTION') {
+            availabilityScore = 5;
+            reasons.push("🔥 En intervention - Non disponible");
+        } else if (status === 'MAINTENANCE') {
+            availabilityScore = 0;
+            reasons.push("🔧 En maintenance - Indisponible");
+        } else {
+            availabilityScore = 50;
+            reasons.push("❓ Statut inconnu");
+        }
 
-            // CALCUL FINAL SELON LE GRAPHIQUE
-            if (!isAdapted) {
-                // Véhicule inadapté = score très faible peu importe la distance
-                score = Math.min(15, (specializationScore * 0.7) + (availabilityScore * 0.3));
-                reasons.unshift("🚫 VÉHICULE INADAPTÉ - Score pénalisé");
-            } else {
-                // Véhicule adapté = calcul normal avec priorité distance
-                if (route && specializationScore >= 80 && availabilityScore >= 80) {
-                    // Véhicules bien équipés et disponibles : prioriser la rapidité
-                    score = (distanceScore * 0.6) + (specializationScore * 0.3) + (availabilityScore * 0.1);
-                    if (route.info.durationValue <= 300) { // ≤ 5 minutes
-                        score += 5;
-                        reasons.unshift("⚡ TRÈS RAPIDE - Bonus priorité");
-                    }
-                } else {
-                    // Cas standard
-                    score = (distanceScore * 0.4) + (specializationScore * 0.4) + (availabilityScore * 0.2);
+        // CALCUL FINAL SELON LE GRAPHIQUE
+        if (!isAdapted) {
+            // Véhicule inadapté = score très faible peu importe la distance
+            score = Math.min(15, (specializationScore * 0.7) + (availabilityScore * 0.3));
+            reasons.unshift("🚫 VÉHICULE INADAPTÉ - Score pénalisé");
+        } else {
+            // Véhicule adapté = calcul normal avec priorité distance
+            if (route && specializationScore >= 80 && availabilityScore >= 80) {
+                // Véhicules bien équipés et disponibles : prioriser la rapidité
+                score = (distanceScore * 0.6) + (specializationScore * 0.3) + (availabilityScore * 0.1);
+                if (route.info.durationValue <= 300) { // ≤ 5 minutes
+                    score += 5;
+                    reasons.unshift("⚡ TRÈS RAPIDE - Bonus priorité");
                 }
+            } else {
+                // Cas standard
+                score = (distanceScore * 0.4) + (specializationScore * 0.4) + (availabilityScore * 0.2);
             }
+        }
 
-            return {
-                vehicle,
-                route,
-                score: Math.round(score),
-                reasons,
-                distanceScore: Math.round(distanceScore),
-                specializationScore: Math.round(specializationScore),
-                availabilityScore: Math.round(availabilityScore),
-            };
-        }, []);
+        return {
+            vehicle,
+            route,
+            score: Math.round(score),
+            reasons,
+            distanceScore: Math.round(distanceScore),
+            specializationScore: Math.round(specializationScore),
+            availabilityScore: Math.round(availabilityScore),
+        };
+    }, []);
 
     const rankVehicles = useCallback((
         vehicles: Vehicle[],
