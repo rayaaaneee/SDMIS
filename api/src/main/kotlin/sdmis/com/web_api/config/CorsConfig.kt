@@ -16,7 +16,9 @@ class CorsConfig {
         // Allow origin patterns (supports wildcards)
         configuration.allowedOriginPatterns = listOf(
             "http://localhost:*",
-            "http://localhost"
+            "http://localhost",
+            "https://sdmis-cpe.duckdns.org",
+            "https://*.duckdns.org"
         )
         
         // Allow specific HTTP methods
