@@ -72,30 +72,30 @@ variables:
     }
     EOF
 
-"build:api":
-  stage: build
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-      when: on_success
-  script:
-    - *kaniko_auth
-    - |
-      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
-        TAG1="${PROD_TAG}"
-      else
-        TAG1="${CI_COMMIT_REF_SLUG}"
-      fi
-      TAG2="${APP_TAG}"
-      echo "Pushing tags: ${TAG1} and ${TAG2}"
-      /kaniko/executor \
-        --context "${CI_PROJECT_DIR}/api" \
-        --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}/api:${TAG1}" \
-        --destination "${CI_REGISTRY_IMAGE}/api:${TAG2}" \
-        ${KANIKO_FLAGS}
+# "build:api":
+#   stage: build
+#   image:
+#     name: gcr.io/kaniko-project/executor:debug
+#     entrypoint: [""]
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+#       when: on_success
+#   script:
+#     - *kaniko_auth
+#     - |
+#       if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+#         TAG1="${PROD_TAG}"
+#       else
+#         TAG1="${CI_COMMIT_REF_SLUG}"
+#       fi
+#       TAG2="${APP_TAG}"
+#       echo "Pushing tags: ${TAG1} and ${TAG2}"
+#       /kaniko/executor \
+#         --context "${CI_PROJECT_DIR}/api" \
+#         --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
+#         --destination "${CI_REGISTRY_IMAGE}/api:${TAG1}" \
+#         --destination "${CI_REGISTRY_IMAGE}/api:${TAG2}" \
+#         ${KANIKO_FLAGS}
 
 # "build:keycloak":
 #   stage: build
@@ -155,5 +155,5 @@ variables:
         --build-arg VITE_KC_FRONT_CLIENT="$VITE_KC_FRONT_CLIENT" \
         --build-arg VITE_ADMIN_ROLE="$VITE_ADMIN_ROLE" \
         --build-arg VITE_GOOGLE_MAPS_API_KEY="$VITE_GOOGLE_MAPS_API_KEY" \
-        --build-arg VITE_AUTH_REDIRECT_URL="${VITE_AUTH_REDIRECT_URL}"
+        --build-arg VITE_AUTH_REDIRECT_URL="$VITE_AUTH_REDIRECT_URL" \
         ${KANIKO_FLAGS}
