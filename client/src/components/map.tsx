@@ -71,7 +71,7 @@ const MapView: FC = () => {
 
     const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(null);
 
-    const { activeIncidents, historyIncidents } = useIncidents();
+    const { activeIncidents, historyIncidents, refetch: refetchIncidents } = useIncidents();
     const { casernes } = useCasernes();
     const { vehicles, refetch: refetchVehicles } = useVehicles();
     const { updateVehiclePosition } = useVehiclePositions();
@@ -210,8 +210,9 @@ const MapView: FC = () => {
 
     const handleIncidentCreated = useCallback((incident: Incident) => {
         console.log('✅ Incident créé avec succès:', incident);
-        // L'incident sera automatiquement ajouté via le WebSocket
-    }, []);
+        // Rafraîchir la liste des incidents immédiatement
+        refetchIncidents();
+    }, [refetchIncidents]);
 
     const handleVehicleCreated = useCallback((vehicle: Vehicle) => {
         console.log('✅ Véhicule créé avec succès:', vehicle);

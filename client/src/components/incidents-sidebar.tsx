@@ -18,13 +18,52 @@ import {
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import fire from "../assets/icons/fire.svg";
 import { keyframes } from "@mui/system";
 import buildingFire from "../assets/icons/building_3433446.png";
 import { useTeams, type TeamMember } from "./utils/useTeams";
 import { AffectTeamTable, type AffectTeamTableHandle } from "./AffectTeamTable";
 import { postWithAuth } from "@/lib/fetchWithAuth";
 import React from "react";
+
+// Import icons for different incident types
+import fireIcon from "../assets/icons/fire.svg";
+
+// Emoji-based icons for incidents without custom SVGs
+const INCIDENT_ICONS: Record<string, string> = {
+    // Fire category
+    fire: "🔥",
+    incendie: "🔥",
+    feu: "🔥",
+    building_fire: "🏢",
+    immeuble: "🏢",
+    habitation: "🏢",
+    
+    // Medical category
+    malaise: "🤒",
+    medical_emergency: "🚑",
+    medical: "🚑",
+    urgence: "🚑",
+    secours: "🚑",
+    
+    // Accident category
+    car_accident: "🚗",
+    accident: "🚗",
+    route: "🚗",
+    
+    // Rescue category
+    rescue: "🆘",
+    sauvetage: "🆘",
+    
+    // Hazmat category
+    hazmat: "☢️",
+    danger: "☢️",
+    matières: "☢️",
+    
+    // Water/flooding
+    inondation: "🌊",
+    eau: "🌊",
+    water: "🌊",
+};
 
 
 export type Incident = {
@@ -71,20 +110,28 @@ const breathing_new = keyframes`
 
 const normalize = (s?: string) => (s ?? "").toLowerCase().trim();
 
-const getIncidentIcon = (inc: Incident) => {
-    const t =
-        normalize(inc.type) ||
-        normalize(inc.typeIncident?.name)
-
+const getIncidentIcon = (inc: Incident): { type: 'image' | 'emoji', value: string } => {
+    const t = normalize(inc.type) || normalize(inc.typeIncident?.name);
+    
+    // Check for building fire (has custom image)
     if (t.includes("building") || t.includes("immeuble") || t.includes("habitation")) {
-        return buildingFire;
+        return { type: 'image', value: buildingFire };
     }
-
+    
+    // Check for emoji-based icons
+    for (const [key, emoji] of Object.entries(INCIDENT_ICONS)) {
+        if (t.includes(key)) {
+            return { type: 'emoji', value: emoji };
+        }
+    }
+    
+    // Default to fire icon for generic fire types or unknown
     if (t.includes("fire") || t.includes("feu") || t.includes("incendie")) {
-        return fire;
+        return { type: 'image', value: fireIcon };
     }
-
-    return fire; // default
+    
+    // Default fallback
+    return { type: 'emoji', value: "⚠️" };
 };
 
 const IncidentCard: FC<{
@@ -129,17 +176,36 @@ const IncidentCard: FC<{
             >
                 <Stack direction="row" alignItems="center" justifyContent="space-between">
                     <Stack direction="row" spacing={1} alignItems="center">
-                        <Box
-                            component="img"
-                            src={getIncidentIcon(inc)}
-                            alt="Fire icon"
-                            sx={{
-                                width: 20,
-                                height: 20,
-                                filter: isEnCours ? "drop-shadow(0 0 6px rgba(244, 67, 54, 1))" : "none",
-                            }}
-
-                        />
+                        {(() => {
+                            const icon = getIncidentIcon(inc);
+                            if (icon.type === 'image') {
+                                return (
+                                    <Box
+                                        component="img"
+                                        src={icon.value}
+                                        alt="Incident icon"
+                                        sx={{
+                                            width: 20,
+                                            height: 20,
+                                            filter: isEnCours ? "drop-shadow(0 0 6px rgba(244, 67, 54, 1))" : "none",
+                                        }}
+                                    />
+                                );
+                            } else {
+                                return (
+                                    <Typography
+                                        component="span"
+                                        sx={{
+                                            fontSize: 18,
+                                            lineHeight: 1,
+                                            filter: isEnCours ? "drop-shadow(0 0 4px rgba(244, 67, 54, 0.8))" : "none",
+                                        }}
+                                    >
+                                        {icon.value}
+                                    </Typography>
+                                );
+                            }
+                        })()}
                         <Typography variant="body2" fontWeight={500}>
                             {label}
                         </Typography>
