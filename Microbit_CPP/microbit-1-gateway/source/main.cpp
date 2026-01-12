@@ -77,8 +77,8 @@ int main() {
                     // Forward to PC1 (format: "ACK:timestamp\n")
                     ACKMessage* ack = (ACKMessage*)decrypted;
                     char ack_msg[32];
-                    sprintf(ack_msg, "ACK:%lu\n", ack->timestamp);
-                    uBit.serial.send(ack_msg);
+                    int len = sprintf(ack_msg, "ACK:%lu\n", ack->timestamp);
+                    uBit.serial.send((uint8_t*)ack_msg, len);
                     
                 } else if (msg_type == MSG_TYPE_ALERT) {
                     uBit.display.print("!");  // Alert received from M2
@@ -88,8 +88,8 @@ int main() {
                     // Forward to PC1 (format: "ALERT:code\n")
                     AlertMessage* alert = (AlertMessage*)decrypted;
                     char alert_msg[32];
-                    sprintf(alert_msg, "ALERT:%d\n", alert->alert_code);
-                    uBit.serial.send(alert_msg);
+                    int len = sprintf(alert_msg, "ALERT:%d\n", alert->alert_code);
+                    uBit.serial.send((uint8_t*)alert_msg, len);
                     
                 } else if (msg_type == MSG_TYPE_MIS || msg_type == MSG_TYPE_INF) {
                     // New text protocol messages from M2

@@ -210,11 +210,11 @@ int main() {
                     int lon_dec = (int)((pos->longitude - lon_int) * 100000);
                     if (lon_dec < 0) lon_dec = -lon_dec;
                     
-                    char msg[64];
-                    sprintf(msg, "POS|%d|V%lu|%d.%05d|%d.%05d\n", 
+                    char msg[128];
+                    int len = sprintf(msg, "POSITION|SEQ:%d|VEHICULE:%lu|LATITUDE:%d.%05d|LONGITUDE:%d.%05d\n", 
                             pos->sequence, (unsigned long)pos->vehicle_id, 
                             lat_int, lat_dec, lon_int, lon_dec);
-                    uBit.serial.send((uint8_t*)msg, strlen(msg));
+                    uBit.serial.send((uint8_t*)msg, len);
                     
                     uBit.sleep(100);
                     uBit.display.clear();
@@ -230,14 +230,14 @@ int main() {
                     uBit.display.print("R");
                     
                     // Map resource type to string
-                    const char* res_str[] = {"EAU", "MED", "ECH", "REN"};
-                    const char* res = (req->resource_type < 4) ? res_str[req->resource_type] : "UNK";
+                    const char* res_str[] = {"EAU", "MEDECINS", "ECHELLE", "RENFORT"};
+                    const char* res = (req->resource_type < 4) ? res_str[req->resource_type] : "INCONNU";
                     
                     // Format and send to PC2
-                    char msg_req[64];
-                    sprintf(msg_req, "REQ|%d|V%d|%s|%d\n", 
+                    char msg_req[128];
+                    int len = sprintf(msg_req, "DEMANDE|SEQ:%d|VEHICULE:%d|RESSOURCE:%s|QUANTITE:%d\n", 
                             req->sequence, req->vehicle_id, res, req->quantity);
-                    uBit.serial.send((uint8_t*)msg_req, strlen(msg_req));
+                    uBit.serial.send((uint8_t*)msg_req, len);
                     
                     uBit.sleep(100);
                     uBit.display.clear();
@@ -253,14 +253,14 @@ int main() {
                     uBit.display.print("R");
                     
                     // Map status to string
-                    const char* status_str[] = {"DIS", "INT", "HOS", "CAS"};
-                    const char* status = (sta->status < 4) ? status_str[sta->status] : "UNK";
+                    const char* status_str[] = {"DISPONIBLE", "INTERVENTION", "HOPITAL", "CASERNE"};
+                    const char* status = (sta->status < 4) ? status_str[sta->status] : "INCONNU";
                     
                     // Format and send to PC2
-                    char msg_sta[64];
-                    sprintf(msg_sta, "STA|%d|V%d|%s|%d\n", 
+                    char msg_sta[128];
+                    int len = sprintf(msg_sta, "STATUT|SEQ:%d|VEHICULE:%d|ETAT:%s|INFO:%d\n", 
                             sta->sequence, sta->vehicle_id, status, sta->info);
-                    uBit.serial.send((uint8_t*)msg_sta, strlen(msg_sta));
+                    uBit.serial.send((uint8_t*)msg_sta, len);
                     
                     uBit.sleep(100);
                     uBit.display.clear();

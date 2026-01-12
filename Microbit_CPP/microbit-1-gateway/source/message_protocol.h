@@ -64,25 +64,25 @@ typedef struct __attribute__((packed)) {
     uint32_t vehicle_id;      // Vehicle ID (changed to uint32_t for alignment)
 } POSMessage;
 
-// Request Message (9 bytes) - Request for resources
-// 1 type + 2 seq + 1 vehicle_id + 1 resource_type + 2 quantity + 2 padding = 9 bytes
-// With encryption: 9 + 8 (nonce) + 4 (tag) = 21 bytes
+// Request Message (10 bytes) - Request for resources
+// 1 type + 2 seq + 2 vehicle_id + 1 resource_type + 2 quantity + 2 padding = 10 bytes
+// With encryption: 10 + 8 (nonce) + 4 (tag) = 22 bytes
 typedef struct __attribute__((packed)) {
     uint8_t msg_type;         // MSG_TYPE_REQ
     uint16_t sequence;        // Sequence number
-    uint8_t vehicle_id;       // Vehicle ID (0-255)
+    uint16_t vehicle_id;      // Vehicle ID (0-65535)
     uint8_t resource_type;    // 0=EAU, 1=MED, 2=ECH, 3=REN
     uint16_t quantity;        // Quantity requested
     uint16_t padding;         // Padding for alignment
 } REQMessage;
 
-// Status Message (7 bytes) - Status change
-// 1 type + 2 seq + 1 vehicle_id + 1 status + 1 info + 1 padding = 7 bytes
-// With encryption: 7 + 8 (nonce) + 4 (tag) = 19 bytes
+// Status Message (8 bytes) - Status change
+// 1 type + 2 seq + 2 vehicle_id + 1 status + 1 info + 1 padding = 8 bytes
+// With encryption: 8 + 8 (nonce) + 4 (tag) = 20 bytes
 typedef struct __attribute__((packed)) {
     uint8_t msg_type;         // MSG_TYPE_STA
     uint16_t sequence;        // Sequence number
-    uint8_t vehicle_id;       // Vehicle ID (0-255)
+    uint16_t vehicle_id;      // Vehicle ID (0-65535)
     uint8_t status;           // 0=DIS, 1=INT, 2=HOS, 3=CAS
     uint8_t info;             // Additional info code
     uint8_t padding;          // Padding for alignment

@@ -35,7 +35,6 @@ public class TestProtocoleReceptionAuto {
         System.out.println("=== TEST PROTOCOLE TEXTE - RÉCEPTION AUTOMATIQUE ===\n");
         System.out.println("Port : " + portName);
         System.out.println("✓ Port ouvert");
-        System.out.println("✓ En attente de messages (POS, REQ, STA)...\n");
 
         StringBuilder buffer = new StringBuilder();
 
@@ -53,46 +52,41 @@ public class TestProtocoleReceptionAuto {
                                 messageCount++;
                                 String timestamp = LocalTime.now().format(timeFormatter);
 
-                                if (DEBUG) {
-                                    System.out.printf("[DEBUG] Raw message: '%s' (length=%d)\n", message,
-                                            message.length());
-                                }
+                                // TOUJOURS afficher les messages bruts reçus
+                                System.out.printf("[%s] 🔍 RAW M2←M1: \"%s\" (%d bytes)\n",
+                                        timestamp, message, message.length());
 
                                 // Remove any leading garbage characters
                                 message = message.replaceAll("^[^A-Z]*", "");
 
-                                if (message.startsWith("POS|")) {
+                                if (message.startsWith("POSITION|")) {
                                     String[] parts = message.split("\\|");
                                     if (parts.length >= 5) {
                                         System.out.printf("📍 [%s] Message #%d - POSITION\n", timestamp, messageCount);
-                                        System.out.printf("   ├─ SEQ      : %s\n", parts[1]);
-                                        System.out.printf("   ├─ Véhicule : %s\n", parts[2]);
-                                        System.out.printf("   ├─ Latitude : %s°\n", parts[3]);
-                                        System.out.printf("   └─ Longitude: %s°\n\n", parts[4]);
+                                        System.out.printf("   ├─ %s\n", parts[1]);
+                                        System.out.printf("   ├─ %s\n", parts[2]);
+                                        System.out.printf("   ├─ %s\n", parts[3]);
+                                        System.out.printf("   └─ %s\n\n", parts[4]);
                                     }
-                                } else if (message.startsWith("REQ|")) {
+                                } else if (message.startsWith("DEMANDE|")) {
                                     String[] parts = message.split("\\|");
                                     if (parts.length >= 5) {
-                                        System.out.printf("🚒 [%s] Message #%d - DEMANDE RENFORT\n", timestamp,
+                                        System.out.printf("🚒 [%s] Message #%d - DEMANDE RESSOURCE\n", timestamp,
                                                 messageCount);
-                                        System.out.printf("   ├─ SEQ       : %s\n", parts[1]);
-                                        System.out.printf("   ├─ Véhicule  : %s\n", parts[2]);
-                                        System.out.printf("   ├─ Ressource : %s\n", parts[3]);
-                                        System.out.printf("   └─ Quantité  : %s\n\n", parts[4]);
+                                        System.out.printf("   ├─ %s\n", parts[1]);
+                                        System.out.printf("   ├─ %s\n", parts[2]);
+                                        System.out.printf("   ├─ %s\n", parts[3]);
+                                        System.out.printf("   └─ %s\n\n", parts[4]);
                                     }
-                                } else if (message.startsWith("STA|")) {
+                                } else if (message.startsWith("STATUT|")) {
                                     String[] parts = message.split("\\|");
-                                    if (parts.length >= 4) {
+                                    if (parts.length >= 5) {
                                         System.out.printf("📊 [%s] Message #%d - CHANGEMENT STATUT\n", timestamp,
                                                 messageCount);
-                                        System.out.printf("   ├─ SEQ      : %s\n", parts[1]);
-                                        System.out.printf("   ├─ Véhicule : %s\n", parts[2]);
-                                        System.out.printf("   ├─ Statut   : %s\n", parts[3]);
-                                        if (parts.length >= 5 && !parts[4].isEmpty()) {
-                                            System.out.printf("   └─ Info     : %s\n\n", parts[4]);
-                                        } else {
-                                            System.out.println();
-                                        }
+                                        System.out.printf("   ├─ %s\n", parts[1]);
+                                        System.out.printf("   ├─ %s\n", parts[2]);
+                                        System.out.printf("   ├─ %s\n", parts[3]);
+                                        System.out.printf("   └─ %s\n\n", parts[4]);
                                     }
                                 } else {
                                     System.out.printf("📨 [%s] Message: %s\n", timestamp, message);
