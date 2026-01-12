@@ -1,75 +1,134 @@
 /**
- * PROD-ONLY env configuration (Vite)
- * No hardcoded defaults. Missing env var => throws at runtime.
- *
- * Required:
- * - VITE_KC_BASE_URL
- * - VITE_KC_REALM
- * - VITE_KC_FRONT_CLIENT
- * Optional:
- * - VITE_API_BASE_URL (defaults to empty string to use same host)
- * - VITE_ADMIN_ROLE (defaults to "FRONT_ADMIN")
+ * Environment configuration for SDMIS frontend (Vite)
+ * 
+ * REQUIRED env vars (will throw in prod if missing):
+ * - VITE_KC_BASE_URL      : Keycloak base URL (e.g., https://domain/keycloak)
+ * - VITE_KC_REALM         : Keycloak realm name
+ * - VITE_KC_FRONT_CLIENT  : Keycloak client ID for frontend
+ * - VITE_ADMIN_ROLE       : Admin role name (e.g., FRONT_ADMIN)
+ * 
+ * OPTIONAL env vars:
+ * - VITE_API_BASE_URL     : API base URL. If empty, uses relative paths (same host)
+ *                           Convention: should NOT include /api suffix
+ *                           Example: https://domain (NOT https://domain/api)
+ * - VITE_GOOGLE_MAPS_API_KEY : Google Maps API key (optional, maps disabled if missing)
  */
 
-const requireString = (value: unknown, name: string): string => {
-    if (typeof value !== "string") {
-        throw new Error(`Missing env var: ${name}`);
+const isDev = import.meta.env.DEV;
+
+/**
+ * Require a string env var. Throws in prod if missing, logs warning in dev.
+ */
+const requireString = (value: unknown, name: string, devFallback?: string): string => {
+    if (typeof value === "string" && value.trim()) {
+        return value.trim();
     }
-    const v = value.trim();
-    if (!v) {
-        throw new Error(`Empty env var: ${name}`);
+
+    if (isDev && devFallback !== undefined) {
+        console.warn(`[ENV] Missing ${name}, using dev fallback: ${devFallback}`);
+        return devFallback;
     }
-    return v;
+
+    const errorMsg = `Missing env var: ${name} (production build)`;
+    console.error(`[ENV] ${errorMsg}`);
+    throw new Error(errorMsg);
 };
 
+/**
+ * Optional string env var with default value.
+ */
 const optionalString = (value: unknown, defaultValue: string = ""): string => {
-    if (typeof value === "string") {
-        const v = value.trim();
-        return v || defaultValue;
+    if (typeof value === "string" && value.trim()) {
+        return value.trim();
     }
     return defaultValue;
 };
 
-export const ENV_CONFIG = {
-    keycloak: {
-        url: requireString(import.meta.env.VITE_KC_BASE_URL, "VITE_KC_BASE_URL"),
-        realm: requireString(import.meta.env.VITE_KC_REALM, "VITE_KC_REALM"),
-        clientId: requireString(import.meta.env.VITE_KC_FRONT_CLIENT, "VITE_KC_FRONT_CLIENT"),
-    },
-    api: {
-        baseUrl: optionalString(import.meta.env.VITE_API_BASE_URL, ""),
-        wsUrl: (() => {
-            const apiUrl = optionalString(import.meta.env.VITE_API_BASE_URL, "");
-            if (!apiUrl) {
-                // Default: same host with /api/ws
-                const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-                return `${protocol}//${window.location.host}/api/ws`;
-            }
-            return apiUrl
-                .replace(/^http:\/\//, "ws://")
-                .replace(/^https:\/\//, "wss://") + "/ws";
-        })(),
-    },
-    security: {
-        adminRole: requireString(import.meta.env.VITE_ADMIN_ROLE, "VITE_ADMIN_ROLE"),
-    },
-} as const;
+// =============================================================================
+// Keycloak Configuration (REQUIRED)
+// =============================================================================
+export const KC_BASE_URL = requireString(
+    import.meta.env.VITE_KC_BASE_URL,
+    "VITE_KC_BASE_URL",
+    "http://localhost:8080"
+);
+export const KC_REALM = requireString(
+    import.meta.env.VITE_KC_REALM,
+    "VITE_KC_REALM",
+    "sdmis"
+);
+export const KC_CLIENT_ID = requireString(
+    import.meta.env.VITE_KC_FRONT_CLIENT,
+    "VITE_KC_FRONT_CLIENT",
+    "sdmis-frontend"
+);
 
-export const KC_BASE_URL = ENV_CONFIG.keycloak.url;
-export const KC_REALM = ENV_CONFIG.keycloak.realm;
-export const KC_CLIENT_ID = ENV_CONFIG.keycloak.clientId;
+// =============================================================================
+// API Configuration
+// Convention: API_BASE_URL is the domain only (e.g., https://domain)
+// All API calls go through /api/* prefix (handled by getApiUrl)
+// =============================================================================
+export const API_BASE_URL = optionalString(import.meta.env.VITE_API_BASE_URL, "");
 
-export const API_BASE_URL = ENV_CONFIG.api.baseUrl;
-export const WS_URL = ENV_CONFIG.api.wsUrl;
+// =============================================================================
+// Security Configuration (REQUIRED)
+// =============================================================================
+export const ADMIN_ROLE = requireString(
+    import.meta.env.VITE_ADMIN_ROLE,
+    "VITE_ADMIN_ROLE",
+    "FRONT_ADMIN"
+);
 
-export const ADMIN_ROLE = ENV_CONFIG.security.adminRole;
+// =============================================================================
+// Google Maps Configuration (OPTIONAL)
+// =============================================================================
+export const GOOGLE_MAPS_API_KEY = optionalString(import.meta.env.VITE_GOOGLE_MAPS_API_KEY, "");
 
-export const getApiUrl = (path: string): string => {
-    const base = API_BASE_URL.endsWith("/") ? API_BASE_URL.slice(0, -1) : API_BASE_URL;
-    const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    return `${base}${cleanPath}`;
+export const isGoogleMapsEnabled = (): boolean => {
+    const enabled = Boolean(GOOGLE_MAPS_API_KEY);
+    if (!enabled && !isDev) {
+        console.warn("[ENV] VITE_GOOGLE_MAPS_API_KEY is not set - Google Maps features disabled");
+    }
+    return enabled;
 };
+
+// =============================================================================
+// WebSocket URL Builder
+// =============================================================================
+export const getWebSocketUrl = (): string => {
+    if (API_BASE_URL) {
+        // Convert http(s) to ws(s) and append /ws
+        const wsBase = API_BASE_URL
+            .replace(/^http:\/\//, "ws://")
+            .replace(/^https:\/\//, "wss://")
+            .replace(/\/$/, ""); // Remove trailing slash
+        return `${wsBase}/api/ws`;
+    }
+
+    // Same host: use window.location
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${window.location.host}/api/ws`;
+};
+
+// =============================================================================
+// Legacy exports for compatibility
+// =============================================================================
+export const WS_URL = getWebSocketUrl();
 
 export const getClientId = (): string => KC_CLIENT_ID;
 
-export const getWebSocketUrl = (): string => WS_URL;
+// ENV_CONFIG for backwards compatibility
+export const ENV_CONFIG = {
+    keycloak: {
+        url: KC_BASE_URL,
+        realm: KC_REALM,
+        clientId: KC_CLIENT_ID,
+    },
+    api: {
+        baseUrl: API_BASE_URL,
+        wsUrl: WS_URL,
+    },
+    security: {
+        adminRole: ADMIN_ROLE,
+    },
+} as const;

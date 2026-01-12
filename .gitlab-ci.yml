@@ -11,7 +11,7 @@ variables:
   PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
   CLIENT_ONLY: "true"
-  SKIP_API: "true"
+  SKIP_API: "false"
 
 # ---------- TEST ----------
 "test:api":

@@ -79,7 +79,7 @@ class SecurityConfig {
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/ws/**", "/app/**", "/topic/**").permitAll()
+                    .requestMatchers("/api/ws/**", "/app/**", "/topic/**").permitAll()
                     .requestMatchers("/api", "/api/**").authenticated()
                     // si tu veux l’endpoint admin:
                     // .requestMatchers("/admin/**").hasRole(normalizedAdminRole)

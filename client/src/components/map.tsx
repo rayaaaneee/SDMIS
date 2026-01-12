@@ -39,8 +39,9 @@ import { useRoutes, type CalculatedRoute } from "./utils/useRoutes";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
 import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
 import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab } from "@mui/material";
-import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
+import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, Close as CloseIcon, ErrorOutline as ErrorIcon, Warning as WarningIcon } from "@mui/icons-material";
 import type { Position, MapMarkerPosition } from "@/types/domain";
+import { GOOGLE_MAPS_API_KEY, isGoogleMapsEnabled } from "@/lib/environment";
 
 const containerStyle: React.CSSProperties = {
     width: "100%",
@@ -109,11 +110,13 @@ const MapView: FC = () => {
     const [patrolMode, setPatrolMode] = useState(false);
     const [vehicleToPatrol, setVehicleToPatrol] = useState<Vehicle | null>(null);
 
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
+    // Google Maps API Key - use centralized config
+    const apiKey = GOOGLE_MAPS_API_KEY;
+    const mapsEnabled = isGoogleMapsEnabled();
 
     const { isLoaded, loadError } = useJsApiLoader({
         id: "sdmis-google-map",
-        googleMapsApiKey: apiKey,
+        googleMapsApiKey: apiKey || "MISSING_API_KEY", // Prevent empty string which causes issues
         libraries,
     });
 
@@ -395,7 +398,8 @@ const MapView: FC = () => {
         </Box>
     );
 
-    if (!isLoaded) return (
+    // Check if Google Maps API key is missing
+    if (!mapsEnabled) return (
         <Box
             sx={{
                 display: 'flex',
@@ -408,10 +412,22 @@ const MapView: FC = () => {
                 bgcolor: 'background.default',
             }}
         >
-            <CircularProgress size={60} thickness={4} />
-            <Typography variant="h6" color="text.secondary">
-                Chargement de la carte...
-            </Typography>
+            <Alert
+                severity="warning"
+                icon={<WarningIcon fontSize="large" />}
+                sx={{ maxWidth: 500 }}
+            >
+                <Typography variant="h6" gutterBottom>
+                    Google Maps non configuré
+                </Typography>
+                <Typography variant="body2" paragraph>
+                    La clé API Google Maps (VITE_GOOGLE_MAPS_API_KEY) n'est pas définie.
+                    La carte ne peut pas être affichée.
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                    Contactez l'administrateur pour configurer cette variable d'environnement.
+                </Typography>
+            </Alert>
         </Box>
     );
 
