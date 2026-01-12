@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { Box, Card, CardContent, Chip, Container, Grid, Paper, Stack, Typography, useTheme, Skeleton, Alert } from "@mui/material";
+import { Box, Card, CardContent, Chip, Container, Grid, Stack, Typography, useTheme, Skeleton } from "@mui/material";
 import {
   Warning as IncidentIcon,
   Place as LocationIcon,
@@ -9,7 +9,6 @@ import {
   Water as WaterIcon,
   MedicalServices as MedicalIcon,
   Speed as SpeedIcon,
-  People as TeamIcon,
   Category as CategoryIcon,
 } from "@mui/icons-material";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -138,7 +137,7 @@ export default function IncidentDetail() {
         </Box>
         
         <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 3, md: 4 } }}>
-          <Stack spacing={3}>
+          <Stack spacing={3}>4
             <Skeleton variant="rectangular" height={80} sx={{ borderRadius: 2 }} />
             <Grid container spacing={3}>
               {[1, 2, 3, 4].map(i => (
