@@ -3,6 +3,7 @@ package sdmis.com.web_api.controllers
 import org.springframework.web.bind.annotation.*
 import org.springframework.http.ResponseEntity
 import org.springframework.http.HttpStatus
+import org.springframework.messaging.simp.SimpMessagingTemplate
 import sdmis.com.web_api.models.*
 import sdmis.com.web_api.repositories.*
 import sdmis.com.web_api.dtos.CreateVehicleDto
@@ -18,7 +19,8 @@ class VehicleController(
     private val vehicleRepo: VehicleRepository,
     private val barracksRepo: BarracksRepository,
     private val posRepo: VehiclePositionRepository,
-    private val materielRepo: MaterielEmbarqueRepository
+    private val materielRepo: MaterielEmbarqueRepository,
+    private val messagingTemplate: SimpMessagingTemplate
 ) {
 
     @GetMapping
@@ -75,7 +77,7 @@ class VehicleController(
     @GetMapping("/available")
     fun getAvailable() = vehicleRepo.findByAvailability(true)
 
-    // Create new vehicle
+    // --- Méthode create ---
     @PostMapping
     fun create(@RequestBody dto: CreateVehicleDto): ResponseEntity<Any> {
         val barracks = barracksRepo.findById(dto.barracksId).orElse(null)
@@ -97,9 +99,10 @@ class VehicleController(
             longitude = barracks.longitude
         )
 
+        // 1. Sauvegarde initiale
         val savedVehicle = vehicleRepo.save(vehicle)
         
-        // Créer une position initiale
+        // 2. Création position initiale (Historique)
         if (savedVehicle.id != null) {
             val initialPosition = VehiclePosition(
                 vehicleId = savedVehicle.id!!,
@@ -110,7 +113,10 @@ class VehicleController(
             posRepo.save(initialPosition)
         }
 
-        println("✅ [POST] createVehicle id=${savedVehicle.id} type=${dto.type} estMedicalise=${savedVehicle.estMedicalise}")
+        // 3. Notification WebSocket
+        messagingTemplate.convertAndSend("/topic/vehicles-update", savedVehicle)
+
+        println("[POST] createVehicle id=${savedVehicle.id}")
 
         return ResponseEntity.ok(savedVehicle)
     }
@@ -120,6 +126,8 @@ class VehicleController(
         return if (vehicleRepo.existsById(id)) {
             try {
                 vehicleRepo.deleteById(id)
+                // Optionnel : Notifier la suppression
+                messagingTemplate.convertAndSend("/topic/vehicles-delete", id)
                 ResponseEntity.noContent().build()
             } catch (e: Exception) {
                 ResponseEntity.status(HttpStatus.CONFLICT).build()
@@ -129,10 +137,12 @@ class VehicleController(
         }
     }
 
+    // --- CORRECTION ICI (Ajout WebSocket dans updatePosition) ---
     @PostMapping("/{id}/position")
     fun updatePosition(@PathVariable id: Int, @RequestBody pos: VehiclePosition): VehiclePosition {
         val vehicle = vehicleRepo.findById(id).orElseThrow()
 
+        // 1. Sauvegarder historique
         val newPos = VehiclePosition(
             vehicleId = vehicle.id!!,
             latitude = pos.latitude,
@@ -141,10 +151,13 @@ class VehicleController(
         )
         val savedPos = posRepo.save(newPos)
 
-        // Update vehicle coordinates as well
+        // 2. Mettre à jour véhicule
         vehicle.latitude = pos.latitude
         vehicle.longitude = pos.longitude
-        vehicleRepo.save(vehicle)
+        val savedVehicle = vehicleRepo.save(vehicle)
+
+        // 3. 🚨 Notifier le Front (C'est ce qui permet le déplacement en temps réel)
+        messagingTemplate.convertAndSend("/topic/vehicles-update", savedVehicle)
 
         return savedPos
     }
@@ -152,9 +165,15 @@ class VehicleController(
     @PutMapping("/{id}/state")
     fun updateState(@PathVariable id: Int, @RequestBody data: Map<String, Any>): Vehicle {
         val v = vehicleRepo.findById(id).orElseThrow()
+        
         if (data.containsKey("status")) v.status = data["status"] as String
         if (data.containsKey("availability")) v.availability = data["availability"] as Boolean
-        return vehicleRepo.save(v)
+        
+        val savedVehicle = vehicleRepo.save(v)
+
+        messagingTemplate.convertAndSend("/topic/vehicles-update", savedVehicle)
+        
+        return savedVehicle
     }
 
     @GetMapping("/{id}/equipment")
