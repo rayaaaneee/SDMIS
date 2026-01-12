@@ -10,6 +10,7 @@ variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
   PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
+  CLIENT_ONLY: "true"
   SKIP_API: "true"
 
 # ---------- TEST ----------
@@ -118,6 +119,8 @@ variables:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
+    - if: '$CLIENT_ONLY == "true"'
+      when: never
     - if: '$SKIP_API == "true"'
       when: on_success
     - if: '$CI_COMMIT_BRANCH'
@@ -178,4 +181,5 @@ variables:
         --build-arg VITE_KC_REALM="$VITE_KC_REALM" \
         --build-arg VITE_KC_FRONT_CLIENT="$VITE_KC_FRONT_CLIENT" \
         --build-arg VITE_ADMIN_ROLE="$VITE_ADMIN_ROLE" \
+        --build-arg VITE_GOOGLE_MAPS_API_KEY="$VITE_GOOGLE_MAPS_API_KEY" \
         ${KANIKO_FLAGS}

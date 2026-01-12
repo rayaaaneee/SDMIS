@@ -6,8 +6,7 @@ export const getApiBaseUrl = (): string => {
     // Try VITE_API_BASE_URL first, fallback to VITE_API_URL, then localhost
     return (
         import.meta.env.VITE_API_BASE_URL ||
-        import.meta.env.VITE_API_URL ||
-        "http://localhost:8081"
+        import.meta.env.VITE_API_URL
     );
 };
 
