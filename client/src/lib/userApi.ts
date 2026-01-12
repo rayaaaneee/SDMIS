@@ -12,6 +12,8 @@ export interface UserProfile {
     firstName: string | null;
     lastName: string | null;
     profilePictureUrl?: string | null;
+    roles: string[];
+    createdAt: number | null;
 }
 
 export interface UpdateProfileRequest {

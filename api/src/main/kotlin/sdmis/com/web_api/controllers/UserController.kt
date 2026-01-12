@@ -21,7 +21,9 @@ data class UserProfileResponse(
     val name: String?,
     val firstName: String?,
     val lastName: String?,
-    val profilePictureUrl: String?
+    val profilePictureUrl: String?,
+    val roles: List<String>,
+    val createdAt: Long?
 )
 
 data class UpdateProfileRequest(
@@ -81,13 +83,24 @@ class UserController(
             null
         }
 
+        // Extract roles from resource_access (client roles)
+        val resourceAccess = jwt.claims["resource_access"] as? Map<*, *>
+        val clientAccess = resourceAccess?.get("sdmis-frontend") as? Map<*, *>
+        val clientRoles = (clientAccess?.get("roles") as? Collection<*>)
+            ?.filterIsInstance<String>() ?: emptyList()
+        
+        // Get account creation time from auth_time or iat claim
+        val createdAt = jwt.claims["auth_time"] as? Long
+
         return UserProfileResponse(
             username = username,
             email = jwt.claims["email"] as? String,
             name = jwt.claims["name"] as? String,
             firstName = jwt.claims["given_name"] as? String,
             lastName = jwt.claims["family_name"] as? String,
-            profilePictureUrl = profilePictureUrl
+            profilePictureUrl = profilePictureUrl,
+            roles = clientRoles,
+            createdAt = createdAt
         )
     }
 

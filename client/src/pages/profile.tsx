@@ -57,6 +57,10 @@ import {
     Crop as CropIcon,
     Check as CheckIcon,
     CameraAlt as CameraAltIcon,
+    AdminPanelSettings as AdminIcon,
+    Person as PersonIcon,
+    CalendarToday as CalendarIcon,
+    Badge as BadgeIcon,
 } from "@mui/icons-material";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -340,7 +344,7 @@ const Profile = () => {
                 }
             } catch (err) {
                 console.error("Error fetching profile:", err);
-                showError("Error loading profile. Please try again.");
+                showError("Erreur lors du chargement du profil. Veuillez réessayer.");
                 // Set empty profile to allow page to display
                 setProfile({
                     username: "",
@@ -348,6 +352,8 @@ const Profile = () => {
                     name: null,
                     firstName: null,
                     lastName: null,
+                    roles: [],
+                    createdAt: null,
                 });
             } finally {
                 setProfileLoading(false);
@@ -914,6 +920,80 @@ const Profile = () => {
                                         <Button variant="outlined" size="small" onClick={handle2FADialogOpen}>
                                             {twoFAEnabled ? "Gérer" : "Activer"}
                                         </Button>
+                                    </Box>
+                                </Stack>
+                            </CardContent>
+                        </Card>
+                    </Paper>
+
+                    {/* Account Info Card */}
+                    <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
+                        <Card elevation={0} sx={{ bgcolor: "background.default", borderRadius: 2 }}>
+                            <CardContent>
+                                <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
+                                    <BadgeIcon color="primary" sx={{ mr: 1 }} />
+                                    <Typography variant="h6" fontWeight={600} color="primary">
+                                        Informations du compte
+                                    </Typography>
+                                </Box>
+                                <Stack spacing={2}>
+                                    {/* Role */}
+                                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                            {profile?.roles?.includes("admin") ? (
+                                                <AdminIcon fontSize="small" color="error" />
+                                            ) : (
+                                                <PersonIcon fontSize="small" color="action" />
+                                            )}
+                                            <Typography variant="body1">Rôle</Typography>
+                                        </Box>
+                                        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                                            {profile?.roles?.includes("admin") ? (
+                                                <Chip 
+                                                    label="Administrateur" 
+                                                    color="error" 
+                                                    size="small" 
+                                                    icon={<AdminIcon />}
+                                                    sx={{ fontWeight: 600 }}
+                                                />
+                                            ) : (
+                                                <Chip 
+                                                    label="Utilisateur" 
+                                                    color="primary" 
+                                                    size="small" 
+                                                    icon={<PersonIcon />}
+                                                    variant="outlined"
+                                                />
+                                            )}
+                                            {profile?.roles?.filter(r => r !== "admin" && r !== "user").map((role) => (
+                                                <Chip 
+                                                    key={role}
+                                                    label={role} 
+                                                    size="small" 
+                                                    variant="outlined"
+                                                />
+                                            ))}
+                                        </Box>
+                                    </Box>
+                                    <Divider />
+                                    {/* Session time */}
+                                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                            <CalendarIcon fontSize="small" color="action" />
+                                            <Typography variant="body1">Dernière connexion</Typography>
+                                        </Box>
+                                        <Typography variant="body2" color="text.secondary">
+                                            {profile?.createdAt 
+                                                ? new Date(profile.createdAt * 1000).toLocaleString('fr-FR', {
+                                                    day: '2-digit',
+                                                    month: 'long',
+                                                    year: 'numeric',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit'
+                                                })
+                                                : "Non disponible"
+                                            }
+                                        </Typography>
                                     </Box>
                                 </Stack>
                             </CardContent>
