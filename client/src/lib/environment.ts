@@ -100,6 +100,23 @@ export const isGoogleMapsEnabled = (): boolean => {
 export const AUTH_REDIRECT_URL = optionalString(import.meta.env.VITE_AUTH_REDIRECT_URL, "/signin");
 
 // =============================================================================
+// Post-logout redirect
+// - Where Keycloak should send the browser after logout
+// - Default: "/signin" (front route), avoid "/auth/signin" which 404 sur Keycloak
+// =============================================================================
+export const POST_LOGOUT_REDIRECT_URL = optionalString(import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI, "/signin");
+
+// Helper: make an absolute URL from a path
+export const toAbsoluteUrl = (pathOrUrl: string): string => {
+    if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+    const path = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+    if (typeof window !== "undefined" && window.location?.origin) {
+        return `${window.location.origin}${path}`;
+    }
+    return path;
+};
+
+// =============================================================================
 // WebSocket URL Builder
 // =============================================================================
 export const getWebSocketUrl = (): string => {

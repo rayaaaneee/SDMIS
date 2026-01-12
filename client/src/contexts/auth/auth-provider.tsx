@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import keycloak, { initKeycloak, updateToken } from "@/auth/keycloak";
+import { AUTH_REDIRECT_URL, POST_LOGOUT_REDIRECT_URL, toAbsoluteUrl } from "@/lib/environment";
 import { AuthContext } from "./auth-context";
 import { getUserProfile } from "@/lib/userApi";
 
@@ -161,14 +162,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const logout = () => {
+        // Use configurable post-logout redirect; guard against legacy /auth/signin that 404s on Keycloak
+        const rawRedirect = POST_LOGOUT_REDIRECT_URL || AUTH_REDIRECT_URL || "/signin";
+        const safeRedirect = rawRedirect.includes("/auth/signin") ? "/signin" : rawRedirect;
+        if (rawRedirect.includes("/auth/signin")) {
+            console.warn("[logout] Detected legacy /auth/signin redirect, falling back to /signin to avoid 404.");
+        }
         keycloak.logout({
-            redirectUri: window.location.origin + "/auth/signin",
+            redirectUri: toAbsoluteUrl(safeRedirect),
         });
     };
 
     const refreshUser = async () => {
         if (!isAuthenticated) return;
-        
+
         try {
             const profileData = await getUserProfile();
             setUser({
