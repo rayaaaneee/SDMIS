@@ -152,3 +152,25 @@ services:
       timeout: 5s
       retries: 5
 
+  # -----------------------------------------------------------
+  # 7. DECISION ENGINE - Vehicle Assignment Algorithm
+  # -----------------------------------------------------------
+  decision-engine:
+    image: node:20-alpine
+    container_name: sdmis_decision_engine
+    working_dir: /app
+    restart: always
+    volumes:
+      - ./decision-engine:/app:delegated
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+    networks:
+      - sdmis-net
+    environment:
+      - PORT=3001
+      - NODE_ENV=development
+    command: sh -c "npm install && npm run dev"
+    depends_on:
+      - api
+

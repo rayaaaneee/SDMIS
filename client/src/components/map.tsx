@@ -17,7 +17,7 @@ import { IoMdClose } from "react-icons/io";
 
 import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import VehiclesSidebar from "./VehiclesSidebar";
-import VehicleAssignmentDialog from "./VehicleAssignmentDialog";
+import UnifiedVehicleAssignmentDialog from "./UnifiedVehicleAssignmentDialog";
 import BarracksDialog from "./BarracksDialog";
 import RouteDisplay from "./RouteDisplay";
 import CreateIncidentDialog from "./CreateIncidentDialog";
@@ -88,29 +88,32 @@ const MapView: FC = () => {
     const [showTraffic, setShowTraffic] = useState(false);
     const [mapType, setMapType] =
         useState<"roadmap" | "satellite" | "hybrid" | "terrain">("terrain");
-    
+
     // État pour la création d'incidents
     const [createIncidentOpen, setCreateIncidentOpen] = useState(false);
-    const [clickedPosition, setClickedPosition] = useState<{lat: number, lng: number} | null>(null);
-    
+    const [clickedPosition, setClickedPosition] = useState<{ lat: number, lng: number } | null>(null);
+
     // État pour la création de véhicules
     const [createVehicleOpen, setCreateVehicleOpen] = useState(false);
-    
+
     // État pour le placement de véhicules
     const [vehiclePlacementMode, setVehiclePlacementMode] = useState(false);
     const [selectedVehicleForPlacement, setSelectedVehicleForPlacement] = useState<any>(null);
-    
+
     // État pour l'affectation de véhicules
     const [assignmentDialogOpen, setAssignmentDialogOpen] = useState(false);
     const [selectedIncidentForAssignment, setSelectedIncidentForAssignment] = useState<Incident | null>(null);
-    
+
     // État pour la gestion des casernes
     const [barracksDialogOpen, setBarracksDialogOpen] = useState(false);
     const [selectedCaserne, setSelectedCaserne] = useState<Caserne | null>(null);
-    
+
     // État pour le mode patrouille
     const [patrolMode, setPatrolMode] = useState(false);
     const [vehicleToPatrol, setVehicleToPatrol] = useState<any>(null);
+
+    // État pour l'affichage des routes
+    const [displayedRoutes, setDisplayedRoutes] = useState<any[]>([]);
 
     const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string;
 
@@ -235,7 +238,7 @@ const MapView: FC = () => {
                     latitude: lat,
                     longitude: lng
                 };
-                
+
                 // Utiliser l'endpoint PUT standard
                 const response = await fetch(getApiUrl(`/api/incidents/${incidentId}`), {
                     method: 'PUT',
@@ -244,7 +247,7 @@ const MapView: FC = () => {
                     },
                     body: JSON.stringify(updatedIncident)
                 });
-                
+
                 if (response.ok) {
                     console.log('✅ Position incident mise à jour');
                 } else {
@@ -263,7 +266,7 @@ const MapView: FC = () => {
     const handleVehiclePositionUpdate = useCallback(async (vehicleId: number, lat: number, lng: number) => {
         try {
             await updateVehiclePosition(vehicleId, lat, lng);
-            
+
             // Refresh the vehicles list
             refetchVehicles();
         } catch (err) {
@@ -284,7 +287,7 @@ const MapView: FC = () => {
             });
             mapRef.current?.setZoom(17);
         }
-        
+
         // Afficher les infos du véhicule
         const infos = [
             `🚒 ${getVehicleTypeLabel(vehicle.type || '')}`,
@@ -292,19 +295,19 @@ const MapView: FC = () => {
             `📍 Position: ${vehicle.latitude?.toFixed(6)}, ${vehicle.longitude?.toFixed(6)}`,
             `🏠 Statut: ${vehicle.status || 'Inconnu'}`,
         ];
-        
+
         if (vehicle.waterCapacity && vehicle.waterCapacity > 0) {
             infos.push(`💧 Eau: ${vehicle.waterCapacity}L`);
         }
-        
+
         if (vehicle.estMedicalise) {
             infos.push(`🏥 Véhicule médicalisé`);
         }
-        
+
         if (vehicle.porteeEchelle && vehicle.porteeEchelle > 0) {
             infos.push(`🪜 Échelle: ${vehicle.porteeEchelle}m`);
         }
-        
+
         showModal(
             `Véhicule ${vehicle.radioName || vehicle.id}`,
             infos.join('\n')
@@ -340,22 +343,22 @@ const MapView: FC = () => {
     const handleVehicleAssignment = useCallback(async (vehicleId: number, incidentId: number, route: any) => {
         try {
             console.log(`🚒 Affectation véhicule ${vehicleId} → incident ${incidentId}`);
-            
+
             // Ajouter la route à l'affichage
             addRoute(route);
-            
+
             // Ici, on pourrait appeler l'API pour enregistrer l'affectation
             // await postWithAuth(getApiUrl('/api/interventions'), {
             //   incident_id: incidentId,
             //   vehicule_ids: [vehicleId],
             //   decision_auto: false,
             // });
-            
+
             showModal(
                 "Affectation Réussie",
                 `Véhicule ${vehicleId} affecté à l'incident ${incidentId}. Trajectoire affichée sur la carte.`
             );
-            
+
         } catch (err) {
             console.error('❌ Erreur affectation:', err);
             showModal(
@@ -402,7 +405,7 @@ const MapView: FC = () => {
         if (event.latLng) {
             const lat = event.latLng.lat();
             const lng = event.latLng.lng();
-            
+
             if (vehiclePlacementMode && selectedVehicleForPlacement) {
                 // Mode placement de véhicule - mettre à jour la position
                 handleVehiclePositionUpdate(selectedVehicleForPlacement.id, lat, lng);
@@ -454,7 +457,7 @@ const MapView: FC = () => {
                         🎯 Mode Placement Véhicule
                     </Typography>
                     <Typography variant="caption">
-                        {selectedVehicleForPlacement 
+                        {selectedVehicleForPlacement
                             ? `Véhicule sélectionné: ${selectedVehicleForPlacement.radioName || 'Véhicule'}`
                             : 'Cliquez sur un véhicule puis sur la carte'
                         }
@@ -481,7 +484,7 @@ const MapView: FC = () => {
                         🚓 Mode Patrouille
                     </Typography>
                     <Typography variant="caption">
-                        {vehicleToPatrol 
+                        {vehicleToPatrol
                             ? `Positionnez ${vehicleToPatrol.radioName || 'le véhicule'} en patrouille`
                             : 'Cliquez sur la carte pour positionner'
                         }
@@ -666,7 +669,7 @@ const MapView: FC = () => {
             {showTraffic && <TrafficLayer />}
 
             {/* Affichage des trajectoires */}
-            <RouteDisplay routes={routes} showDirections={true} />
+            <RouteDisplay routes={displayedRoutes} showDirections={true} />
 
             {/* Boutons flottants */}
             <Fab
@@ -726,6 +729,7 @@ const MapView: FC = () => {
                 historyIncidents={historyIncidents}
                 onSelect={handleSelectIncident}
                 onAssign={handleIncidentAssignment}
+                onClearRoutes={() => setDisplayedRoutes([])}
             />
 
             <VehiclesSidebar
@@ -756,7 +760,7 @@ const MapView: FC = () => {
                 onVehicleCreated={handleVehicleCreated}
             />
 
-            <VehicleAssignmentDialog
+            <UnifiedVehicleAssignmentDialog
                 open={assignmentDialogOpen}
                 onClose={() => {
                     setAssignmentDialogOpen(false);
@@ -764,10 +768,25 @@ const MapView: FC = () => {
                 }}
                 incident={selectedIncidentForAssignment}
                 availableVehicles={vehicles.filter(v => v.availability || v.available)}
-                onAssign={handleVehicleAssignment}
-                onIncidentDeleted={() => {
-                    // L'incident sera automatiquement supprimé via WebSocket
-                    console.log('✅ Incident supprimé');
+                onAssignmentComplete={() => {
+                    // Rafraîchir les données après affectation
+                    console.log('✅ Affectation terminée, rafraîchissement des données...');
+                    // Les données seront automatiquement mises à jour via WebSocket
+                }}
+                onRouteDisplay={(routes) => {
+                    // Afficher les routes sur la carte
+                    console.log('🗺️ [MAP] onRouteDisplay appelé avec:', {
+                        nbRoutes: routes.length,
+                        routes: routes.map(r => ({
+                            id: r.id,
+                            vehicleId: r.vehicleId,
+                            incidentId: r.incidentId,
+                            hasDirectionsResult: !!r.directionsResult,
+                            polylineLength: r.polylinePath?.length || 0
+                        }))
+                    });
+                    setDisplayedRoutes(routes);
+                    console.log('✅ [MAP] displayedRoutes state mis à jour');
                 }}
             />
 

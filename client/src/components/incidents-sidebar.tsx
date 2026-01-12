@@ -1,4 +1,4 @@
-import { type FC, useState, useCallback } from "react";
+import { type FC, useState } from "react";
 import {
     Box,
     Paper,
@@ -9,21 +9,13 @@ import {
     Stack,
     Chip,
     Button,
-    Dialog,
-    DialogTitle,
-    DialogContent,
-    DialogActions,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import fire from "../assets/icons/fire.svg";
 import { keyframes } from "@mui/system";
 import buildingFire from "../assets/icons/building_3433446.png";
-import { useTeams, type TeamMember } from "./utils/useTeams";
-import { AffectTeamTable, type AffectTeamTableHandle } from "./AffectTeamTable";
-import { postWithAuth } from "@/lib/fetchWithAuth";
-import React from "react";
-
+import { useIncidentActions } from "./utils/useIncidentActions";
 
 export type Incident = {
     id?: number;
@@ -41,6 +33,7 @@ type Props = {
     onSelect: (inc: Incident) => void;
     onAssign?: (inc: Incident) => void;
     onClose?: () => void;
+    onClearRoutes?: () => void; // Nouvelle prop pour effacer les trajets
 };
 
 const breathing_en_cours = keyframes`
@@ -89,8 +82,8 @@ const IncidentCard: FC<{
     inc: Incident;
     onClick: (i: Incident) => void;
     onAffect: (i: Incident) => void;
-    onAssignWithRoute?: (i: Incident) => void;
-}> = ({ inc, onClick, onAffect, onAssignWithRoute }) => {
+    onTraiter: (i: Incident) => void;
+}> = ({ inc, onClick, onAffect, onTraiter }) => {
     const label = inc.type || inc.typeIncident?.name || "Unknown";
     const isEnCours = (inc.status ?? "").toUpperCase() === "EN_COURS";
     const isNew = (inc.status ?? "").toUpperCase() === "NEW";
@@ -164,50 +157,77 @@ const IncidentCard: FC<{
                         size="small"
                         variant="outlined"
                     />
-                    {(inc.status ?? "").toUpperCase() !== "TERMINE" && (
-                        <>
-                            <Button
-                                variant="contained"
-                                color="primary"
-                                size="small"
-                                onClick={(e) => {
-                                    e.stopPropagation(); // prevent card click
-                                    onAffect(inc);
-                                }}
-                                sx={{
-                                    textTransform: "none",
-                                    borderRadius: "16px",
-                                    height: "24px",
-                                    padding: "0 8px",
-                                    minWidth: "auto",
-                                    fontSize: "0.8125rem",
-                                    bgcolor: "red",
-                                }}
-                            >
-                                Affect
-                            </Button>
-                            {onAssignWithRoute && (
-                                <Button
-                                    variant="contained"
-                                    color="secondary"
-                                    size="small"
-                                    onClick={(e) => {
-                                        e.stopPropagation(); // prevent card click
-                                        onAssignWithRoute(inc);
-                                    }}
-                                    sx={{
-                                        textTransform: "none",
-                                        borderRadius: "16px",
-                                        height: "24px",
-                                        padding: "0 8px",
-                                        minWidth: "auto",
-                                        fontSize: "0.8125rem",
-                                    }}
-                                >
-                                    🛣️ Route
-                                </Button>
-                            )}
-                        </>
+
+                    {/* Bouton AFFECTER pour les nouveaux incidents */}
+                    {(inc.status ?? "").toUpperCase() === "NEW" && (
+                        <Button
+                            variant="contained"
+                            color="primary"
+                            size="small"
+                            onClick={(e) => {
+                                e.stopPropagation(); // prevent card click
+                                onAffect(inc);
+                            }}
+                            sx={{
+                                textTransform: "none",
+                                borderRadius: "16px",
+                                height: "32px",
+                                padding: "0 16px",
+                                minWidth: "110px",
+                                fontSize: "0.875rem",
+                                fontWeight: 600,
+                                bgcolor: "primary.main",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                '&:hover': {
+                                    bgcolor: "primary.dark",
+                                }
+                            }}
+                        >
+                            AFFECTER
+                        </Button>
+                    )}
+
+                    {/* Bouton TRAITÉ pour les incidents en cours */}
+                    {(inc.status ?? "").toUpperCase() === "EN_COURS" && (
+                        <Button
+                            variant="contained"
+                            color="success"
+                            size="small"
+                            onClick={(e) => {
+                                e.stopPropagation(); // prevent card click
+                                onTraiter(inc);
+                            }}
+                            sx={{
+                                textTransform: "none",
+                                borderRadius: "16px",
+                                height: "32px",
+                                padding: "0 16px",
+                                minWidth: "110px",
+                                fontSize: "0.875rem",
+                                fontWeight: 600,
+                                bgcolor: "success.main",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                '&:hover': {
+                                    bgcolor: "success.dark",
+                                }
+                            }}
+                        >
+                            TRAITÉ
+                        </Button>
+                    )}
+
+                    {/* Chip EN COURS pour les incidents en cours (en plus du bouton) */}
+                    {(inc.status ?? "").toUpperCase() === "EN_COURS" && (
+                        <Chip
+                            label="🚨 EN COURS"
+                            size="small"
+                            color="warning"
+                            variant="filled"
+                        />
                     )}
                 </Stack>
             </CardContent>
@@ -221,50 +241,70 @@ const IncidentsSidebar: FC<Props> = ({
     onSelect,
     onAssign,
     onClose,
+    onClearRoutes,
 }) => {
     const [open, setOpen] = useState(true);
-    const affectRef = React.useRef<AffectTeamTableHandle | null>(null);
-
-    // popup "affect team"
-    const [affectOpen, setAffectOpen] = useState(false);
-    const [incidentToAffect, setIncidentToAffect] = useState<Incident | null>(null);
+    const { updateIncidentStatus } = useIncidentActions();
 
     const handleAffect = (inc: Incident) => {
-        setIncidentToAffect(inc);
-        setAffectOpen(true);
-        refetchTeams();
+        // Utiliser le nouveau dialog unifié
+        if (onAssign) {
+            onAssign(inc);
+        }
     };
 
-    const handleCloseAffect = useCallback(() => {
-        setAffectOpen(false);
-        setIncidentToAffect(null);
-    }, []);
+    const handleTraiter = async (inc: Incident) => {
+        if (!inc.id) return;
 
-    const { teams, loading: teamsLoading, error: teamsError, refetch: refetchTeams } = useTeams({ includeBusy: true });
+        try {
+            // Mettre à jour le statut à "TERMINE"
+            await updateIncidentStatus(inc.id, 'TERMINE');
 
-    const handleTeamAssign = useCallback(
-        async (selectedTeams: TeamMember[]) => {
-            if (!incidentToAffect?.id) return;
-
+            // Récupérer les véhicules affectés depuis localStorage et les libérer
             try {
-                const vehiculeIds = selectedTeams.map((t) => t.id).filter(Boolean);
+                const assignments = JSON.parse(localStorage.getItem('sdmis_vehicle_assignments') || '{}');
+                const vehicleIds = assignments[inc.id] || [];
 
-                // POST avec token Keycloak
-                await postWithAuth<void>("http://localhost:8081/api/interventions", {
-                    incident_id: incidentToAffect.id,
-                    vehicule_ids: vehiculeIds,
-                    decision_auto: false,
-                });
+                if (vehicleIds.length > 0) {
+                    console.log(`🚒 Libération de ${vehicleIds.length} véhicule(s) pour l'incident ${inc.id}...`);
 
-                handleCloseAffect();
-                refetchTeams();
-            } catch (e) {
-                console.error("Erreur lors de l'affectation", e);
+                    // Importer les utilitaires
+                    const { putWithAuth } = await import('@/lib/fetchWithAuth');
+                    const { getApiUrl } = await import('@/lib/apiConfig');
+
+                    // Remettre chaque véhicule à CASERNE
+                    for (const vehicleId of vehicleIds) {
+                        try {
+                            await putWithAuth(
+                                getApiUrl(`/api/vehicles/${vehicleId}/state`),
+                                { status: 'CASERNE', availability: true }
+                            );
+                            console.log(`✅ Véhicule ${vehicleId} → CASERNE`);
+                        } catch (err) {
+                            console.error(`❌ Erreur libération véhicule ${vehicleId}:`, err);
+                        }
+                    }
+
+                    // Supprimer l'affectation du localStorage
+                    delete assignments[inc.id];
+                    localStorage.setItem('sdmis_vehicle_assignments', JSON.stringify(assignments));
+
+                    console.log(`✅ ${vehicleIds.length} véhicule(s) libéré(s)`);
+                }
+            } catch (err) {
+                console.error('❌ Erreur récupération/libération véhicules:', err);
             }
-        },
-        [incidentToAffect, handleCloseAffect, refetchTeams]
-    );
 
+            // Effacer les trajets de la carte quand l'incident est terminé
+            if (onClearRoutes) {
+                onClearRoutes();
+            }
+
+            console.log(`✅ Incident ${inc.id} marqué comme traité`);
+        } catch (error) {
+            console.error('❌ Erreur lors du traitement de l\'incident:', error);
+        }
+    };
 
     if (!open) {
         return (
@@ -368,7 +408,7 @@ const IncidentsSidebar: FC<Props> = ({
                                         inc={inc}
                                         onClick={onSelect}
                                         onAffect={handleAffect}
-                                        onAssignWithRoute={onAssign}
+                                        onTraiter={handleTraiter}
                                     />
                                 ))
                             )}
@@ -398,7 +438,7 @@ const IncidentsSidebar: FC<Props> = ({
                                         inc={inc}
                                         onClick={onSelect}
                                         onAffect={handleAffect}
-                                        onAssignWithRoute={onAssign}
+                                        onTraiter={handleTraiter}
                                     />
                                 ))
                             )}
@@ -406,67 +446,6 @@ const IncidentsSidebar: FC<Props> = ({
                     </Box>
                 </Box>
             </Paper>
-
-            {/* Affect team popup (placeholder) */}
-            <Dialog
-                open={affectOpen}
-                onClose={handleCloseAffect}
-                fullWidth
-                maxWidth="lg"
-                PaperProps={{
-                    sx: {
-                        minHeight: "60vh",
-                        borderRadius: 3,
-                        p: 2,
-                    },
-                }}
-            >
-                <DialogTitle sx={{ fontSize: "1.5rem", fontWeight: 600 }}>
-                    Affecter une équipe à l’incident
-                </DialogTitle>
-
-                <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                    {incidentToAffect ? (
-                        <>
-                            <Typography variant="subtitle1" fontWeight={500}>
-                                Incident #{incidentToAffect.id ?? "?"} —{" "}
-                                {incidentToAffect.type ||
-                                    incidentToAffect.typeIncident?.name ||
-                                    "Unknown"}
-                            </Typography>
-
-                            <Typography variant="body2" color="text.secondary">
-                                Coordonnées:{" "}
-                                {incidentToAffect.latitude != null && incidentToAffect.longitude != null
-                                    ? `${incidentToAffect.latitude.toFixed(6)}, ${incidentToAffect.longitude.toFixed(6)}`
-                                    : "Non disponibles"}
-                            </Typography>
-
-                            <Typography variant="body2" fontWeight={500} sx={{ mt: 2 }}>
-                                Équipes disponibles:
-                            </Typography>
-                            <AffectTeamTable
-                                ref={affectRef}
-                                teams={teams}
-                                loading={teamsLoading}
-                                error={teamsError}
-                                onAffect={handleTeamAssign}
-
-                            />
-                        </>
-                    ) : (
-                        <Typography>Aucun incident sélectionné.</Typography>
-                    )}
-                </DialogContent>
-
-                <DialogActions>
-                    <Button onClick={() => affectRef.current?.affect()} disabled={teamsLoading}>
-                        Affecter
-                    </Button>
-                    <Button onClick={handleCloseAffect}>Fermer</Button>
-                </DialogActions>
-            </Dialog>
-
         </Box>
     );
 };

@@ -1,136 +1,131 @@
 // Service pour communiquer avec le moteur de décision SDMIS
 
-export interface DecisionEngineIncident {
-  id: string;
-  type: 'FIRE' | 'MEDICAL' | 'ACCIDENT' | 'RESCUE' | 'HAZMAT';
-  gravity: number;
-  location: {
+export interface DecisionEngineRequest {
+  incident: {
+    id?: number;
+    type: string;
     latitude: number;
     longitude: number;
+    severity: number;
+    description?: string;
+    besoinEau?: number;
+    besoinEchelle?: boolean;
+    besoinMedecin?: boolean;
   };
-  description: string;
-  timestamp?: string;
+  availableVehicles: Array<{
+    id: number;
+    licensePlate: string;
+    radioName: string;
+    type: string;
+    status: string;
+    availability: boolean;
+    latitude: number;
+    longitude: number;
+    waterCapacity?: number;
+    porteeEchelle?: number;
+    estMedicalise?: boolean;
+    placesAssis?: number;
+    barracksId?: number;
+  }>;
 }
 
-export interface VehicleRecommendation {
-  vehicleId: string;
-  vehicleType: string;
-  caserne: string;
-  score: number;
-  estimatedArrivalTime: string;
-  route: {
+export interface DecisionEngineResponse {
+  incident: any;
+  requirements: {
+    besoinEau: number;
+    besoinEchelle: boolean;
+    besoinMedecin: boolean;
+    priorite: string;
+  };
+  recommendedVehicles: Array<{
+    vehicle: any;
+    score: number;
     distance: number;
-    duration: number;
-    viaWaterPoint?: string;
+    travelTime: number;
+    reasons: string[];
+    distanceScore: number;
+    specializationScore: number;
+    availabilityScore: number;
+  }>;
+  analysis: {
+    totalVehiclesAnalyzed: number;
+    averageDistance: number;
+    averageScore: number;
+    processingTime: number;
   };
-  waterRefillNeeded: boolean;
-}
-
-export interface RejectedVehicle {
-  vehicleId: string;
-  vehicleType: string;
-  reason: string;
-}
-
-export interface DecisionResult {
-  success: boolean;
-  result?: {
-    incident: DecisionEngineIncident;
-    selectedVehicles: VehicleRecommendation[];
-    rejectedVehicles: RejectedVehicle[];
-    calculationTime: number;
-  };
-  error?: string;
-  message?: string;
+  timestamp: string;
 }
 
 const DECISION_ENGINE_URL = 'http://localhost:3001/api';
 
 /**
- * Mappe les types d'incidents du front vers le moteur de décision
+ * Appelle le moteur de décision pour analyser un incident et recommander des véhicules
  */
-function mapIncidentType(type: string): DecisionEngineIncident['type'] {
-  const normalizedType = type.toLowerCase();
-  
-  if (normalizedType.includes('fire') || normalizedType.includes('feu') || normalizedType.includes('incendie')) {
-    return 'FIRE';
-  }
-  if (normalizedType.includes('medical') || normalizedType.includes('médical') || normalizedType.includes('malaise')) {
-    return 'MEDICAL';
-  }
-  if (normalizedType.includes('accident') || normalizedType.includes('route')) {
-    return 'ACCIDENT';
-  }
-  if (normalizedType.includes('sauvetage') || normalizedType.includes('rescue')) {
-    return 'RESCUE';
-  }
-  if (normalizedType.includes('chimique') || normalizedType.includes('hazmat')) {
-    return 'HAZMAT';
-  }
-  
-  return 'FIRE'; // Par défaut
-}
-
-/**
- * Appelle le moteur de décision pour analyser un incident
- */
-export async function analyzeIncident(incident: {
-  id?: number;
-  type?: string;
-  typeIncident?: { nom?: string };
-  latitude?: number;
-  longitude?: number;
-  gravite?: number;
-}): Promise<DecisionResult> {
+export async function analyzeIncidentWithDecisionEngine(
+  incident: any,
+  availableVehicles: any[]
+): Promise<DecisionEngineResponse> {
   try {
-    // Validation des données
-    if (!incident.latitude || !incident.longitude) {
-      throw new Error('Coordonnées de l\'incident manquantes');
-    }
+    console.log('🧠 [SERVICE] Envoi vers le moteur de décision:', { incident, vehicleCount: availableVehicles.length });
 
-    const incidentType = incident.type || incident.typeIncident?.nom || 'fire';
-    
-    const decisionIncident: DecisionEngineIncident = {
-      id: incident.id?.toString() || `incident-${Date.now()}`,
-      type: mapIncidentType(incidentType),
-      gravity: incident.gravite || 2,
-      location: {
-        latitude: incident.latitude,
-        longitude: incident.longitude,
+    const request: DecisionEngineRequest = {
+      incident: {
+        id: incident.id,
+        type: incident.type || incident.typeIncident?.name || 'fire',
+        latitude: incident.latitude || 0,
+        longitude: incident.longitude || 0,
+        severity: incident.severity || 2,
+        description: `Incident ${incident.type || incident.typeIncident?.name || 'fire'}`,
+        besoinEau: incident.besoinEau,
+        besoinEchelle: incident.besoinEchelle,
+        besoinMedecin: incident.besoinMedecin,
       },
-      description: `Incident ${incidentType} - Gravité ${incident.gravite || 2}`,
-      timestamp: new Date().toISOString(),
+      availableVehicles: availableVehicles.map(v => ({
+        id: v.id || 0,
+        licensePlate: v.licensePlate || `LP-${v.id}`,
+        radioName: v.radioName || `Vehicle-${v.id}`,
+        type: v.type || '',
+        status: v.status || 'UNKNOWN',
+        availability: v.availability !== false && 
+                     (v.status === 'CASERNE' || v.status === 'PATROUILLE') &&
+                     v.status !== 'EN_ROUTE' && v.status !== 'SUR_INTERVENTION' && v.status !== 'MAINTENANCE',
+        latitude: v.latitude || 0,
+        longitude: v.longitude || 0,
+        waterCapacity: v.waterCapacity,
+        porteeEchelle: v.porteeEchelle,
+        estMedicalise: v.estMedicalise,
+        placesAssis: v.placesAssis,
+        barracksId: v.barracksId,
+      }))
     };
 
-    console.log('🧠 Envoi vers le moteur de décision:', decisionIncident);
+    console.log('🧠 [SERVICE] Request formatée:', request);
 
-    const response = await fetch(`${DECISION_ENGINE_URL}/decision/process-incident`, {
+    const response = await fetch(`${DECISION_ENGINE_URL}/decision/analyze`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        incident: decisionIncident,
-      }),
+      body: JSON.stringify(request),
     });
+
+    console.log('🧠 [SERVICE] Response status:', response.status);
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Erreur API: ${response.status} - ${errorText}`);
+      console.error('❌ [SERVICE] Erreur API:', response.status, errorText);
+      throw new Error(`Erreur API Decision Engine: ${response.status} - ${errorText}`);
     }
 
-    const result: DecisionResult = await response.json();
+    const result: DecisionEngineResponse = await response.json();
     
-    console.log('✅ Réponse du moteur de décision:', result);
+    console.log('✅ [SERVICE] Réponse du moteur de décision:', result);
     
     return result;
     
   } catch (error) {
-    console.error('❌ Erreur moteur de décision:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Erreur inconnue',
-    };
+    console.error('❌ [SERVICE] Erreur moteur de décision:', error);
+    throw error;
   }
 }
 
@@ -145,42 +140,4 @@ export async function testDecisionEngineConnection(): Promise<boolean> {
     console.error('Test de connexion échoué:', error);
     return false;
   }
-}
-
-/**
- * Formate le temps d'arrivée estimé
- */
-export function formatEstimatedArrival(isoString: string): string {
-  try {
-    const date = new Date(isoString);
-    return date.toLocaleTimeString('fr-FR', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    });
-  } catch {
-    return 'N/A';
-  }
-}
-
-/**
- * Formate la distance
- */
-export function formatDistance(meters: number): string {
-  if (meters < 1000) {
-    return `${meters}m`;
-  }
-  return `${(meters / 1000).toFixed(1)}km`;
-}
-
-/**
- * Formate la durée
- */
-export function formatDuration(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) {
-    return `${minutes}min`;
-  }
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return `${hours}h${remainingMinutes.toString().padStart(2, '0')}`;
 }

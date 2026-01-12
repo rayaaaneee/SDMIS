@@ -112,7 +112,7 @@ export class DecisionEngine {
       const reasons: string[] = [];
       
       // Distance score (40% weight) - closer is better
-      const distanceScore = Math.max(0, 100 - (distance * 2)); // Decrease by 2 points per km
+      const distanceScore = Math.max(0, 100 - (distance * 10)); // Plus pénalisant : -10 points par km
       score += distanceScore * 0.4;
       reasons.push(`Distance: ${distance.toFixed(1)}km (${distanceScore.toFixed(0)} pts)`);
       
@@ -138,11 +138,17 @@ export class DecisionEngine {
       // Medical requirement check
       if (requirements.besoinMedecin) {
         if (vehicle.estMedicalise || vehicleType === 'VSAV') {
-          specializationScore += 50;
-          reasons.push(`Véhicule médicalisé (+50 pts)`);
+          specializationScore += 60; // Bonus plus important pour médical
+          reasons.push(`Véhicule médicalisé (+60 pts)`);
         } else {
-          specializationScore -= 20;
-          reasons.push(`Non médicalisé (-20 pts)`);
+          specializationScore -= 30; // Pénalité plus forte si pas médicalisé
+          reasons.push(`Non médicalisé (-30 pts)`);
+        }
+      } else {
+        // Si pas besoin médical, léger bonus pour les véhicules médicalisés (polyvalence)
+        if (vehicle.estMedicalise || vehicleType === 'VSAV') {
+          specializationScore += 10;
+          reasons.push(`Véhicule médicalisé - polyvalent (+10 pts)`);
         }
       }
       
@@ -177,8 +183,8 @@ export class DecisionEngine {
         availabilityScore = 100;
         reasons.push(`En caserne (+100 pts)`);
       } else if (status === 'PATROUILLE') {
-        availabilityScore = 80;
-        reasons.push(`En patrouille (+80 pts)`);
+        availabilityScore = 95; // Légèrement moins que caserne mais très bon
+        reasons.push(`En patrouille (+95 pts)`);
       } else if (status === 'EN_ROUTE') {
         availabilityScore = 20;
         reasons.push(`En route (+20 pts)`);

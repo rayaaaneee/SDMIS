@@ -61,38 +61,50 @@ export function useVehicleSelection() {
         const isMedicalIncident = incidentType.includes('malaise') || incidentType.includes('medical') || incidentType.includes('urgence');
         const isRescueIncident = incidentType.includes('accident') || incidentType.includes('sauvetage');
         
-        if (needsWater || isFireIncident) {
+        // Déterminer les besoins finaux (besoins explicites OU type d'incident)
+        const finalNeedsWater = needsWater || isFireIncident;
+        const finalNeedsMedical = needsMedical || isMedicalIncident;
+        const finalNeedsLadder = needsLadder || isRescueIncident;
+        const finalWaterNeeded = waterNeeded > 0 ? waterNeeded : (isFireIncident ? 2000 : 0);
+        
+        console.log(`🔍 Analyse véhicule ${vehicle.radioName || vehicle.id} pour incident ${incidentType}:`, {
+            besoinsExplicites: { eau: needsWater, medical: needsMedical, echelle: needsLadder },
+            typeIncident: { feu: isFireIncident, medical: isMedicalIncident, sauvetage: isRescueIncident },
+            besoinsFinaux: { eau: finalNeedsWater, medical: finalNeedsMedical, echelle: finalNeedsLadder, eauQuantite: finalWaterNeeded }
+        });
+        
+        if (finalNeedsWater) {
             // INCIDENT NÉCESSITANT DE L'EAU
             if (vehicleType === 'FOURGON-POMPE-TONNE' || vehicleType === 'FPT') {
                 const vehicleWater = vehicle.waterCapacity || 0;
-                if (vehicleWater >= waterNeeded && vehicleWater >= 2000) {
+                if (vehicleWater >= finalWaterNeeded && vehicleWater >= 2000) {
                     specializationScore = 100;
                     isAdapted = true;
-                    reasons.push(`🔥 FPT avec ${vehicleWater}L - PARFAIT (besoin: ${waterNeeded}L)`);
-                } else if (vehicleWater >= Math.max(waterNeeded * 0.7, 1000)) {
+                    reasons.push(`🔥 FPT avec ${vehicleWater}L - PARFAIT (besoin: ${finalWaterNeeded}L)`);
+                } else if (vehicleWater >= Math.max(finalWaterNeeded * 0.7, 1000)) {
                     specializationScore = 80;
                     isAdapted = true;
-                    reasons.push(`🔥 FPT avec ${vehicleWater}L - Correct (besoin: ${waterNeeded}L)`);
+                    reasons.push(`🔥 FPT avec ${vehicleWater}L - Correct (besoin: ${finalWaterNeeded}L)`);
                 } else if (vehicleWater > 0) {
                     specializationScore = 50;
                     isAdapted = true;
-                    reasons.push(`⚠️ FPT avec seulement ${vehicleWater}L (besoin: ${waterNeeded}L)`);
+                    reasons.push(`⚠️ FPT avec seulement ${vehicleWater}L (besoin: ${finalWaterNeeded}L)`);
                 } else {
                     specializationScore = 10;
                     isAdapted = false;
-                    reasons.push(`❌ FPT SANS EAU - Inutile (besoin: ${waterNeeded}L) !`);
+                    reasons.push(`❌ FPT SANS EAU - Inutile (besoin: ${finalWaterNeeded}L) !`);
                 }
             } else if (vehicleType === 'CAMION-CITERNE-FEUX' || vehicleType === 'CCF') {
                 specializationScore = 100;
                 isAdapted = true;
-                reasons.push(`🚛 Camion Citerne - EXCELLENT (besoin: ${waterNeeded}L)`);
+                reasons.push(`🚛 Camion Citerne - EXCELLENT (besoin: ${finalWaterNeeded}L)`);
             } else {
                 // VSAV, EPA, autres véhicules = EXCLUS pour incidents nécessitant de l'eau
                 specializationScore = 5;
                 isAdapted = false;
-                reasons.push(`❌ ${vehicleType || 'Véhicule'} INADAPTÉ - Pas d'eau (besoin: ${waterNeeded}L) !`);
+                reasons.push(`❌ ${vehicleType || 'Véhicule'} INADAPTÉ - Pas d'eau (besoin: ${finalWaterNeeded}L) !`);
             }
-        } else if (needsMedical || isMedicalIncident) {
+        } else if (finalNeedsMedical) {
             // INCIDENT NÉCESSITANT DU MÉDICAL
             if (vehicle.estMedicalise || vehicleType === 'VSAV') {
                 specializationScore = 100;
@@ -103,7 +115,7 @@ export function useVehicleSelection() {
                 isAdapted = false;
                 reasons.push("⚠️ VÉHICULE NON MÉDICALISÉ - Pas optimal pour urgence médicale");
             }
-        } else if (needsLadder || isRescueIncident) {
+        } else if (finalNeedsLadder) {
             // INCIDENT NÉCESSITANT UNE ÉCHELLE
             if (vehicleType === 'ECHELLE-PIVOTANTE-AUTO' || vehicleType === 'EPA') {
                 specializationScore = 90;

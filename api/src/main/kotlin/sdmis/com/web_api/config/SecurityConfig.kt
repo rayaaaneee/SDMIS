@@ -20,10 +20,10 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
 class SecurityConfig {
 
-    // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
+    // High-priority chain: permit development API requests without authentication
     @Bean
     @Order(1)
-    fun permitGetAndOptionsApiChain(http: HttpSecurity): SecurityFilterChain {
+    fun permitDevelopmentApiChain(http: HttpSecurity): SecurityFilterChain {
         return http
             .securityMatcher("/api/**")
             .cors { }
@@ -33,15 +33,14 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                // Permit GET and OPTIONS under /api/** explicitly
-                auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
-                auth.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                auth.anyRequest().permitAll()
+                // DEVELOPMENT: Permit all API requests without authentication
+                auth.requestMatchers("/api/**").permitAll()
+                auth.anyRequest().denyAll()
             }
             .build()
     }
 
-    // Default chain: protect the rest with JWT resource server
+    // Default chain: protect non-API endpoints with JWT resource server
     @Bean
     @Order(2)
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -56,8 +55,8 @@ class SecurityConfig {
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/ws/**", "/app/**", "/topic/**").permitAll()
-                    // All API endpoints require authentication for non-GET methods
-                    .requestMatchers("/api", "/api/**").authenticated()
+                    // API endpoints are handled by the first security chain
+                    .requestMatchers("/api/**").denyAll()
                     .anyRequest().denyAll()
             }
 
