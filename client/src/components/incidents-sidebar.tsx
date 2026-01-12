@@ -143,7 +143,7 @@ const IncidentCard: FC<{
                 <Typography variant="caption" color="text.secondary">
                     {inc.latitude != null && inc.longitude != null
                         ? `${inc.latitude.toFixed(6)}, ${inc.longitude.toFixed(6)}`
-                        : "Coordonnées inconnues"}
+                        : "Unknown coordinates"}
                 </Typography>
 
                 <Stack direction="row" spacing={1} mt={0.5}>
@@ -311,16 +311,17 @@ const IncidentsSidebar: FC<Props> = ({
             <Box
                 sx={{
                     position: "absolute",
-                    right: 60,
-                    bottom: 25,
+                    right: { xs: 8, sm: 60 },
+                    bottom: { xs: 16, sm: 25 },
                     zIndex: 1300,
                 }}
             >
                 <Button
                     variant="contained"
                     onClick={() => setOpen(true)}
+                    sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                 >
-                    Incidents en cours ({activeIncidents.length})
+                    Active Incidents ({activeIncidents.length})
                 </Button>
             </Box>
         );
@@ -330,17 +331,18 @@ const IncidentsSidebar: FC<Props> = ({
         <Box
             sx={{
                 position: "absolute",
-                right: 16,
-                bottom: 16,
+                right: { xs: 8, sm: 16 },
+                bottom: { xs: 8, sm: 16 },
+                left: { xs: 8, sm: 'auto' },
                 zIndex: 1300,
             }}
         >
             <Paper
                 elevation={4}
                 sx={{
-                    width: 360,
-                    maxHeight: "70vh",
-                    borderRadius: 3,
+                    width: { xs: '100%', sm: 340, md: 360 },
+                    maxHeight: { xs: '60vh', sm: '70vh' },
+                    borderRadius: { xs: 2, sm: 3 },
                     overflow: "hidden",
                     display: "flex",
                     flexDirection: "column",
@@ -352,7 +354,7 @@ const IncidentsSidebar: FC<Props> = ({
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        px: 2,
+                        px: { xs: 1.5, sm: 2 },
                         py: 1,
                         borderBottom: "1px solid",
                         borderColor: "divider",
@@ -365,7 +367,7 @@ const IncidentsSidebar: FC<Props> = ({
                         >
                             <KeyboardArrowDownIcon fontSize="small" />
                         </IconButton>
-                        <Typography variant="h6" component="h3">
+                        <Typography variant="h6" component="h3" sx={{ fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                             Incidents
                         </Typography>
                     </Stack>
@@ -383,7 +385,7 @@ const IncidentsSidebar: FC<Props> = ({
                 {/* Scrollable content */}
                 <Box
                     sx={{
-                        p: 2,
+                        p: { xs: 1.5, sm: 2 },
                         overflowY: "auto",
                     }}
                 >
@@ -394,12 +396,12 @@ const IncidentsSidebar: FC<Props> = ({
                             color="text.secondary"
                             sx={{ mb: 1 }}
                         >
-                            En cours
+                            Active
                         </Typography>
                         <Stack spacing={1}>
                             {activeIncidents.length === 0 ? (
                                 <Typography variant="caption" color="text.secondary">
-                                    Aucun incident en cours
+                                    No active incidents
                                 </Typography>
                             ) : (
                                 activeIncidents.map((inc) => (
@@ -422,12 +424,12 @@ const IncidentsSidebar: FC<Props> = ({
                             color="text.secondary"
                             sx={{ mb: 1 }}
                         >
-                            Historique (Terminé)
+                            History (Completed)
                         </Typography>
                         <Stack spacing={1}>
                             {historyIncidents.length === 0 ? (
                                 <Typography variant="caption" color="text.secondary">
-                                    Aucun incident terminé
+                                    No completed incidents
                                 </Typography>
                             ) : (
                                 historyIncidents.map((inc) => (

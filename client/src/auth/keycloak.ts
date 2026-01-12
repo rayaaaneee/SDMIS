@@ -1,9 +1,10 @@
 import Keycloak from "keycloak-js";
+import { getKeycloakUrl, getKeycloakRealm, getClientId } from "@/lib/environment";
 
 const keycloak = new Keycloak({
-    url: "http://localhost:8080/auth",
-    realm: "sdmis-realm",
-    clientId: "sdmis-frontend",
+    url: getKeycloakUrl(),
+    realm: getKeycloakRealm(),
+    clientId: getClientId(),
 });
 
 let initPromise: Promise<boolean> | null = null;
@@ -13,7 +14,7 @@ export const initKeycloak = async (): Promise<boolean> => {
     if (!initPromise) {
         initPromise = keycloak
             .init({
-                onLoad: "login-required", //"login-required" possible pour forcer login
+                onLoad: "check-sso", // Check SSO status without forcing login redirect
                 pkceMethod: "S256",
                 checkLoginIframe: false,
             })

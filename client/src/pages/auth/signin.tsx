@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
+import keycloak from "@/auth/keycloak";
 import {
     Box,
     Button,
@@ -16,9 +17,12 @@ import {
     Person as PersonIcon,
     Email as EmailIcon,
     Badge as BadgeIcon,
+    PersonAdd as PersonAddIcon,
 } from "@mui/icons-material";
+import { usePageTitle } from "@/hooks/use-page-title";
 
 const SignIn = () => {
+    usePageTitle("Connexion");
     const { isAuthenticated, user, login, logout } = useAuth();
 
     const handleLogin = () => {
@@ -27,6 +31,10 @@ const SignIn = () => {
 
     const handleLogout = () => {
         logout();
+    };
+
+    const handleSignUp = () => {
+        keycloak.register();
     };
 
     return (
@@ -41,7 +49,7 @@ const SignIn = () => {
                     `linear-gradient(135deg, ${theme.palette.primary.main}15 0%, ${theme.palette.primary.dark}10 100%)`,
             }}
         >
-            <Container maxWidth="sm">
+            <Container maxWidth="sm" sx={{ px: { xs: 2, sm: 3 } }}>
                 <Card
                     elevation={8}
                     sx={{
@@ -54,8 +62,8 @@ const SignIn = () => {
                         sx={{
                             bgcolor: 'primary.main',
                             color: 'primary.contrastText',
-                            py: 4,
-                            px: 3,
+                            py: { xs: 3, sm: 4 },
+                            px: { xs: 2, sm: 3 },
                             textAlign: 'center',
                         }}
                     >
@@ -64,17 +72,18 @@ const SignIn = () => {
                             component="h1"
                             fontWeight={700}
                             gutterBottom
+                            sx={{ fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}
                         >
                             SDMIS
                         </Typography>
                         <Typography variant="subtitle1" sx={{ opacity: 0.95 }}>
-                            Smart Data Management for Incident Services
+                            Gestion Intelligente des Données pour les Services d'Incident
                         </Typography>
                     </Box>
 
-                    <CardContent sx={{ p: 4 }}>
+                    <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
                         {!isAuthenticated ? (
-                            <Stack spacing={3}>
+                            <Stack spacing={{ xs: 2, sm: 3 }}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
                                         Connexion
@@ -85,7 +94,7 @@ const SignIn = () => {
                                 </Box>
 
                                 <Divider>
-                                    <Chip label="Authentification sécurisée" size="small" />
+                                    <Chip label="Authentification Sécurisée" size="small" />
                                 </Divider>
 
                                 <Button
@@ -120,15 +129,48 @@ const SignIn = () => {
                                     }}
                                 >
                                     <Typography variant="body2" textAlign="center" color="info.dark">
-                                        <strong>Info:</strong> Vous serez redirigé vers la page de connexion Keycloak.
+                                        <strong>Info :</strong> Vous serez redirigé vers la page de connexion Keycloak.
                                     </Typography>
+                                </Box>
+
+                                <Divider>
+                                    <Chip label="ou" size="small" />
+                                </Divider>
+
+                                <Box sx={{ textAlign: 'center' }}>
+                                    <Typography variant="body2" color="text.secondary" gutterBottom>
+                                        Pas encore de compte ?
+                                    </Typography>
+                                    <Button
+                                        fullWidth
+                                        variant="outlined"
+                                        size="large"
+                                        startIcon={<PersonAddIcon />}
+                                        onClick={handleSignUp}
+                                        sx={{
+                                            mt: 1,
+                                            py: 1.5,
+                                            borderRadius: 2,
+                                            textTransform: 'none',
+                                            fontSize: '1rem',
+                                            fontWeight: 600,
+                                            borderColor: 'primary.main',
+                                            color: 'primary.main',
+                                            '&:hover': {
+                                                borderColor: 'primary.dark',
+                                                bgcolor: 'primary.lighter',
+                                            },
+                                        }}
+                                    >
+                                        Créer un compte
+                                    </Button>
                                 </Box>
                             </Stack>
                         ) : (
                             <Stack spacing={3}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
-                                        Déjà connecté
+                                        Déjà Connecté
                                     </Typography>
                                     <Typography variant="body1" color="text.secondary">
                                         Vous êtes actuellement authentifié
@@ -159,7 +201,7 @@ const SignIn = () => {
                                                     <EmailIcon color="primary" />
                                                     <Box>
                                                         <Typography variant="caption" color="text.secondary">
-                                                            Email
+                                                            E-mail
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
                                                             {user.email || "N/A"}
@@ -225,7 +267,7 @@ const SignIn = () => {
                                         },
                                     }}
                                 >
-                                    Se déconnecter
+                                    Sign Out
                                 </Button>
                             </Stack>
                         )}
@@ -243,7 +285,7 @@ const SignIn = () => {
                         }}
                     >
                         <Typography variant="caption" color="text.secondary">
-                            © 2026 SDMIS - Système de gestion des données d'incidents
+                            © 2026 SDMIS - Système de Gestion des Données d'Incident
                         </Typography>
                     </Box>
                 </Card>

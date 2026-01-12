@@ -13,12 +13,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ================= CONFIGURATION =================
-# SÉRIE
 SERIAL_PORT = "COM4"
 BAUD_RATE = 115200
 
 # API & KEYCLOAK
-# 🔴 CORRECTION : Route en anglais 'vehicles'
 API_BASE_URL = "http://localhost:8081/api"
 KEYCLOAK_URL = "http://localhost:8080"
 REALM = "sdmis-realm"
@@ -37,14 +35,12 @@ vehicle_positions = {}
 current_token = None
 token_expiry = 0
 
-# 🔴 CORRECTION : Clés JSON en anglais (status, availability)
-# Note : Les valeurs (CASERNE, EN_MISSION) dépendent de vos Enums Java. 
-# Si elles ont aussi changé en anglais (ON_DUTY, AVAILABLE...), mettez-les à jour ici.
+# Mapping des statuts
 STATUS_MAPPING = {
-    "0": {"status": "CASERNE", "availability": True},    # DISPO
-    "1": {"status": "EN_MISSION", "availability": False}, # INTERVENTION
-    "2": {"status": "EN_MISSION", "availability": False}, # HOPITAL
-    "3": {"status": "CASERNE", "availability": True}     # RETOUR BASE
+    "0": {"status": "CASERNE", "availability": True},
+    "1": {"status": "EN_INTERVENTION", "availability": False},
+    "2": {"status": "EN_INTERVENTION", "availability": False},
+    "3": {"status": "INDISPONIBLE", "availability": False}
 }
 
 RESOURCE_NAMES = {
@@ -93,10 +89,10 @@ def get_headers():
         headers["Authorization"] = f"Bearer {token}"
     return headers
 
-# ================= APPELS API HTTP (ROUTES MISES À JOUR) =================
+# ================= APPELS API HTTP =================
 
 def send_position_api(vid, lat, lon):
-    # 🔴 CORRECTION : Route '/vehicles' au lieu de '/vehicules'
+    # Route: POST /api/vehicles/{id}/position
     url = f"{API_BASE_URL}/vehicles/{vid}/position"
     payload = {"latitude": float(lat), "longitude": float(lon)}
     
@@ -117,16 +113,24 @@ def update_status_api(vid, stat_code_str):
     config = STATUS_MAPPING.get(stat_code_str)
     if not config: return
 
-    # 🔴 CORRECTION : Route '/vehicles' et endpoint '/status' (au lieu de /etat)
-    url = f"{API_BASE_URL}/vehicles/{vid}/status"
+    # 🔴 CORRECTION : Route /state
+    url = f"{API_BASE_URL}/vehicles/{vid}/state"
+    
+    # 🔴 CORRECTION : Body avec clés status/availability (anglais)
+    payload = {
+        "status": config["status"],
+        "availability": config["availability"]
+    }
     
     try:
-        r = requests.put(url, json=config, headers=get_headers(), timeout=1)
+        r = requests.put(url, json=payload, headers=get_headers(), timeout=1)
         if r.status_code == 200:
-            print(f"   ☁️ [API] Statut V-{vid} -> {config['status']}")
+            print(f"   ☁️ [API] État V-{vid} -> {config['status']}")
+        else:
+            print(f"   ⚠️ [API] Erreur État {r.status_code}: {r.text}")
     except: pass
 
-# ================= RABBITMQ (CHAMPS ANGLAIS) =================
+# ================= RABBITMQ (INCIDENTS) =================
 
 def publish_rabbitmq_incident(incident_data):
     try:
@@ -200,14 +204,12 @@ def parse_line(line):
         if "RENFORT" in res_name:
             last_pos = vehicle_positions.get(vid, (45.7640, 4.8357))
             
-            # 🔴 CORRECTION : Champs en anglais pour IncidentMessage.kt
-            # gravite -> severity, statut -> status
             publish_rabbitmq_incident({
                 "type": res_name.lower(),
                 "latitude": last_pos[0],
                 "longitude": last_pos[1],
-                "severity": 1,      # Au lieu de gravite
-                "status": "NEW"     # Au lieu de statut (Si l'enum Java est NEW, sinon remettre SIGNALE ou EN_ATTENTE)
+                "severity": 1,
+                "status": "NEW"
             })
 
 # ================= MAIN =================
@@ -223,7 +225,7 @@ def main():
     ser.reset_input_buffer()
     
     print("-" * 50)
-    print("🚀 Passerelle IoT SDMIS (Version API Anglaise)")
+    print("🚀 Passerelle IoT SDMIS (Route /state corrigée)")
     print(f"📡 API:  {API_BASE_URL}/vehicles")
     print("-" * 50)
 

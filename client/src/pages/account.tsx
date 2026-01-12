@@ -194,9 +194,9 @@ const Account = () => {
     }
 
     return (
-        <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', py: 4 }}>
+        <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', py: { xs: 2, sm: 3, md: 4 }, px: { xs: 1, sm: 2 } }}>
             <Container maxWidth="lg">
-                <Stack spacing={4}>
+                <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
                     {/* Header */}
                     <Box sx={{ textAlign: 'center', mb: 2 }}>
                         <Typography
@@ -205,6 +205,7 @@ const Account = () => {
                             gutterBottom
                             sx={{
                                 fontWeight: 700,
+                                fontSize: { xs: '1.75rem', sm: '2.5rem', md: '3rem' },
                                 background: (theme) =>
                                     `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
                                 backgroundClip: 'text',
@@ -231,11 +232,11 @@ const Account = () => {
                                 bgcolor: 'background.paper',
                             }}
                         >
-                            <Tab label="Profile" />
+                            <Tab label="Profil" />
                             <Tab label="Admin" />
                         </Tabs>
 
-                        <Box sx={{ p: 4 }}>
+                        <Box sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
                             {activeTab === 0 && (
                                 <ProfileTab
                                     profile={profile}
@@ -275,7 +276,7 @@ interface ProfileTabProps {
 // Profile Tab Component
 const ProfileTab = ({ profile, formData, isEditing, handleChange, handleEdit, handleSave, handleCancel, showModal }: ProfileTabProps) => {
     return (
-        <Stack spacing={4}>
+        <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
             {/* Profile Section */}
             <Card elevation={0} sx={{ bgcolor: 'background.default', borderRadius: 2 }}>
                 <CardContent>
@@ -479,7 +480,7 @@ const AdminTab = () => {
     };
 
     return (
-        <Stack spacing={4}>
+        <Stack spacing={{ xs: 2, sm: 3, md: 4 }}>
             <Box>
                 <Typography variant="h4" fontWeight={600} color="primary" gutterBottom>
                     Panneau d'Administration
@@ -499,27 +500,27 @@ const AdminTab = () => {
                         <Stack spacing={3}>
                             <TextField
                                 fullWidth
-                                label="Availability"
+                                label="Disponibilité"
                                 value={vehicleForm.availability}
                                 onChange={(e) => setVehicleForm({ ...vehicleForm, availability: e.target.value })}
                                 required
-                                placeholder="e.g. available, in maintenance"
+                                placeholder="ex. disponible, en maintenance"
                             />
                             <TextField
                                 fullWidth
-                                label="Status"
+                                label="Statut"
                                 value={vehicleForm.status}
                                 onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value })}
                                 required
-                                placeholder="e.g. active, inactive"
+                                placeholder="ex. actif, inactif"
                             />
                             <TextField
                                 fullWidth
-                                label="License Plate"
+                                label="Plaque d'immatriculation"
                                 value={vehicleForm.licensePlate}
                                 onChange={(e) => setVehicleForm({ ...vehicleForm, licensePlate: e.target.value })}
                                 required
-                                placeholder="e.g. ABC-123"
+                                placeholder="ex. ABC-123"
                             />
                             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                                 <Button
@@ -546,20 +547,20 @@ const AdminTab = () => {
                         <Stack spacing={3}>
                             <TextField
                                 fullWidth
-                                label="Name"
+                                label="Nom"
                                 value={barracksForm.name}
                                 onChange={(e) => setBarracksForm({ ...barracksForm, name: e.target.value })}
                                 required
-                                placeholder="e.g. Lyon Center Station"
+                                placeholder="ex. Caserne Lyon Centre"
                             />
                             <TextField
                                 fullWidth
                                 type="number"
-                                label="Parking Capacity"
+                                label="Capacité de stationnement"
                                 value={barracksForm.parkingCapacity}
                                 onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
                                 required
-                                placeholder="e.g. 15"
+                                placeholder="ex. 15"
                             />
                             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
                                 <TextField

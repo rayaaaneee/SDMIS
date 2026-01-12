@@ -7,6 +7,9 @@ networks:
 volumes:
   postgres_data:
   keycloak_data:
+  mongodb_data:
+  grafana_data:
+
 
 services:
   # -----------------------------------------------------------
@@ -28,7 +31,7 @@ services:
     networks:
       - sdmis-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sdmis_user -d sdmis_db"]
+      test: [ "CMD-SHELL", "pg_isready -U sdmis_user -d sdmis_db" ]
       interval: 10s
       timeout: 10s
       retries: 10
@@ -61,10 +64,10 @@ services:
     container_name: kc_db
     restart: always
     environment:
-      KEYCLOAK_ADMIN: root
-      KEYCLOAK_ADMIN_PASSWORD: root
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: adminadmin
       KC_PROXY: edge
-      
+
       KC_DB: postgres
       KC_DB_USERNAME: keycloak_user
       KC_DB_PASSWORD: keycloak_pass
@@ -86,18 +89,20 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    env_file:
+      - .env
 
   # -----------------------------------------------------------
   # 4. API WEB - JAVA (KOTLIN)
   # -----------------------------------------------------------
   api:
     build:
-      context: ./api      # Pointe vers le dossier Kotlin
+      context: ./api # Pointe vers le dossier Kotlin
       dockerfile: Dockerfile
     container_name: sdmis_api
     restart: always
     ports:
-      - "8081:8081"       # On map sur 8081 pour éviter les conflits
+      - "8081:8081" # On map sur 8081 pour éviter les conflits
     # -------------------- prod profile is useless for now --------------------
     # environment:
     #   - SPRING_PROFILES_ACTIVE=prod
@@ -108,6 +113,10 @@ services:
         condition: service_healthy
       database:
         condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    env_file:
+      - .env
 
   # -----------------------------------------------------------
   # 5. FRONTEND - REACT/VITE (DEV)
@@ -130,6 +139,8 @@ services:
     depends_on:
       - api
       - keycloak
+    env_file:
+      - .env
 
   # -----------------------------------------------------------
   # 6. RabbitMQ - Message Broker
@@ -142,18 +153,100 @@ services:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin
     ports:
-      - "5672:5672"      # protocole AMQP
-      - "15672:15672"    # Management interface
+      - "5672:5672" # protocole AMQP
+      - "15672:15672" # Management interface
     networks:
       - sdmis-net
     healthcheck:
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q status || exit 1"]
+      test: [ "CMD-SHELL", "rabbitmq-diagnostics -q status || exit 1" ]
       interval: 5s
       timeout: 5s
       retries: 5
 
   # -----------------------------------------------------------
-  # 7. DECISION ENGINE - Vehicle Assignment Algorithm
+  # 7. MongoDB - Profile Pictures Storage
+  # -----------------------------------------------------------
+  mongodb:
+    image: mongo:7
+    container_name: sdmis_mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: sdmis_user
+      MONGO_INITDB_ROOT_PASSWORD: sdmis_pass
+      MONGO_INITDB_DATABASE: sdmis_files
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+      # optionnel, mais dossier dédié mongo uniquement :
+      # - ./mongodb/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - sdmis-net
+    healthcheck:
+      test:
+        - "CMD"
+        - "mongosh"
+        - "mongodb://sdmis_user:sdmis_pass@localhost:27017/admin?authSource=admin"
+        - "--quiet"
+        - "--eval"
+        - "db.runCommand({ ping: 1 }).ok"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # -----------------------------------------------------------
+  # 8. Mongo Express - MongoDB Web Interface
+  # -----------------------------------------------------------
+  mongo-express:
+    image: mongo-express:latest
+    container_name: sdmis_mongo_express
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://sdmis_user:sdmis_pass@mongodb:27017/admin?authSource=admin
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin
+    ports:
+      - "8082:8081"
+    networks:
+      - sdmis-net
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  # -----------------------------------------------------------
+  # 9. Grafana - Monitoring & Visualization
+  # -----------------------------------------------------------
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sdmis_grafana
+    restart: always
+    environment:
+      GF_SECURITY_ADMIN_USER: root
+      GF_SECURITY_ADMIN_PASSWORD: root
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_PREINSTALL: grafana-clock-panel,grafana-piechart-panel
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - sdmis-net
+    depends_on:
+      database:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # -----------------------------------------------------------
+  # 10. DECISION ENGINE - Vehicle Assignment Algorithm
   # -----------------------------------------------------------
   decision-engine:
     image: node:20-alpine
@@ -173,4 +266,3 @@ services:
     command: sh -c "npm install && npm run dev"
     depends_on:
       - api
-

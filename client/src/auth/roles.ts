@@ -1,10 +1,12 @@
 import keycloak from "./keycloak";
 
+import { getClientId } from "@/lib/environment";
+
 /**
  * Client ID for role extraction from Keycloak token
- * Roles are located at: resource_access["sdmis-frontend"].roles
+ * Roles are located at: resource_access[CLIENT_ID].roles
  */
-const CLIENT_ID = "sdmis-frontend";
+const CLIENT_ID = getClientId();
 
 /**
  * Keycloak token parsed structure

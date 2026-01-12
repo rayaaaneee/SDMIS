@@ -6,6 +6,16 @@ export interface Vehicle {
     barracks?: Barracks;
     latitude?: number;
     longitude?: number;
+    type?: string; // e.g., "TRUCK", "CAR", "AMBULANCE", etc.
+    equipment?: string[]; // List of equipment identifiers or names
+    crewCapacity?: number; // Maximum number of crew members
+    radioName?: string; // Radio call sign
+    waterCapacity?: number; // in liters
+    porteeEchelle?: number; // in meters
+    placesAssis?: number; // number of seated places
+    height?: number; // in meters
+    weight?: number; // in tons
+    estMedicalise?: boolean; // is the vehicle medicalized
 }
 
 export interface Barracks {

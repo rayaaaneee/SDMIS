@@ -2,13 +2,9 @@ import { useEffect, useState } from "react";
 import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
 import keycloak from "@/auth/keycloak";
+import type { Caserne } from "@/types/domain";
 
-export type Caserne = {
-    id: number;
-    name: string;
-    latitude: number;
-    longitude: number;
-};
+export type { Caserne };
 
 export function useCasernes() {
     const [casernes, setCasernes] = useState<Caserne[]>([]);

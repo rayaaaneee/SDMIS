@@ -1,5 +1,3 @@
-import org.gradle.jvm.toolchain.JvmVendorSpec
-
 plugins {
 	kotlin("jvm") version "1.9.25"
 	kotlin("plugin.spring") version "1.9.25"
@@ -23,12 +21,16 @@ repositories {
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+	implementation("org.springframework.boot:spring-boot-starter-data-mongodb")
 	implementation("org.springframework.boot:spring-boot-starter-web")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-websocket")
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
 	implementation("org.springframework.boot:spring-boot-starter-amqp")
+	
+	// Keycloak Admin Client (version must match Keycloak server version)
+	implementation("org.keycloak:keycloak-admin-client:26.0.5")
 	
 	implementation("org.springframework.security:spring-security-oauth2-jose")
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
@@ -57,5 +59,4 @@ allOpen {
 
 tasks.test {
     useJUnitPlatform()
-    failOnNoDiscoveredTests = false
 }

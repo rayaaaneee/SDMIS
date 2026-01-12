@@ -8,6 +8,7 @@ import sdmis.com.web_api.repositories.*
 
 @RestController
 @RequestMapping("/api/infrastructure")
+@org.springframework.validation.annotation.Validated
 class InfrastructureController(
     private val pointEauRepo: PointEauRepository,
     private val obstacleRepo: ObstacleVoirieRepository,
