@@ -190,7 +190,7 @@ const SignIn = () => {
                                                             Nom d'utilisateur
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
-                                                            {user.username || "N/A"}
+                                                            {user.username || "Non défini"}
                                                         </Typography>
                                                     </Box>
                                                 </Box>
@@ -204,7 +204,7 @@ const SignIn = () => {
                                                             E-mail
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
-                                                            {user.email || "N/A"}
+                                                            {user.email || "Non défini"}
                                                         </Typography>
                                                     </Box>
                                                 </Box>
@@ -218,7 +218,7 @@ const SignIn = () => {
                                                             Nom complet
                                                         </Typography>
                                                         <Typography variant="body1" fontWeight={500}>
-                                                            {user.name || "N/A"}
+                                                            {user.name || "Non défini"}
                                                         </Typography>
                                                     </Box>
                                                 </Box>
@@ -267,7 +267,7 @@ const SignIn = () => {
                                         },
                                     }}
                                 >
-                                    Sign Out
+                                    Se déconnecter
                                 </Button>
                             </Stack>
                         )}

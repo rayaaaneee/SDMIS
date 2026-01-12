@@ -167,19 +167,19 @@ export default function DashboardVehicles() {
             </TableCell>
             <TableCell>
               <Chip
-                label={vehicle.availability || "Unknown"}
+                label={vehicle.availability || "Inconnu"}
                 color={getAvailabilityColor(vehicle.availability || "")}
                 size="small"
               />
             </TableCell>
             <TableCell>
               <Chip
-                label={vehicle.status || "Unknown"}
+                label={vehicle.status || "Inconnu"}
                 color={getStatusColor(vehicle.status || "")}
                 size="small"
               />
             </TableCell>
-            <TableCell>{vehicle.barracks?.name || "N/A"}</TableCell>
+            <TableCell>{vehicle.barracks?.name || "Non assigné"}</TableCell>
             <TableCell>
               <IconButton 
                 size="small" 

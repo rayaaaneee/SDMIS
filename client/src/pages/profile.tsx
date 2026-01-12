@@ -392,7 +392,7 @@ const Profile = () => {
             
             if (!hasChanges) {
                 setIsEditing(false);
-                setSnackbar({ open: true, message: "No changes to save", severity: "info" });
+                setSnackbar({ open: true, message: "Aucune modification à sauvegarder", severity: "info" });
                 return;
             }
         }
@@ -417,10 +417,10 @@ const Profile = () => {
             // Refresh user data in AuthContext
             await refreshUser();
             setIsEditing(false);
-            showSuccess(result.message || "Your information has been updated!");
+            showSuccess(result.message || "Vos informations ont été mises à jour !");
         } catch (error) {
             console.error("Error updating profile:", error);
-            showError("Unable to save changes.");
+            showError("Impossible de sauvegarder les modifications.");
         }
     };
 
@@ -449,12 +449,12 @@ const Profile = () => {
 
         // Validation
         if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
-            setPasswordError("Please fill in all fields");
+            setPasswordError("Veuillez remplir tous les champs");
             return;
         }
 
         if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-            setPasswordError("Passwords do not match");
+            setPasswordError("Les mots de passe ne correspondent pas");
             return;
         }
 
@@ -464,10 +464,10 @@ const Profile = () => {
         try {
             const result = await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
             setPasswordDialogOpen(false);
-            showSuccess(result.message || "Your password has been changed successfully!");
+            showSuccess(result.message || "Votre mot de passe a été changé avec succès !");
         } catch (error) {
             console.error("Error changing password:", error);
-            const errorMessage = error instanceof Error ? error.message : "Error changing password. Check your current password.";
+            const errorMessage = error instanceof Error ? error.message : "Erreur lors du changement de mot de passe. Vérifiez votre mot de passe actuel.";
             setPasswordError(errorMessage);
         } finally {
             setPasswordLoading(false);
@@ -507,7 +507,7 @@ const Profile = () => {
         setTwoFAError(null);
 
         if (!twoFACode || twoFACode.length !== 6) {
-            setTwoFAError("Please enter a 6-digit code");
+            setTwoFAError("Veuillez entrer un code à 6 chiffres");
             return;
         }
 
@@ -524,13 +524,13 @@ const Profile = () => {
                     setRecoveryCodesDialogOpen(true);
                 }
                 
-                showSuccess(result.message || "Two-factor authentication enabled successfully!");
+                showSuccess(result.message || "L'authentification à deux facteurs a été activée avec succès !");
             } else {
-                setTwoFAError(result.message || "Invalid code. Please try again.");
+                setTwoFAError(result.message || "Code invalide. Veuillez réessayer.");
             }
         } catch (error) {
             console.error("Error verifying 2FA:", error);
-            setTwoFAError("Error verifying code");
+            setTwoFAError("Erreur lors de la vérification du code");
         } finally {
             setTwoFALoading(false);
         }
@@ -542,10 +542,10 @@ const Profile = () => {
             const result = await disable2FA();
             setTwoFAEnabled(false);
             setTwoFADialogOpen(false);
-            showSuccess(result.message || "Two-factor authentication disabled!");
+            showSuccess(result.message || "L'authentification à deux facteurs a été désactivée !");
         } catch (error) {
             console.error("Error disabling 2FA:", error);
-            setTwoFAError("Error disabling 2FA");
+            setTwoFAError("Erreur lors de la désactivation de la 2FA");
         } finally {
             setTwoFALoading(false);
         }

@@ -80,7 +80,7 @@ const App = () => {
                     <Container maxWidth="sm" sx={{ textAlign: 'center' }}>
                         <CircularProgress size={60} />
                         <Box sx={{ mt: 3, color: 'text.secondary', fontSize: '1.125rem' }}>
-                            Loading...
+                            Chargement...
                         </Box>
                     </Container>
                 </Box>

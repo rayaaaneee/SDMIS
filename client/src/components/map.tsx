@@ -174,8 +174,8 @@ const MapView: FC = () => {
         const p = ac.getPlace();
         if (!p?.geometry?.location) {
             showModal(
-                "Search Error",
-                "No details available for this entry."
+                "Erreur de recherche",
+                "Aucun détail disponible pour cette entrée."
             );
             return;
         }
@@ -577,7 +577,7 @@ const MapView: FC = () => {
                                 defaultValue=""
                                 inputRef={autocompleteInputRef}
                                 fullWidth
-                                placeholder="Search a place..."
+                                placeholder="Rechercher un lieu..."
                                 variant="outlined"
                                 InputProps={{
                                     startAdornment: (

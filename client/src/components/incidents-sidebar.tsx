@@ -140,7 +140,7 @@ const IncidentCard: FC<{
     onAffect: (i: Incident) => void;
     onAssignWithRoute?: (i: Incident) => void;
 }> = ({ inc, onClick, onAffect, onAssignWithRoute }) => {
-    const label = inc.type || inc.typeIncident?.name || "Unknown";
+    const label = inc.type || inc.typeIncident?.name || "Inconnu";
     const isEnCours = (inc.status ?? "").toUpperCase() === "EN_COURS";
     const isNew = (inc.status ?? "").toUpperCase() === "NEW";
 
@@ -218,17 +218,17 @@ const IncidentCard: FC<{
                 <Typography variant="caption" color="text.secondary">
                     {inc.latitude != null && inc.longitude != null
                         ? `${inc.latitude.toFixed(6)}, ${inc.longitude.toFixed(6)}`
-                        : "Unknown coordinates"}
+                        : "Coordonnées inconnues"}
                 </Typography>
 
                 <Stack direction="row" spacing={1} mt={0.5}>
                     <Chip
-                        label={`Severity: ${inc.severity ?? "-"}`}
+                        label={`Gravité: ${inc.severity ?? "-"}`}
                         size="small"
                         variant="outlined"
                     />
                     <Chip
-                        label={`Status: ${inc.status ?? "-"}`}
+                        label={`Statut: ${inc.status ?? "-"}`}
                         size="small"
                         variant="outlined"
                     />
@@ -252,7 +252,7 @@ const IncidentCard: FC<{
                                     bgcolor: "red",
                                 }}
                             >
-                                Affect
+                                Affecter
                             </Button>
                             {onAssignWithRoute && (
                                 <Button
@@ -529,15 +529,15 @@ const IncidentsSidebar: FC<Props> = ({
                             />
                         </>
                     ) : (
-                        <Typography>No incident selected.</Typography>
+                        <Typography>Aucun incident sélectionné.</Typography>
                     )}
                 </DialogContent>
 
                 <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 } }}>
                     <Button onClick={() => affectRef.current?.affect()} disabled={teamsLoading} sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>
-                        Assign
+                        Assigner
                     </Button>
-                    <Button onClick={handleCloseAffect} sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>Close</Button>
+                    <Button onClick={handleCloseAffect} sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>Fermer</Button>
                 </DialogActions>
             </Dialog>
 

@@ -240,22 +240,22 @@ const Admin = () => {
                 case "vehicle":
                     await deleteVehicle(deleteTarget.id);
                     setVehicles(vehicles.filter((v) => v.id !== deleteTarget.id));
-                    showSuccess("Vehicle deleted successfully");
+                    showSuccess("Véhicule supprimé avec succès");
                     break;
                 case "barrack":
                     await deleteBarracks(deleteTarget.id);
                     setBarracks(barracks.filter((b) => b.id !== deleteTarget.id));
-                    showSuccess("Barrack deleted successfully");
+                    showSuccess("Caserne supprimée avec succès");
                     break;
                 case "firefighter":
                     await deleteFirefighter(deleteTarget.id);
                     setFirefighters(firefighters.filter((f) => f.id !== deleteTarget.id));
-                    showSuccess("Firefighter deleted successfully");
+                    showSuccess("Pompier supprimé avec succès");
                     break;
             }
         } catch (err) {
             console.error("Error deleting:", err);
-            showError("Error deleting");
+            showError("Erreur lors de la suppression");
         } finally {
             setIsDeleting(false);
             setDeleteModalOpen(false);
@@ -273,7 +273,7 @@ const Admin = () => {
             !barracksForm.latitude ||
             !barracksForm.longitude
         ) {
-            showError("Please fill in all fields");
+            showError("Veuillez remplir tous les champs");
             return;
         }
 
@@ -832,7 +832,7 @@ const Admin = () => {
                                             label="Capacité de stationnement"
                                             value={barracksForm.parkingCapacity}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
-                                            placeholder="e.g. 15"
+                                            placeholder="ex. 15"
                                         />
                                         <TextField
                                             fullWidth
@@ -840,7 +840,7 @@ const Admin = () => {
                                             label="Latitude"
                                             value={barracksForm.latitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, latitude: e.target.value })}
-                                            placeholder="e.g., 45.764043"
+                                            placeholder="ex. 45.764043"
                                             inputProps={{ step: "any" }}
                                         />
                                         <TextField
@@ -849,7 +849,7 @@ const Admin = () => {
                                             label="Longitude"
                                             value={barracksForm.longitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, longitude: e.target.value })}
-                                            placeholder="e.g., 4.835659"
+                                            placeholder="ex. 4.835659"
                                             inputProps={{ step: "any" }}
                                         />
                                     </Stack>
