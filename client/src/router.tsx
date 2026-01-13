@@ -25,9 +25,12 @@ import { ADMIN_ROLE } from "./lib/environment";
 const Router = () => {
     return (
         <Routes>
+            {/* Home route */}
             <Route path="/" element={<Home />} />
 
+            {/* Dashboard routes */}
             <Route path="/dashboard" element={<Dashboard />} />
+
             <Route path="/dashboard/incidents" element={<DashboardIncidents />} />
             <Route path="/dashboard/incident/:id" element={<IncidentDetail />} />
 
@@ -43,8 +46,10 @@ const Router = () => {
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/notifications/history" element={<Notifications />} />
 
+            {/* Profile route */}
             <Route path="/profile" element={<Profile />} />
 
+            {/* Protected Admin Route - requires admin role from environment */}
             <Route
                 path="/admin"
                 element={
@@ -54,15 +59,18 @@ const Router = () => {
                 }
             />
 
-            {/* Auth (frontend) */}
+            {/* Authentication routes */}
             <Route path="/signin" element={<SignIn />} />
             {/* Legacy alias to avoid 404s if old links still point to /auth/signin */}
             <Route path="/auth/signin" element={<Navigate to="/signin" replace />} />
             <Route path="/auth/verify-2fa" element={<Verify2FA />} />
             <Route path="/auth/debug" element={<AuthDebug />} />
             <Route path="/api-test" element={<ApiTest />} />
+
+            {/* About route - renders Home with modal opened by navbar */}
             <Route path="/about" element={<Home />} />
 
+            {/* Fallback routes */}
             <Route path="/forbidden" element={<Forbidden />} />
             <Route path="*" element={<NotFound />} />
         </Routes>

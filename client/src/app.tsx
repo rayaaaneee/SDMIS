@@ -3,39 +3,35 @@ import Router from "./router";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import NavBar from "./components/navbar";
-import { ThemeProvider } from "@mui/material/styles";
-import CssBaseline from "@mui/material/CssBaseline";
-import { Box, CircularProgress, Container } from "@mui/material";
-import theme from "@/theme";
-
-const PUBLIC_ROUTES = ["/signin"];
-const CALLBACK_PREFIXES: string[] = []; // ajoute "/callback" si vous avez un retour OIDC côté SPA
-
-function isPublicPath(pathname: string): boolean {
-    if (PUBLIC_ROUTES.includes(pathname)) return true;
-    return CALLBACK_PREFIXES.some((p) => pathname.startsWith(p));
-}
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { Box, CircularProgress, Container } from '@mui/material';
+import theme from '@/theme';
 
 const App = () => {
+
     const location = useLocation();
     const navigate = useNavigate();
     const { isAuthenticated, isLoading, requires2FA, is2FAVerified } = useAuth();
-    const is2FARoute = location.pathname === "/auth/verify-2fa";
 
-
+    // Only check auth on initial mount, NOT on route changes
     useEffect(() => {
         if (isLoading) return;
 
-        const { pathname } = location;
-        const onPublicRoute = isPublicPath(pathname);
+        const isAuthRoute = location.pathname.startsWith("/auth");
+        const is2FARoute = location.pathname === "/auth/verify-2fa";
+        const isDebugPage = location.pathname === "/auth/debug";
+        const isDevelopment = import.meta.env.DEV;
 
-        if (!isAuthenticated && !onPublicRoute && pathname !== "/signin") {
-            navigate("/signin", { replace: true });
+        // Debug page requires authentication even in development
+        if (isDebugPage && !isAuthenticated) {
+            console.log("Redirecting unauthenticated user from debug page to signin");
+            navigate("/auth/signin", { replace: true });
             return;
         }
 
         // If authenticated but 2FA required and not verified, redirect to 2FA page
-        if (isAuthenticated && requires2FA && !is2FAVerified && !is2FARoute && pathname === "/signin") {
+        if (isAuthenticated && requires2FA && !is2FAVerified && !is2FARoute) {
             console.log("🔐 Redirecting to 2FA verification page");
             const returnUrl = encodeURIComponent(location.pathname + location.search);
             navigate(`/auth/verify-2fa?returnUrl=${returnUrl}`, { replace: true });
@@ -63,8 +59,8 @@ const App = () => {
     const isDevelopment = import.meta.env.DEV;
 
     // Show menu if: authenticated AND 2FA verified AND (not on auth route OR on debug page in dev mode)
-    const shouldShowMenu = isAuthenticated &&
-        (!requires2FA || is2FAVerified) &&
+    const shouldShowMenu = isAuthenticated && 
+        (!requires2FA || is2FAVerified) && 
         (!isAuthRoute || (isDebugPage && isDevelopment));
 
     if (isLoading) {
@@ -73,14 +69,14 @@ const App = () => {
                 <CssBaseline />
                 <Box
                     sx={{
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "center",
-                        minHeight: "100vh",
-                        bgcolor: "background.default",
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        minHeight: '100vh',
+                        bgcolor: 'background.default'
                     }}
                 >
-                    <Container maxWidth="sm" sx={{ textAlign: "center" }}>
+                    <Container maxWidth="sm" sx={{ textAlign: 'center' }}>
                         <CircularProgress size={60} />
                         <Box sx={{ mt: 3, color: 'text.secondary', fontSize: '1.125rem' }}>
                             Chargement...
@@ -94,16 +90,15 @@ const App = () => {
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
+            {/* Menu si connecté ET (hors /auth/* OU sur /auth/debug en dev) */}
             {shouldShowMenu ? (
-                <Box sx={{ display: "flex", minHeight: "100vh", width: "100%" }}>
+                <Box sx={{ display: 'flex', minHeight: '100vh', width: '100%' }}>
                     <NavBar />
-                    <Box component="main" sx={{ flexGrow: 1, width: "100%", height: "100%" }}>
+                    <Box component="main" sx={{ flexGrow: 1, width: '100%', height: '100%' }}>
                         <Router />
                     </Box>
                 </Box>
-            ) : (
-                <Router />
-            )}
+            ) : <Router />}
         </ThemeProvider>
     );
 };
