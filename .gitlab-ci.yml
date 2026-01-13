@@ -65,7 +65,7 @@ workflow:
 # -------------------------
 test:api:
   stage: test
-  image: eclipse-temurin:21-jdk
+  image: eclipse-temurin:17-jdk
   services:
     - name: postgres:16-alpine
       alias: database
