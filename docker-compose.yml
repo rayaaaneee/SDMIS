@@ -10,6 +10,7 @@ volumes:
   mongodb_data:
   grafana_data:
 
+
 services:
   # -----------------------------------------------------------
   # 1. BASE DE DONNÉES (Global db : data + keycloak db)
@@ -30,7 +31,7 @@ services:
     networks:
       - sdmis-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sdmis_user -d sdmis_db"]
+      test: [ "CMD-SHELL", "pg_isready -U sdmis_user -d sdmis_db" ]
       interval: 10s
       timeout: 10s
       retries: 10
@@ -95,12 +96,12 @@ services:
   # -----------------------------------------------------------
   api:
     build:
-      context: ./api      # Pointe vers le dossier Kotlin
+      context: ./api # Pointe vers le dossier Kotlin
       dockerfile: Dockerfile
     container_name: sdmis_api
     restart: always
     ports:
-      - "8081:8081"       # On map sur 8081 pour éviter les conflits
+      - "8081:8081" # On map sur 8081 pour éviter les conflits
     # -------------------- prod profile is useless for now --------------------
     # environment:
     #   - SPRING_PROFILES_ACTIVE=prod
@@ -151,12 +152,12 @@ services:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin
     ports:
-      - "5672:5672"      # protocole AMQP
-      - "15672:15672"    # Management interface
+      - "5672:5672" # protocole AMQP
+      - "15672:15672" # Management interface
     networks:
       - sdmis-net
     healthcheck:
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q status || exit 1"]
+      test: [ "CMD-SHELL", "rabbitmq-diagnostics -q status || exit 1" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -221,7 +222,7 @@ services:
     container_name: sdmis_grafana
     restart: always
     environment:
-      GF_SECURITY_ADMIN_USER: root  
+      GF_SECURITY_ADMIN_USER: root
       GF_SECURITY_ADMIN_PASSWORD: root
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_PLUGINS_PREINSTALL: grafana-clock-panel,grafana-piechart-panel
@@ -243,3 +244,24 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # -----------------------------------------------------------
+  # 10. DECISION ENGINE - Vehicle Assignment Algorithm
+  # -----------------------------------------------------------
+  decision-engine:
+    image: node:20-alpine
+    container_name: sdmis_decision_engine
+    working_dir: /app
+    restart: always
+    volumes:
+      - ./decision-engine:/app:delegated
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+    networks:
+      - sdmis-net
+    environment:
+      - PORT=3001
+      - NODE_ENV=development
+    command: sh -c "npm install && npm run dev"
+    depends_on:
+      - api

@@ -1,17 +1,32 @@
 package fr.cpe.sdmis.sim.gui;
 
-import fr.cpe.sdmis.sim.model.Vehicle;
-import fr.cpe.sdmis.sim.model.GeoPoint;
-import fr.cpe.sdmis.sim.model.Incident;
-import fr.cpe.sdmis.sim.model.FireStation;
-
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.Stroke;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+
+import fr.cpe.sdmis.sim.model.FireStation;
+import fr.cpe.sdmis.sim.model.GeoPoint;
+import fr.cpe.sdmis.sim.model.Incident;
+import fr.cpe.sdmis.sim.model.Vehicle;
 
 public class VehicleMapPanel extends JPanel {
 
@@ -31,6 +46,9 @@ public class VehicleMapPanel extends JPanel {
     // Système de traces pour la simulation
     private boolean tracesEnabled = false;
     private java.util.Map<Vehicle, List<GeoPoint>> vehicleTraces;
+    
+    // Simulation active pour dessiner les routes
+    private VehicleSimulation activeSimulation;
 
     public VehicleMapPanel(List<Vehicle> vehicles) {
         this.vehicles = vehicles;
@@ -129,9 +147,51 @@ public class VehicleMapPanel extends JPanel {
 
         drawGrid(g2d);
         drawTraces(g2d);
+        drawActiveRoutes(g2d);  // Dessiner les routes actives
         drawFireStations(g2d);  // Ajouter les casernes
         drawVehicles(g2d);
         drawIncidents(g2d);
+    }
+    
+    /**
+     * Dessine les routes actives des véhicules qui suivent un itinéraire
+     */
+    private void drawActiveRoutes(Graphics2D g2d) {
+        // Dessiner les routes depuis la simulation si elle existe
+        if (activeSimulation != null) {
+            activeSimulation.drawActiveRoutes(g2d);
+        }
+    }
+    
+    /**
+     * Définit la simulation active pour dessiner les routes
+     */
+    public void setActiveSimulation(VehicleSimulation simulation) {
+        this.activeSimulation = simulation;
+    }
+    
+    /**
+     * Dessine une route spécifique sous forme de polyline
+     */
+    public void drawRoute(Graphics2D g2d, List<GeoPoint> waypoints, Color color) {
+        if (waypoints == null || waypoints.size() < 2) return;
+        
+        g2d.setColor(color);
+        g2d.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));        
+        for (int i = 1; i < waypoints.size(); i++) {
+            GeoPoint prev = waypoints.get(i - 1);
+            GeoPoint curr = waypoints.get(i);
+            
+            int x1 = longitudeToScreen(prev.getLongitude());
+            int y1 = latitudeToScreen(prev.getLatitude());
+            int x2 = longitudeToScreen(curr.getLongitude());
+            int y2 = latitudeToScreen(curr.getLatitude());
+            
+            g2d.drawLine(x1, y1, x2, y2);
+        }
+        
+        // Réinitialiser le stroke
+        g2d.setStroke(new BasicStroke(1));
     }
 
     private void drawGrid(Graphics2D g2d) {

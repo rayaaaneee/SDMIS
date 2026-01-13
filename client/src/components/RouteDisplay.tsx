@@ -8,10 +8,10 @@ interface Props {
   showPolylines?: boolean;
 }
 
-const RouteDisplay: React.FC<Props> = ({ 
-  routes, 
-  showDirections = true, 
-  showPolylines = false 
+const RouteDisplay: React.FC<Props> = ({
+  routes,
+  showDirections = true,
+  showPolylines = false
 }) => {
   // Couleurs pour différencier les routes
   const routeColors = [
@@ -25,12 +25,34 @@ const RouteDisplay: React.FC<Props> = ({
     '#8080FF', // Bleu clair
   ];
 
+  console.log('🗺️ [RouteDisplay] Rendu avec:', {
+    nbRoutes: routes.length,
+    showDirections,
+    showPolylines,
+    routes: routes.map(r => ({
+      id: r.id,
+      hasDirectionsResult: !!r.directionsResult,
+      polylinePathLength: r.polylinePath?.length || 0,
+      vehicleId: r.vehicleId,
+      incidentId: r.incidentId
+    }))
+  });
+
   return (
     <>
       {routes.map((route, index) => {
         const color = routeColors[index % routeColors.length];
-        
+
+        console.log(`🗺️ [RouteDisplay] Route ${index}:`, {
+          id: route.id,
+          showDirections,
+          hasDirectionsResult: !!route.directionsResult,
+          showPolylines,
+          polylinePathLength: route.polylinePath?.length || 0
+        });
+
         if (showDirections && route.directionsResult) {
+          console.log(`✅ [RouteDisplay] Rendu DirectionsRenderer pour route ${route.id}`);
           // Utiliser DirectionsRenderer pour un rendu complet avec instructions
           return (
             <DirectionsRenderer
@@ -48,6 +70,8 @@ const RouteDisplay: React.FC<Props> = ({
             />
           );
         } else if (showPolylines && route.polylinePath.length > 0) {
+          console.log(`✅ [RouteDisplay] Rendu Polyline pour route ${route.id}`);
+
           // Utiliser Polyline pour un rendu simple
           return (
             <Polyline
@@ -62,7 +86,8 @@ const RouteDisplay: React.FC<Props> = ({
             />
           );
         }
-        
+
+        console.log(`⚠️ [RouteDisplay] Route ${route.id} non rendue - pas de directionsResult ni polylinePath valide`);
         return null;
       })}
     </>

@@ -7,27 +7,21 @@ import {
 
 describe('decisionEngine utilities', () => {
     describe('formatEstimatedArrival', () => {
-        it('should format ISO string to French time', () => {
-            // Create a fixed date for testing
-            const isoString = '2024-01-15T14:30:00.000Z';
-            const result = formatEstimatedArrival(isoString);
-            
-            // The exact output depends on timezone, but it should be a time format
+        it('should format seconds to French time', () => {
+            // 3600 seconds = 1 hour from now
+            const seconds = 3600;
+            const result = formatEstimatedArrival(seconds);
             expect(result).toMatch(/^\d{2}:\d{2}$/);
         });
 
-        it('should return N/A for invalid date string', () => {
-            // Note: JavaScript Date constructor is lenient, "Invalid Date" is still created
-            // but toLocaleTimeString might work on it in some browsers/Node versions
-            const result = formatEstimatedArrival('not-a-date-at-all-xyz');
-            // Either returns N/A or a time string depending on environment
-            expect(typeof result).toBe('string');
+        it('should handle zero seconds', () => {
+            const result = formatEstimatedArrival(0);
+            expect(result).toMatch(/^\d{2}:\d{2}$/);
         });
 
-        it('should handle empty string', () => {
-            // Empty string creates Invalid Date, behavior may vary
-            const result = formatEstimatedArrival('');
-            expect(typeof result).toBe('string');
+        it('should handle negative seconds', () => {
+            const result = formatEstimatedArrival(-3600);
+            expect(result).toMatch(/^\d{2}:\d{2}$/);
         });
     });
 

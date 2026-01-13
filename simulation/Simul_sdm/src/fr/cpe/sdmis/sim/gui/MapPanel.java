@@ -46,6 +46,11 @@ public interface MapPanel {
     void enableTraces(boolean enabled);
 
     void addTracePoint(Vehicle vehicle, GeoPoint point);
+    
+    // Simulation active pour le dessin des routes
+    default void setActiveSimulation(VehicleSimulation simulation) {
+        // Optionnel - implémenté seulement dans VehicleMapPanel
+    }
 
     // Méthodes utilitaires
     boolean isVehicleVisible(Vehicle vehicle);

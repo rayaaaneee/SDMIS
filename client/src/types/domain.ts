@@ -17,6 +17,18 @@ export interface Incident {
     description?: string;
 }
 
+/**
+ * Incident type guaranteed to have all required fields for analysis.
+ * Use normalizeIncidentForAnalysis() to transform an Incident to this type.
+ */
+export interface AnalyzableIncident extends Incident {
+    id: number;  // Required
+    latitude: number;  // Required
+    longitude: number;  // Required
+    type: string;  // Required
+    severity: number;  // Required
+}
+
 export type Vehicle = {
     id?: number;
     licensePlate?: string;
