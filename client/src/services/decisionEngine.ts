@@ -240,16 +240,20 @@ export async function analyzeIncident(
 
 // Formatting functions for backward compatibility
 export function formatDistance(distance: number): string {
-  if (distance < 1) return `${Math.round(distance * 1000)}m`;
-  return `${distance.toFixed(1)}km`;
+  if (distance < 1000) {
+    return `${distance}m`;
+  }
+  return `${(distance / 1000).toFixed(1)}km`;
 }
 
 export function formatDuration(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}min`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return `${hours}h ${remainingMinutes}min`;
+  const minutes = Math.round(seconds / 60); // arrondi à la minute la plus proche
+  if (minutes >= 60) {
+    const h = Math.floor(minutes / 60);
+    const m = (minutes % 60).toString().padStart(2, '0');
+    return `${h}h${m}`;
+  }
+  return `${minutes}min`;
 }
 
 export function formatEstimatedArrival(seconds: number): string {

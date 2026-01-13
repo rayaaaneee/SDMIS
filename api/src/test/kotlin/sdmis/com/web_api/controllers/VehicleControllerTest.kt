@@ -10,13 +10,13 @@ import org.springframework.http.HttpStatus
 import sdmis.com.web_api.models.*
 import sdmis.com.web_api.repositories.*
 import sdmis.com.web_api.dtos.CreateVehicleDto
+import org.springframework.messaging.simp.SimpMessagingTemplate
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 @ExtendWith(MockitoExtension::class)
 class VehicleControllerTest {
-
     @Mock
     private lateinit var vehicleRepo: VehicleRepository
 
@@ -28,6 +28,9 @@ class VehicleControllerTest {
 
     @Mock
     private lateinit var materielRepo: MaterielEmbarqueRepository
+
+    @Mock
+    private lateinit var messagingTemplate: SimpMessagingTemplate
 
     private lateinit var controller: VehicleController
 
@@ -53,7 +56,7 @@ class VehicleControllerTest {
 
     @BeforeEach
     fun setUp() {
-        controller = VehicleController(vehicleRepo, barracksRepo, posRepo, materielRepo)
+        controller = VehicleController(vehicleRepo, barracksRepo, posRepo, materielRepo, messagingTemplate)
     }
 
     // ===================== GET ALL VEHICLES =====================

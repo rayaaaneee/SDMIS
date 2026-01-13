@@ -11,6 +11,7 @@ import sdmis.com.web_api.models.Firefighter
 import sdmis.com.web_api.models.Barracks
 import sdmis.com.web_api.repositories.FirefighterRepository
 import sdmis.com.web_api.repositories.BarracksRepository
+import sdmis.com.web_api.services.ProfilePictureService
 import java.util.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -18,12 +19,14 @@ import kotlin.test.assertNull
 
 @ExtendWith(MockitoExtension::class)
 class FirefighterControllerTest {
-
     @Mock
     private lateinit var firefighterRepo: FirefighterRepository
 
     @Mock
     private lateinit var barracksRepo: BarracksRepository
+
+    @Mock
+    private lateinit var profilePictureService: ProfilePictureService
 
     private lateinit var controller: FirefighterController
 
@@ -46,7 +49,7 @@ class FirefighterControllerTest {
 
     @BeforeEach
     fun setUp() {
-        controller = FirefighterController(firefighterRepo, barracksRepo)
+        controller = FirefighterController(firefighterRepo, barracksRepo, profilePictureService)
     }
 
     // ===================== GET ALL FIREFIGHTERS =====================

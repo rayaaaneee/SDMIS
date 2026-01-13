@@ -54,7 +54,7 @@ describe('ModalProvider', () => {
         );
 
         const showButton = screen.getByTestId('show-modal');
-        
+
         await act(async () => {
             fireEvent.click(showButton);
         });
@@ -78,7 +78,7 @@ describe('ModalProvider', () => {
         expect(screen.getByText('Test Title')).toBeInTheDocument();
 
         // Click close button
-        const closeButton = screen.getByRole('button', { name: /close/i });
+        const closeButton = screen.getByRole('button', { name: /fermer/i });
         await act(async () => {
             fireEvent.click(closeButton);
         });

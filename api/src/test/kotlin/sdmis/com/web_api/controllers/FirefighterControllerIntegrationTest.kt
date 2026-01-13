@@ -38,6 +38,9 @@ class FirefighterControllerIntegrationTest {
     @MockBean
     private lateinit var barracksRepo: BarracksRepository
 
+    @MockBean
+    private lateinit var profilePictureService: sdmis.com.web_api.services.ProfilePictureService
+
     private val testBarracks = Barracks(
         id = 1,
         name = "Caserne Lyon Centre",
