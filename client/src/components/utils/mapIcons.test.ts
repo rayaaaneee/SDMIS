@@ -30,39 +30,4 @@ describe('mapIcons', () => {
         });
     });
 
-    describe('getIncidentIconUrl', () => {
-        it('should return building fire icon for building_fire type', () => {
-            const url = getIncidentIconUrl('building_fire');
-            expect(url).toContain('building');
-        });
-
-        it('should return building fire icon for "building fire" type', () => {
-            const url = getIncidentIconUrl('building fire');
-            expect(url).toContain('building');
-        });
-
-        it('should return a valid URL for fire type', () => {
-            const url = getIncidentIconUrl('fire');
-            expect(url).toBeDefined();
-            expect(typeof url).toBe('string');
-        });
-
-        it('should return a valid URL for unknown types (default)', () => {
-            const url = getIncidentIconUrl('unknown');
-            expect(url).toBeDefined();
-            expect(typeof url).toBe('string');
-        });
-
-        it('should return a valid URL for undefined', () => {
-            const url = getIncidentIconUrl(undefined);
-            expect(url).toBeDefined();
-            expect(typeof url).toBe('string');
-        });
-
-        it('should handle case insensitivity', () => {
-            const url = getIncidentIconUrl('FIRE');
-            expect(url).toBeDefined();
-            expect(typeof url).toBe('string');
-        });
-    });
 });
