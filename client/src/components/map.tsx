@@ -719,6 +719,21 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
                         )
                 )}
 
+                {place && place.geometry?.location && (
+                    <OverlayView
+                        position={{ lat: place.geometry.location.lat(), lng: place.geometry.location.lng() }}
+                        mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+                    >
+                        <div className="relative bg-white p-4 rounded-lg shadow-lg">
+                            <CloseIcon
+                                className="absolute top-2 right-2 cursor-pointer"
+                                onClick={() => setPlace(null)}
+                            />
+                            <strong>{place.name}</strong>
+                        </div>
+                    </OverlayView>
+                )}
+
                 {showTraffic && <TrafficLayer />}
 
                 {/* Affichage des trajectoires */}
