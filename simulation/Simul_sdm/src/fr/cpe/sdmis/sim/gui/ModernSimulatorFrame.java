@@ -109,7 +109,6 @@ public class ModernSimulatorFrame extends JFrame {
 
     // Ajouter tout en haut avec les autres variables
     private fr.cpe.sdmis.sim.utils.MicrobitLink microbitLink;
-    private String selectedComPort = null;
 
     // Timer pour l'envoi continu des positions GPS (IoT)
     private Timer telemetryTimer;
@@ -207,9 +206,9 @@ public class ModernSimulatorFrame extends JFrame {
             if (microbitLink != null) {
                 // Envoi simple (la structure des bytes est maintenant corrigée)
                 microbitLink.sendPosMessage(
-                    v.getDatabaseId(), 
-                    v.getPosition().getLatitude(), 
-                    v.getPosition().getLongitude());
+                        v.getDatabaseId(),
+                        v.getPosition().getLatitude(),
+                        v.getPosition().getLongitude());
             }
 
             currentVehicleIndexForTelemetry++;
@@ -345,8 +344,6 @@ public class ModernSimulatorFrame extends JFrame {
         return menuBar;
     }
 
-<<<<<<<<< Temporary merge branch 1
-=========
     // --- POUR LA TABLETTE ---
     public void sendMessageToMicrobit(String message) {
         if (microbitLink != null) {
@@ -360,7 +357,6 @@ public class ModernSimulatorFrame extends JFrame {
         return microbitLink != null;
     }
 
->>>>>>>>> Temporary merge branch 2
     private void setupKeyboardShortcuts() {
         // Raccourcis pour centrer sur les véhicules
         KeyStroke ctrl1 = KeyStroke.getKeyStroke("ctrl 1");
@@ -3720,8 +3716,8 @@ public class ModernSimulatorFrame extends JFrame {
     private void startVehicleSimulation(ActionEvent e) {
         if (vehicleSimulation != null && vehicleSimulation.isRunning()) {
             JOptionPane.showMessageDialog(this,
-         
-                     "Simulation en cours",
+
+                    "Simulation en cours",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -3848,9 +3844,5 @@ public class ModernSimulatorFrame extends JFrame {
 
         // Envoi
         microbitLink.sendReqMessage(vehicleId, codeResource, finalQuantity);
-    }
-
-    public boolean isMicrobitConnected() {
-        return microbitLink != null && microbitLink.isPhysicalConnection();
     }
 }

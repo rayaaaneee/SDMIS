@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeType, getIncidentIconUrl } from '@/components/utils/mapIcons';
+import { normalizeType } from '@/components/utils/mapIcons';
 
 describe('mapIcons', () => {
     describe('normalizeType', () => {
