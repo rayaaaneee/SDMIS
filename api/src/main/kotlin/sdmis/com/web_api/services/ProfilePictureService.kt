@@ -2,6 +2,8 @@ package sdmis.com.web_api.services
 
 import com.mongodb.client.gridfs.model.GridFSFile
 import org.bson.types.ObjectId
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Profile
 import org.springframework.data.mongodb.core.query.Criteria
 import org.springframework.data.mongodb.core.query.Query
 import org.springframework.data.mongodb.gridfs.GridFsTemplate
@@ -17,10 +19,14 @@ import java.io.InputStream
  * GridFS is MongoDB's specification for storing large files. It splits files
  * into chunks and stores them as separate documents, making it ideal for
  * storing profile pictures and other binary data.
+ * 
+ * Note: GridFsTemplate is optional for test profiles where MongoDB is disabled.
  */
 @Service
+@Profile("!test")
 class ProfilePictureService(
-    private val gridFsTemplate: GridFsTemplate,
+    @Autowired(required = false)
+    private val gridFsTemplate: GridFsTemplate?,
     private val profilePictureRepository: ProfilePictureRepository
 ) {
 
@@ -33,8 +39,13 @@ class ProfilePictureService(
      * @param userId Username of the user
      * @param file Multipart file containing the image
      * @return ProfilePicture metadata document
+     * @throws IllegalStateException if GridFS is not available (MongoDB disabled)
      */
     fun storeProfilePicture(userId: String, file: MultipartFile): ProfilePicture {
+        if (gridFsTemplate == null) {
+            throw IllegalStateException("MongoDB GridFS is not available. Profile picture upload requires MongoDB to be configured.")
+        }
+
         // Delete existing profile picture if any
         deleteProfilePicture(userId)
 
@@ -74,8 +85,12 @@ class ProfilePictureService(
      * 
      * @param gridFsId ObjectId of the GridFS file
      * @return Pair of (GridFSFile metadata, InputStream of file content)
+     * @throws IllegalStateException if GridFS is not available (MongoDB disabled)
      */
     fun getProfilePictureFile(gridFsId: ObjectId): Pair<GridFSFile, InputStream>? {
+        if (gridFsTemplate == null) {
+            throw IllegalStateException("MongoDB GridFS is not available. Profile picture retrieval requires MongoDB to be configured.")
+        }
         val query = Query(Criteria.where("_id").`is`(gridFsId))
         val gridFsFile = gridFsTemplate.findOne(query) ?: return null
         val inputStream = gridFsTemplate.getResource(gridFsFile).inputStream
@@ -94,9 +109,11 @@ class ProfilePictureService(
         val profilePicture = profilePictureRepository.findByUserId(userId).orElse(null)
             ?: return false
 
-        // Delete from GridFS
-        val query = Query(Criteria.where("_id").`is`(profilePicture.gridFsId))
-        gridFsTemplate.delete(query)
+        // Delete from GridFS only if available
+        if (gridFsTemplate != null) {
+            val query = Query(Criteria.where("_id").`is`(profilePicture.gridFsId))
+            gridFsTemplate.delete(query)
+        }
 
         // Delete metadata document
         profilePictureRepository.deleteByUserId(userId)

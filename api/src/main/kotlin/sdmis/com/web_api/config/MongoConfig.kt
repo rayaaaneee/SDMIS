@@ -1,6 +1,7 @@
 package sdmis.com.web_api.config
 
 import org.springframework.context.annotation.Configuration
+import org.springframework.context.annotation.Profile
 import org.springframework.data.mongodb.config.EnableMongoAuditing
 import org.springframework.data.mongodb.repository.config.EnableMongoRepositories
 
@@ -16,6 +17,7 @@ import org.springframework.data.mongodb.repository.config.EnableMongoRepositorie
  * - spring.data.mongodb.database=sdmis_files
  */
 @Configuration
+@Profile("!test")
 @EnableMongoRepositories(basePackages = ["sdmis.com.web_api.repository.mongo"])
 @EnableMongoAuditing
 class MongoConfig

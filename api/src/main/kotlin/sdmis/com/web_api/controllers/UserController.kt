@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.http.MediaType
 import org.springframework.validation.annotation.Validated
 import org.springframework.core.io.InputStreamResource
+import org.springframework.beans.factory.annotation.Autowired
 import sdmis.com.web_api.services.KeycloakAdminService
 import sdmis.com.web_api.services.ProfilePictureService
 import jakarta.validation.Valid
@@ -62,7 +63,8 @@ data class Verify2FARequest(
 @Validated
 class UserController(
     private val keycloakAdminService: KeycloakAdminService,
-    private val profilePictureService: ProfilePictureService
+    @Autowired(required = false)
+    private val profilePictureService: ProfilePictureService?
 ) {
 
     @GetMapping("/profile")
@@ -70,8 +72,8 @@ class UserController(
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
         
-        // Check if user has a profile picture
-        val profilePictureUrl = if (profilePictureService.getProfilePictureMetadata(username) != null) {
+        // Check if user has a profile picture (only if MongoDB is available)
+        val profilePictureUrl = if (profilePictureService != null && profilePictureService.getProfilePictureMetadata(username) != null) {
             "/api/user/profile-picture/$username"
         } else {
             null
@@ -230,6 +232,13 @@ class UserController(
         @RequestParam("profilePicture") file: org.springframework.web.multipart.MultipartFile,
         authentication: Authentication
     ): ResponseEntity<Map<String, String>> {
+        // Check if MongoDB is available
+        if (profilePictureService == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                mapOf("message" to "Profile picture service is not available. MongoDB is required.")
+            )
+        }
+
         // Get username from JWT token
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
@@ -282,6 +291,13 @@ class UserController(
         @PathVariable username: String,
         authentication: Authentication
     ): ResponseEntity<*> {
+        // Check if MongoDB is available
+        if (profilePictureService == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                mapOf("message" to "Profile picture service is not available. MongoDB is required.")
+            )
+        }
+
         // Security: Verify the authenticated user matches the requested username
         val jwt = authentication.principal as Jwt
         val authenticatedUsername = jwt.claims["preferred_username"] as? String ?: ""
@@ -316,6 +332,13 @@ class UserController(
 
     @DeleteMapping("/profile-picture")
     fun deleteProfilePicture(authentication: Authentication): ResponseEntity<Map<String, String>> {
+        // Check if MongoDB is available
+        if (profilePictureService == null) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+                mapOf("message" to "Profile picture service is not available. MongoDB is required.")
+            )
+        }
+
         val jwt = authentication.principal as Jwt
         val username = jwt.claims["preferred_username"] as? String ?: ""
 
