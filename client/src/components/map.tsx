@@ -21,6 +21,8 @@ import BarracksDialog from "./BarracksDialog";
 import RouteDisplay from "./RouteDisplay";
 import CreateIncidentDialog from "./CreateIncidentDialog";
 import CreateVehicleDialog from "./CreateVehicleDialog";
+import { postWithAuth, deleteWithAuth } from "@/lib/fetchWithAuth";
+import { getApiUrl } from "@/lib/apiConfig";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -73,7 +75,7 @@ const MapView: FC = () => {
     const { casernes } = useCasernes();
     const { vehicles, refetch: refetchVehicles } = useVehicles();
     const { updateVehiclePosition } = useVehiclePositions();
-    const { setVehicleToPatrol: setVehicleToPatrolStatus } = useVehicleStatus();
+    const { setVehicleToPatrol: setVehicleToPatrolStatus, updateVehicleStatus } = useVehicleStatus();
 
     const [incidentIconMap, setIncidentIconMap] =
         useState<Map<string, google.maps.Icon> | null>(null);
@@ -336,6 +338,36 @@ const MapView: FC = () => {
             `Cliquez sur la carte pour repositionner ${vehicle.radioName || 'le véhicule'}`
         );
     }, [showModal]);
+
+    const handleEndMission = useCallback(async (vehicle: Vehicle) => {
+        if (!vehicle.id) return;
+
+        try {
+            console.log(`🏁 Fin de mission pour véhicule ${vehicle.id}`);
+
+            // 1. Supprimer la route du backend
+            await deleteWithAuth(getApiUrl(`/api/vehicles/${vehicle.id}/route`));
+            console.log(`✅ Route supprimée pour véhicule ${vehicle.id}`);
+
+            // 2. Réinitialiser le statut du véhicule
+            await updateVehicleStatus(vehicle.id, 'CASERNE');
+            console.log(`✅ Statut véhicule ${vehicle.id} réinitialisé à CASERNE`);
+
+            // 3. Rafraîchir la liste des véhicules
+            refetchVehicles();
+
+            showModal(
+                'Mission Terminée',
+                `Le véhicule ${vehicle.radioName || vehicle.id} est de retour à la caserne et disponible pour une nouvelle mission.`
+            );
+        } catch (err) {
+            console.error(`❌ Erreur fin de mission véhicule ${vehicle.id}:`, err);
+            showModal(
+                'Erreur',
+                'Impossible de terminer la mission du véhicule.'
+            );
+        }
+    }, [updateVehicleStatus, refetchVehicles, showModal]);
 
     const handleIncidentAssignment = useCallback((incident: Incident) => {
         setSelectedIncidentForAssignment(incident);

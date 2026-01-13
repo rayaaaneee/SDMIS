@@ -3639,7 +3639,31 @@ public class ModernSimulatorFrame extends JFrame {
                 JOptionPane.QUESTION_MESSAGE);
 
         if (result == JOptionPane.YES_OPTION) {
-            // Libérer le véhicule
+            // 1. DELETE la route du backend
+            try {
+                String endpoint = "/vehicles/" + selected.getId() + "/route";
+                fr.cpe.sdmis.sim.api.ApiClient.delete(endpoint);
+                System.out.println("✅ Route supprimée pour véhicule " + selected.getId());
+            } catch (Exception ex) {
+                System.err.println("❌ Erreur suppression route: " + ex.getMessage());
+                // Continue même si ça échoue
+            }
+            
+            // 2. Réinitialiser le statut à CASERNE
+            try {
+                String endpoint = "/vehicles/" + selected.getId() + "/state";
+                String jsonBody = String.format(
+                    "{\"vehicleId\": %d, \"status\": \"CASERNE\"}",
+                    selected.getId()
+                );
+                fr.cpe.sdmis.sim.api.ApiClient.put(endpoint, jsonBody);
+                System.out.println("✅ Statut véhicule " + selected.getId() + " réinitialisé à CASERNE");
+            } catch (Exception ex) {
+                System.err.println("❌ Erreur mise à jour statut: " + ex.getMessage());
+                // Continue même si ça échoue
+            }
+            
+            // 3. Libérer le véhicule localement
             vehicleSimulation.releaseVehicleFromIncident(selected);
 
             statusLabel.setText("🚛🔄 Véhicule " + selected.getId() + " libéré - retour en patrouille");

@@ -191,7 +191,7 @@ public class ApiClient {
     /**
      * Perform authenticated PUT request with full logging
      */
-    private static String put(String endpoint, String jsonBody) throws IOException {
+    public static String put(String endpoint, String jsonBody) throws IOException {
         String fullUrl = API_BASE_URL + endpoint;
         URL url = new URL(fullUrl);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -232,7 +232,7 @@ public class ApiClient {
     /**
      * Perform authenticated DELETE request with full logging
      */
-    private static boolean delete(String endpoint) throws IOException {
+    public static boolean delete(String endpoint) throws IOException {
         String fullUrl = API_BASE_URL + endpoint;
         URL url = new URL(fullUrl);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
