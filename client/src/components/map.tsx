@@ -161,6 +161,18 @@ const MapView: FC = () => {
         (ac: google.maps.places.Autocomplete) => {
             ac.setFields(["name", "formatted_address", "geometry"]);
             autocompleteRef.current = ac;
+
+            // Préremplir avec Lyon et déclencher automatiquement
+            setTimeout(() => {
+                if (autocompleteInputRef.current && mapRef.current) {
+                    // Déclencher la recherche de Lyon pour charger la carte
+                    const map = mapRef.current;
+                    // Lyon.geometry.location a déjà lat/lng comme propriétés directes
+                    map.setCenter({ lat: Lyon.geometry.location.lat, lng: Lyon.geometry.location.lng });
+                    map.setZoom(12);
+                    console.log('🗺️ Carte initialisée sur Lyon');
+                }
+            }, 100);
         },
         []
     );
@@ -499,8 +511,8 @@ const MapView: FC = () => {
                     ...containerStyle,
                     cursor: (vehiclePlacementMode || patrolMode) ? 'crosshair' : 'default'
                 }}
-                center={{ lat: initialCenter.lat, lng: initialCenter.lng }}
-                zoom={initialCenter.zoom}
+                defaultCenter={{ lat: initialCenter.lat, lng: initialCenter.lng }}
+                defaultZoom={initialCenter.zoom}
                 options={{
                     gestureHandling: 'greedy',
                 }}
@@ -577,7 +589,7 @@ const MapView: FC = () => {
                     <form onSubmit={(e) => e.preventDefault()}>
                         <Autocomplete onLoad={onLoadAutocomplete} onPlaceChanged={onPlaceChanged}>
                             <TextField
-                                defaultValue=""
+                                defaultValue="Lyon, France"
                                 inputRef={autocompleteInputRef}
                                 fullWidth
                                 placeholder="Search a place..."

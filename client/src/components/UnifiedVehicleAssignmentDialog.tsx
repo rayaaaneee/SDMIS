@@ -292,14 +292,16 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
         onAssignmentComplete();
       }
 
-      // Reset states instead of calling handleClose to avoid circular dependency
+      // Reset states and close dialog
       setDecisionResult(null);
       setSelectedVehicles(new Set());
       setError(null);
       setCalculatingRoutes(false);
       setAssigning(false);
       setShowAllVehicles(false);
-      // Don't clear routes - handleClose will be called when dialog closes naturally
+
+      // Close dialog to prevent useEffect from retriggering
+      onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de l\'affectation');
       console.error('❌ Erreur affectation:', err);
