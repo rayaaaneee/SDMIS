@@ -193,3 +193,69 @@ export const getProfilePictureBlobUrl = async (username: string): Promise<string
     const blob = await response.blob();
     return URL.createObjectURL(blob);
 };
+
+/**
+ * Update user's own barracks assignment
+ */
+export const updateMyBarracks = async (barracksId: number | null): Promise<{ message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/barracks"), {
+        method: "PUT",
+        body: JSON.stringify({ barracksId }),
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || `Failed to update barracks: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Get current user's barracks
+ */
+export const getMyBarracks = async (): Promise<{ id: number; name: string } | null> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/barracks"));
+    
+    if (!response.ok) {
+        if (response.status === 404) {
+            return null;
+        }
+        throw new Error(`Failed to get barracks: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Update user's own vehicle assignment
+ */
+export const updateMyVehicle = async (vehicleId: number | null): Promise<{ message: string }> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/vehicle"), {
+        method: "PUT",
+        body: JSON.stringify({ vehicleId }),
+    });
+    
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || `Failed to update vehicle: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};
+
+/**
+ * Get current user's vehicle
+ */
+export const getMyVehicle = async (): Promise<{ id: number; licensePlate: string } | null> => {
+    const response = await fetchWithAuth(getApiUrl("/api/user/vehicle"));
+    
+    if (!response.ok) {
+        if (response.status === 404) {
+            return null;
+        }
+        throw new Error(`Failed to get vehicle: ${response.statusText}`);
+    }
+    
+    return await response.json();
+};

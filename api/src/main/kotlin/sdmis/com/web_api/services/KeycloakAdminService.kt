@@ -13,6 +13,20 @@ import sdmis.com.web_api.models.TotpSecret
 import com.fasterxml.jackson.databind.ObjectMapper
 
 /**
+ * Data class representing a user from Keycloak
+ */
+data class KeycloakUser(
+    val id: String,
+    val username: String,
+    val email: String?,
+    val firstName: String?,
+    val lastName: String?,
+    val enabled: Boolean,
+    val roles: List<String>,
+    val createdTimestamp: Long?
+)
+
+/**
  * Service for managing users via Keycloak Admin API
  */
 @Service
@@ -40,6 +54,10 @@ class KeycloakAdminService(
     // In-memory cache for pending TOTP secrets (temporary storage during 2FA setup)
     // Key: username, Value: TOTP secret
     private val pendingTotpSecrets = ConcurrentHashMap<String, String>()
+    
+    // Client ID for roles - make it accessible
+    @Value("\${keycloak.resource:sdmis-frontend}")
+    private lateinit var clientId: String
 
     @PostConstruct
     fun init() {
@@ -52,6 +70,124 @@ class KeycloakAdminService(
             .build()
 
         usersResource = keycloak.realm(realm).users()
+    }
+    
+    /**
+     * Get all users from Keycloak with their roles
+     */
+    fun getAllUsers(): List<KeycloakUser> {
+        return try {
+            val keycloak = KeycloakBuilder.builder()
+                .serverUrl(keycloakServerUrl)
+                .realm("master")
+                .clientId(adminClientId)
+                .username(adminUsername)
+                .password(adminPassword)
+                .build()
+            
+            val realmResource = keycloak.realm(realm)
+            val users = realmResource.users().list()
+            
+            // Get the sdmis-frontend client to fetch client roles
+            val clients = realmResource.clients().findByClientId(clientId)
+            val client = clients.firstOrNull()
+            
+            users.map { user ->
+                val userRoles = mutableListOf<String>()
+                
+                // Get client roles
+                if (client != null) {
+                    try {
+                        val clientRoles = realmResource.users().get(user.id)
+                            .roles().clientLevel(client.id).listEffective()
+                        userRoles.addAll(clientRoles.map { it.name })
+                    } catch (e: Exception) {
+                        println("Could not fetch client roles for user ${user.username}: ${e.message}")
+                    }
+                }
+                
+                // Get realm roles
+                try {
+                    val realmRoles = realmResource.users().get(user.id)
+                        .roles().realmLevel().listEffective()
+                    userRoles.addAll(realmRoles.map { it.name })
+                } catch (e: Exception) {
+                    println("Could not fetch realm roles for user ${user.username}: ${e.message}")
+                }
+                
+                KeycloakUser(
+                    id = user.id,
+                    username = user.username,
+                    email = user.email,
+                    firstName = user.firstName,
+                    lastName = user.lastName,
+                    enabled = user.isEnabled,
+                    roles = userRoles.distinct(),
+                    createdTimestamp = user.createdTimestamp
+                )
+            }
+        } catch (e: Exception) {
+            println("Error fetching all users: ${e.message}")
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+    
+    /**
+     * Update user roles in Keycloak
+     * @param username The username of the user
+     * @param newRole The new role to assign (USER, OPERATOR, ADMIN)
+     */
+    fun updateUserRole(username: String, newRole: String): Boolean {
+        return try {
+            val keycloak = KeycloakBuilder.builder()
+                .serverUrl(keycloakServerUrl)
+                .realm("master")
+                .clientId(adminClientId)
+                .username(adminUsername)
+                .password(adminPassword)
+                .build()
+            
+            val realmResource = keycloak.realm(realm)
+            val user = getUserByUsername(username) ?: return false
+            val userRolesResource = realmResource.users().get(user.id).roles()
+            
+            // Get the sdmis-frontend client
+            val clients = realmResource.clients().findByClientId(clientId)
+            val client = clients.firstOrNull() ?: return false
+            
+            val clientRolesResource = userRolesResource.clientLevel(client.id)
+            
+            // Get available roles
+            val availableRoles = realmResource.clients().get(client.id).roles().list()
+            
+            // Remove existing custom roles (USER, OPERATOR, ADMIN)
+            val currentRoles = clientRolesResource.listEffective()
+            val rolesToRemove = currentRoles.filter { 
+                it.name in listOf("USER", "OPERATOR", "ADMIN", "user", "operator", "admin")
+            }
+            if (rolesToRemove.isNotEmpty()) {
+                clientRolesResource.remove(rolesToRemove)
+            }
+            
+            // Add the new role
+            val roleToAdd = availableRoles.find { 
+                it.name.equals(newRole, ignoreCase = true) 
+            }
+            
+            if (roleToAdd != null) {
+                clientRolesResource.add(listOf(roleToAdd))
+                println("✅ Role updated for user $username: $newRole")
+                true
+            } else {
+                println("❌ Role not found: $newRole")
+                false
+            }
+        } catch (e: Exception) {
+            println("Error updating user role: ${e.message}")
+            e.printStackTrace()
+            false
+        }
     }
 
     /**

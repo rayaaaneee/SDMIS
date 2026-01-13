@@ -1,8 +1,10 @@
-import { Chip, IconButton, TableCell, TableRow, Typography, useTheme } from "@mui/material";
-import { DirectionsCar as VehicleIcon, Visibility as ViewIcon } from "@mui/icons-material";
+import { Chip, IconButton, TableCell, TableRow, Typography, useTheme, Button, Snackbar, Alert, Box } from "@mui/material";
+import { DirectionsCar as VehicleIcon, Visibility as ViewIcon, PersonAdd as AssignIcon } from "@mui/icons-material";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAllVehicles } from "@/lib/adminApi";
+import { updateMyVehicle, getMyVehicle, getUserProfile, type UserProfile } from "@/lib/userApi";
+import { useAuth } from "@/hooks/use-auth";
 import type { Vehicle } from "@/model/database";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { usePagination } from "@/hooks/use-pagination";
@@ -48,10 +50,15 @@ export default function DashboardVehicles() {
   usePageTitle("Véhicules");
   const theme = useTheme();
   const navigate = useNavigate();
+  const { user, isLoading: authLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [tabValue, setTabValue] = useState(0);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [myVehicleId, setMyVehicleId] = useState<number | null>(null);
+  const [assignLoading, setAssignLoading] = useState(false);
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
 
   const {
     page,
@@ -64,7 +71,11 @@ export default function DashboardVehicles() {
 
   useEffect(() => {
     fetchVehicles();
-  }, []);
+    if (!authLoading && user) {
+      fetchUserProfile();
+      fetchMyVehicle();
+    }
+  }, [authLoading, user]);
 
   const fetchVehicles = async () => {
     try {
@@ -76,6 +87,53 @@ export default function DashboardVehicles() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchUserProfile = async () => {
+    try {
+      const profile = await getUserProfile();
+      setUserProfile(profile);
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+    }
+  };
+
+  const fetchMyVehicle = async () => {
+    try {
+      const myVehicle = await getMyVehicle();
+      setMyVehicleId(myVehicle?.id || null);
+    } catch (error) {
+      console.error("Error fetching my vehicle:", error);
+    }
+  };
+
+  const handleAssignVehicle = async (vehicleId: number) => {
+    setAssignLoading(true);
+    try {
+      const isAssigned = myVehicleId === vehicleId;
+      await updateMyVehicle(isAssigned ? null : vehicleId);
+      setMyVehicleId(isAssigned ? null : vehicleId);
+      setSnackbar({
+        open: true,
+        message: isAssigned ? 'Vous vous êtes désaffecté du véhicule' : 'Vous vous êtes affecté au véhicule',
+        severity: 'success',
+      });
+    } catch (error) {
+      console.error("Error assigning vehicle:", error);
+      setSnackbar({
+        open: true,
+        message: error instanceof Error ? error.message : 'Erreur lors de l\'affectation',
+        severity: 'error',
+      });
+    } finally {
+      setAssignLoading(false);
+    }
+  };
+
+  const isUserAdmin = () => {
+    if (!userProfile) return false;
+    const upperRoles = userProfile.roles.map(r => r.toUpperCase());
+    return upperRoles.includes('ADMIN') || upperRoles.includes('FRONT_ADMIN');
   };
 
   const filteredVehicles = vehicles.filter((vehicle) => {
@@ -181,17 +239,42 @@ export default function DashboardVehicles() {
             </TableCell>
             <TableCell>{vehicle.barracks?.name || "Non assigné"}</TableCell>
             <TableCell>
-              <IconButton 
-                size="small" 
-                color="primary"
-                onClick={() => navigate(`/dashboard/vehicle/${vehicle.id}`)}
-              >
-                <ViewIcon />
-              </IconButton>
+              <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                {!authLoading && user && !isUserAdmin() && (
+                  <Button
+                    size="small"
+                    variant={myVehicleId === vehicle.id ? "contained" : "outlined"}
+                    color={myVehicleId === vehicle.id ? "success" : "primary"}
+                    startIcon={<AssignIcon />}
+                    onClick={() => handleAssignVehicle(vehicle.id)}
+                    disabled={assignLoading}
+                  >
+                    {myVehicleId === vehicle.id ? "Affecté" : "S'affecter"}
+                  </Button>
+                )}
+                <IconButton 
+                  size="small" 
+                  color="primary"
+                  onClick={() => navigate(`/dashboard/vehicle/${vehicle.id}`)}
+                >
+                  <ViewIcon />
+                </IconButton>
+              </Box>
             </TableCell>
           </TableRow>
         ))}
       </DashboardTable>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert severity={snackbar.severity} onClose={() => setSnackbar({ ...snackbar, open: false })}>
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </DashboardPageLayout>
   );
 }

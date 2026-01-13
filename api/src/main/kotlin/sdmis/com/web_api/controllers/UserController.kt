@@ -12,6 +12,10 @@ import sdmis.com.web_api.services.KeycloakAdminService
 import sdmis.com.web_api.services.ProfilePictureService
 import sdmis.com.web_api.services.TotpService
 import sdmis.com.web_api.services.RecoveryCodeService
+import sdmis.com.web_api.repositories.FirefighterRepository
+import sdmis.com.web_api.repositories.BarracksRepository
+import sdmis.com.web_api.repositories.VehicleRepository
+import sdmis.com.web_api.models.Firefighter
 import jakarta.validation.Valid
 import jakarta.validation.constraints.*
 
@@ -60,6 +64,24 @@ data class Verify2FARequest(
     val code: String
 )
 
+data class UpdateBarracksRequest(
+    val barracksId: Int?
+)
+
+data class BarracksResponse(
+    val id: Int,
+    val name: String
+)
+
+data class UpdateVehicleRequest(
+    val vehicleId: Int?
+)
+
+data class VehicleResponse(
+    val id: Int,
+    val licensePlate: String?
+)
+
 @RestController
 @RequestMapping("/api/user")
 @CrossOrigin(originPatterns = ["*"], allowCredentials = "true")
@@ -68,7 +90,10 @@ class UserController(
     private val keycloakAdminService: KeycloakAdminService,
     private val profilePictureService: ProfilePictureService,
     private val totpService: TotpService,
-    private val recoveryCodeService: RecoveryCodeService
+    private val recoveryCodeService: RecoveryCodeService,
+    private val firefighterRepository: FirefighterRepository,
+    private val barracksRepository: BarracksRepository,
+    private val vehicleRepository: VehicleRepository
 ) {
 
     @GetMapping("/profile")
@@ -467,6 +492,175 @@ class UserController(
                 mapOf("message" to "Failed to delete profile picture. Please try again.")
             )
         }
+    }
+
+    /**
+     * Get current user's barracks assignment
+     */
+    @GetMapping("/barracks")
+    fun getMyBarracks(authentication: Authentication): ResponseEntity<Any> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        val firefighter = firefighterRepository.findByUsername(username)
+        val barracks = firefighter?.barracks
+        val barracksId = barracks?.id
+        
+        return if (barracks != null && barracksId != null) {
+            ResponseEntity.ok(BarracksResponse(
+                id = barracksId,
+                name = barracks.name
+            ))
+        } else {
+            ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                mapOf("message" to "No barracks assigned")
+            )
+        }
+    }
+
+    /**
+     * Update current user's barracks assignment
+     */
+    @PutMapping("/barracks")
+    fun updateMyBarracks(
+        @Valid @RequestBody request: UpdateBarracksRequest,
+        authentication: Authentication
+    ): ResponseEntity<Map<String, Any>> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        // Get or create firefighter record
+        var firefighter = firefighterRepository.findByUsername(username)
+        
+        if (firefighter == null) {
+            // Create new firefighter record linked to Keycloak user
+            val keycloakUser = keycloakAdminService.getUserByUsername(username)
+            if (keycloakUser == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    mapOf("success" to false, "message" to "User not found")
+                )
+            }
+            
+            firefighter = Firefighter(
+                username = username,
+                firstName = keycloakUser.firstName,
+                surname = keycloakUser.lastName,
+                role = "USER"
+            )
+        }
+        
+        // Update barracks
+        if (request.barracksId != null) {
+            val barracks = barracksRepository.findById(request.barracksId).orElse(null)
+            if (barracks == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    mapOf("success" to false, "message" to "Barracks not found")
+                )
+            }
+            firefighter.barracks = barracks
+        } else {
+            firefighter.barracks = null
+        }
+        
+        val savedFirefighter = firefighterRepository.save(firefighter)
+        
+        return ResponseEntity.ok(mapOf(
+            "success" to true,
+            "message" to "Barracks updated successfully",
+            "barracks" to (savedFirefighter.barracks?.let { barracks ->
+                mapOf(
+                    "id" to barracks.id,
+                    "name" to barracks.name
+                )
+            } ?: emptyMap<String, Any>())
+        ))
+    }
+
+    /**
+     * Get current user's vehicle assignment
+     */
+    @GetMapping("/vehicle")
+    fun getMyVehicle(authentication: Authentication): ResponseEntity<Any> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        val firefighter = firefighterRepository.findByUsername(username)
+        val vehicle = firefighter?.vehicle
+        val vehicleId = vehicle?.id
+        
+        return if (vehicle != null && vehicleId != null) {
+            ResponseEntity.ok(VehicleResponse(
+                id = vehicleId,
+                licensePlate = vehicle.licensePlate
+            ))
+        } else {
+            ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                mapOf("message" to "No vehicle assigned")
+            )
+        }
+    }
+
+    /**
+     * Update current user's vehicle assignment
+     */
+    @PutMapping("/vehicle")
+    fun updateMyVehicle(
+        @Valid @RequestBody request: UpdateVehicleRequest,
+        authentication: Authentication
+    ): ResponseEntity<Map<String, Any>> {
+        val jwt = authentication.principal as Jwt
+        val username = jwt.claims["preferred_username"] as? String ?: ""
+
+        // Get or create firefighter record
+        var firefighter = firefighterRepository.findByUsername(username)
+        
+        if (firefighter == null) {
+            // Create new firefighter record linked to Keycloak user
+            val keycloakUser = keycloakAdminService.getUserByUsername(username)
+            if (keycloakUser == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    mapOf("success" to false, "message" to "User not found")
+                )
+            }
+            
+            firefighter = Firefighter(
+                username = username,
+                firstName = keycloakUser.firstName,
+                surname = keycloakUser.lastName,
+                role = "USER"
+            )
+        }
+        
+        // Update vehicle
+        if (request.vehicleId != null) {
+            val vehicle = vehicleRepository.findById(request.vehicleId).orElse(null)
+            if (vehicle == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    mapOf("success" to false, "message" to "Vehicle not found")
+                )
+            }
+            firefighter.vehicle = vehicle
+        } else {
+            firefighter.vehicle = null
+        }
+        
+        val savedFirefighter = firefighterRepository.save(firefighter)
+        
+        return ResponseEntity.ok(mapOf(
+            "success" to true,
+            "message" to "Vehicle updated successfully",
+            "vehicle" to (savedFirefighter.vehicle?.let { vehicle ->
+                val vehicleId = vehicle.id
+                if (vehicleId != null) {
+                    mapOf(
+                        "id" to vehicleId,
+                        "licensePlate" to vehicle.licensePlate
+                    )
+                } else {
+                    emptyMap<String, Any>()
+                }
+            } ?: emptyMap<String, Any>())
+        ))
     }
 }
 

@@ -9,9 +9,13 @@ data class Firefighter(
     @Column(name = "utilisateur_id")
     val id: Int? = null,
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "caserne_id")
     var barracks: Barracks? = null,
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "vehicule_id")
+    var vehicle: Vehicle? = null,
 
     @Column(unique = true, nullable = false)
     var username: String,

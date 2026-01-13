@@ -12,9 +12,14 @@ import {
     uploadProfilePicture,
     deleteProfilePicture,
     getProfilePictureBlobUrl,
+    updateMyBarracks,
+    getMyBarracks,
+    updateMyVehicle,
+    getMyVehicle,
     type UserProfile as ApiUserProfile,
     type Enable2FAResponse,
 } from "@/lib/userApi";
+import { getAllBarracks, getAllVehicles, type ApiBarracks as Barracks, type ApiVehicle as Vehicle } from "@/lib/adminApi";
 import {
     Container,
     Box,
@@ -38,6 +43,10 @@ import {
     IconButton,
     Tooltip,
     Slider,
+    FormControl,
+    InputLabel,
+    Select,
+    MenuItem,
 } from "@mui/material";
 import {
     Edit as EditIcon,
@@ -61,6 +70,8 @@ import {
     Person as PersonIcon,
     CalendarToday as CalendarIcon,
     Badge as BadgeIcon,
+    Home as HomeIcon,
+    LocalShipping as VehicleIcon,
 } from "@mui/icons-material";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -171,6 +182,20 @@ const Profile = () => {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+
+    // Barracks state (for non-admin users)
+    const [barracks, setBarracks] = useState<Barracks[]>([]);
+    const [myBarracks, setMyBarracks] = useState<{ id: number; name: string } | null>(null);
+    const [isEditingBarracks, setIsEditingBarracks] = useState(false);
+    const [selectedBarracksId, setSelectedBarracksId] = useState<number | null>(null);
+    const [barracksLoading, setBarracksLoading] = useState(false);
+
+    // Vehicle state (for non-admin users)
+    const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+    const [myVehicle, setMyVehicle] = useState<{ id: number; licensePlate: string } | null>(null);
+    const [isEditingVehicle, setIsEditingVehicle] = useState(false);
+    const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
+    const [vehicleLoading, setVehicleLoading] = useState(false);
 
     // Profile picture preview modal state
     const [pictureModalOpen, setPictureModalOpen] = useState(false);
@@ -340,6 +365,42 @@ const Profile = () => {
                     } catch (error) {
                         console.error("Error fetching profile picture:", error);
                         // Don't block profile load if picture fetch fails
+                    }
+                }
+                
+                // For non-admin users, fetch barracks options and current assignment
+                const isAdmin = profileData.roles.some(r => 
+                    r.toUpperCase() === "ADMIN" || r.toUpperCase() === "FRONT_ADMIN"
+                );
+                
+                if (!isAdmin) {
+                    try {
+                        const [barracksData, myBarracksData, vehiclesData, myVehicleData] = await Promise.all([
+                            getAllBarracks(),
+                            getMyBarracks().catch(() => null),
+                            getAllVehicles(),
+                            getMyVehicle().catch(() => null),
+                        ]);
+                        setBarracks(barracksData);
+                        setMyBarracks(myBarracksData);
+                        setSelectedBarracksId(myBarracksData?.id || null);
+                        setVehicles(
+                            vehiclesData.map((v) => ({
+                                ...v,
+                                availability:
+                                    v.availability === "true"
+                                        ? true
+                                        : v.availability === "false"
+                                            ? false
+                                            : v.availability === undefined
+                                                ? undefined
+                                                : null,
+                            }))
+                        );
+                        setMyVehicle(myVehicleData);
+                        setSelectedVehicleId(myVehicleData?.id || null);
+                    } catch (error) {
+                        console.error("Error fetching barracks/vehicles:", error);
                     }
                 }
             } catch (err) {
@@ -895,6 +956,200 @@ const Profile = () => {
                             </CardContent>
                         </Card>
                     </Paper>
+
+                                        {/* Barracks Section - Only for non-admin users */}
+                    {profile && !profile.roles.some(r => r.toUpperCase() === "ADMIN" || r.toUpperCase() === "FRONT_ADMIN") && (
+                        <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
+                            <Card elevation={0} sx={{ bgcolor: "background.default", borderRadius: 2 }}>
+                                <CardContent>
+                                    <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
+                                        <HomeIcon color="primary" sx={{ mr: 1 }} />
+                                        <Typography variant="h6" fontWeight={600} color="primary">
+                                            Caserne d'affectation
+                                        </Typography>
+                                    </Box>
+                                    <Stack spacing={2}>
+                                        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                                <HomeIcon fontSize="small" color="action" />
+                                                <Typography variant="body1">Ma caserne</Typography>
+                                            </Box>
+                                            {isEditingBarracks ? (
+                                                <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 300 }}>
+                                                    <FormControl size="small" fullWidth>
+                                                        <InputLabel>Caserne</InputLabel>
+                                                        <Select
+                                                            value={selectedBarracksId || ""}
+                                                            label="Caserne"
+                                                            onChange={(e) => setSelectedBarracksId(e.target.value ? Number(e.target.value) : null)}
+                                                            disabled={barracksLoading}
+                                                        >
+                                                            <MenuItem value="">
+                                                                <em>Aucune caserne</em>
+                                                            </MenuItem>
+                                                            {barracks.map((b) => (
+                                                                <MenuItem key={b.id} value={b.id}>
+                                                                    {b.name}
+                                                                </MenuItem>
+                                                            ))}
+                                                        </Select>
+                                                    </FormControl>
+                                                    <IconButton
+                                                        size="small"
+                                                        color="primary"
+                                                        disabled={barracksLoading}
+                                                        onClick={async () => {
+                                                            setBarracksLoading(true);
+                                                            try {
+                                                                await updateMyBarracks(selectedBarracksId);
+                                                                const newBarracks = selectedBarracksId 
+                                                                    ? barracks.find(b => b.id === selectedBarracksId) || null
+                                                                    : null;
+                                                                setMyBarracks(newBarracks ? { id: newBarracks.id, name: newBarracks.name } : null);
+                                                                setIsEditingBarracks(false);
+                                                                showSuccess("Caserne mise à jour avec succès");
+                                                            } catch (error) {
+                                                                console.error("Error updating barracks:", error);
+                                                                showError(error instanceof Error ? error.message : "Erreur lors de la mise à jour de la caserne");
+                                                            } finally {
+                                                                setBarracksLoading(false);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <SaveIcon />
+                                                    </IconButton>
+                                                    <IconButton
+                                                        size="small"
+                                                        disabled={barracksLoading}
+                                                        onClick={() => {
+                                                            setSelectedBarracksId(myBarracks?.id || null);
+                                                            setIsEditingBarracks(false);
+                                                        }}
+                                                    >
+                                                        <CancelIcon />
+                                                    </IconButton>
+                                                </Box>
+                                            ) : (
+                                                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                                    <Chip
+                                                        label={myBarracks?.name || "Non affecté"}
+                                                        color={myBarracks ? "primary" : "default"}
+                                                        variant={myBarracks ? "filled" : "outlined"}
+                                                        size="small"
+                                                        icon={<HomeIcon />}
+                                                    />
+                                                    <Button
+                                                        variant="outlined"
+                                                        size="small"
+                                                        onClick={() => setIsEditingBarracks(true)}
+                                                    >
+                                                        Modifier
+                                                    </Button>
+                                                </Box>
+                                            )}
+                                        </Box>
+                                    </Stack>
+                                </CardContent>
+                            </Card>
+                        </Paper>
+                    )}
+
+                    {/* Vehicle Section - Only for non-admin users */}
+                    {profile && !profile.roles.some(r => r.toUpperCase() === "ADMIN" || r.toUpperCase() === "FRONT_ADMIN") && (
+                        <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
+                            <Card elevation={0} sx={{ bgcolor: "background.default", borderRadius: 2 }}>
+                                <CardContent>
+                                    <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
+                                        <VehicleIcon color="primary" sx={{ mr: 1 }} />
+                                        <Typography variant="h6" fontWeight={600} color="primary">
+                                            Véhicule d'affectation
+                                        </Typography>
+                                    </Box>
+                                    <Stack spacing={2}>
+                                        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                            <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                                <VehicleIcon fontSize="small" color="action" />
+                                                <Typography variant="body1">Mon véhicule</Typography>
+                                            </Box>
+                                            {isEditingVehicle ? (
+                                                <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 300 }}>
+                                                    <FormControl size="small" fullWidth>
+                                                        <InputLabel>Véhicule</InputLabel>
+                                                        <Select
+                                                            value={selectedVehicleId || ""}
+                                                            label="Véhicule"
+                                                            onChange={(e) => setSelectedVehicleId(e.target.value ? Number(e.target.value) : null)}
+                                                            disabled={vehicleLoading}
+                                                        >
+                                                            <MenuItem value="">
+                                                                <em>Aucun véhicule</em>
+                                                            </MenuItem>
+                                                            {vehicles.map((v) => (
+                                                                <MenuItem key={v.id} value={v.id}>
+                                                                    {v.licensePlate}
+                                                                </MenuItem>
+                                                            ))}
+                                                        </Select>
+                                                    </FormControl>
+                                                    <IconButton
+                                                        size="small"
+                                                        color="primary"
+                                                        disabled={vehicleLoading}
+                                                        onClick={async () => {
+                                                            setVehicleLoading(true);
+                                                            try {
+                                                                await updateMyVehicle(selectedVehicleId);
+                                                                const newVehicle = selectedVehicleId 
+                                                                    ? vehicles.find(v => v.id === selectedVehicleId) || null
+                                                                    : null;
+                                                                setMyVehicle(newVehicle ? { id: newVehicle.id, licensePlate: newVehicle.licensePlate ?? "" } : null);
+                                                                setIsEditingVehicle(false);
+                                                                showSuccess("Véhicule mis à jour avec succès");
+                                                            } catch (error) {
+                                                                console.error("Error updating vehicle:", error);
+                                                                showError(error instanceof Error ? error.message : "Erreur lors de la mise à jour du véhicule");
+                                                            } finally {
+                                                                setVehicleLoading(false);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <SaveIcon />
+                                                    </IconButton>
+                                                    <IconButton
+                                                        size="small"
+                                                        disabled={vehicleLoading}
+                                                        onClick={() => {
+                                                            setSelectedVehicleId(myVehicle?.id || null);
+                                                            setIsEditingVehicle(false);
+                                                        }}
+                                                    >
+                                                        <CancelIcon />
+                                                    </IconButton>
+                                                </Box>
+                                            ) : (
+                                                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                                    <Chip
+                                                        label={myVehicle?.licensePlate || "Non affecté"}
+                                                        color={myVehicle ? "primary" : "default"}
+                                                        variant={myVehicle ? "filled" : "outlined"}
+                                                        size="small"
+                                                        icon={<VehicleIcon />}
+                                                    />
+                                                    <Button
+                                                        variant="outlined"
+                                                        size="small"
+                                                        onClick={() => setIsEditingVehicle(true)}
+                                                    >
+                                                        Modifier
+                                                    </Button>
+                                                </Box>
+                                            )}
+                                        </Box>
+                                    </Stack>
+                                </CardContent>
+                            </Card>
+                        </Paper>
+                    )}
 
                     {/* Security Card */}
                     <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
