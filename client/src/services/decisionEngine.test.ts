@@ -3,7 +3,7 @@ import {
     formatEstimatedArrival,
     formatDistance,
     formatDuration,
-} from '@/services/decisionEngine';
+} from './decisionEngine';
 
 describe('decisionEngine utilities', () => {
     describe('formatEstimatedArrival', () => {
