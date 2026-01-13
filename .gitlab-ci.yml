@@ -10,6 +10,7 @@ variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
   PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
+  # npm cache location
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
 
 workflow:
@@ -18,7 +19,7 @@ workflow:
       when: always
 
 # -------------------------
-# CACHES
+# CACHES (réutilisables)
 # -------------------------
 .cache_npm: &cache_npm
   cache:
@@ -43,7 +44,7 @@ workflow:
     policy: pull-push
 
 # -------------------------
-# AUTH KANIKO
+# AUTH KANIKO (réutilisable)
 # -------------------------
 .kaniko_auth: &kaniko_auth
   - mkdir -p /kaniko/.docker
@@ -60,7 +61,7 @@ workflow:
     EOF
 
 # -------------------------
-# TEST API
+# TEST API (H2 only)
 # -------------------------
 test:api:
   stage: test
@@ -79,6 +80,12 @@ test:api:
     - cd api
     - chmod +x ./gradlew
     - ./gradlew test --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: api/build/test-results/test/*.xml
+    paths:
+      - api/build/reports/tests/test/
 
 # -------------------------
 # TEST CLIENT
@@ -100,9 +107,14 @@ test:client:
     - npm run lint
     - npm run type-check
     - npx vitest run
+  artifacts:
+    when: always
+    reports:
+      junit: client/junit.xml
+  # (optionnel) si tu configures vitest junit reporter
 
 # -------------------------
-# BUILD API
+# BUILD API (Kaniko)
 # -------------------------
 build:api:
   stage: build
@@ -110,8 +122,6 @@ build:api:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "prod"'
-      when: on_success
     - changes:
         - api/**/*
         - .gitlab-ci.yml
@@ -123,9 +133,13 @@ build:api:
   script:
     - *kaniko_auth
     - |
-      TAG1="${PROD_TAG}"
+      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+        TAG1="${PROD_TAG}"
+      else
+        TAG1="${CI_COMMIT_REF_SLUG}"
+      fi
       TAG2="${APP_TAG}"
-      echo "Building API -> tags: ${TAG1}, ${TAG2}"
+      echo "Pushing tags: ${TAG1} and ${TAG2}"
       /kaniko/executor \
         --context "${CI_PROJECT_DIR}/api" \
         --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
@@ -135,7 +149,7 @@ build:api:
         ${KANIKO_FLAGS}
 
 # -------------------------
-# BUILD KEYCLOAK
+# BUILD KEYCLOAK (Kaniko)
 # -------------------------
 build:keycloak:
   stage: build
@@ -143,8 +157,6 @@ build:keycloak:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "prod"'
-      when: on_success
     - changes:
         - keycloak/**/*
         - .gitlab-ci.yml
@@ -153,9 +165,13 @@ build:keycloak:
   script:
     - *kaniko_auth
     - |
-      TAG1="${PROD_TAG}"
+      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+        TAG1="${PROD_TAG}"
+      else
+        TAG1="${CI_COMMIT_REF_SLUG}"
+      fi
       TAG2="${APP_TAG}"
-      echo "Building Keycloak -> tags: ${TAG1}, ${TAG2}"
+      echo "Pushing tags: ${TAG1} and ${TAG2}"
       /kaniko/executor \
         --context "${CI_PROJECT_DIR}/keycloak" \
         --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile" \
@@ -164,7 +180,7 @@ build:keycloak:
         ${KANIKO_FLAGS}
 
 # -------------------------
-# BUILD CLIENT (CRITIQUE)
+# BUILD CLIENT (Kaniko)
 # -------------------------
 build:client:
   stage: build
@@ -172,8 +188,6 @@ build:client:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   rules:
-    - if: '$CI_COMMIT_BRANCH == "prod"'
-      when: on_success
     - changes:
         - client/**/*
         - .gitlab-ci.yml
@@ -185,9 +199,13 @@ build:client:
   script:
     - *kaniko_auth
     - |
-      TAG1="${PROD_TAG}"
+      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+        TAG1="${PROD_TAG}"
+      else
+        TAG1="${CI_COMMIT_REF_SLUG}"
+      fi
       TAG2="${APP_TAG}"
-      echo "Building Client -> tags: ${TAG1}, ${TAG2}"
+      echo "Pushing tags: ${TAG1} and ${TAG2}"
       /kaniko/executor \
         --context "${CI_PROJECT_DIR}/client" \
         --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile" \
