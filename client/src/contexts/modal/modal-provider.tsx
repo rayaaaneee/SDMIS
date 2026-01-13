@@ -15,7 +15,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
             onConfirm: undefined,
             onCancel: undefined,
             confirmText: "OK",
-            cancelText: "Close",
+            cancelText: "Fermer",
             cancelable: true,
             ...modalOptions,
         });
@@ -87,7 +87,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
                                 <button
                                     onClick={handleCancel}
                                     className="text-blue-500 hover:text-blue-700 hover:bg-blue-200 rounded-full p-2 transition-all duration-200"
-                                    aria-label="Close"
+                                    aria-label="Fermer"
                                 >
                                     <svg
                                         className="w-6 h-6"
@@ -117,7 +117,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
                                     onClick={handleCancel}
                                     className="px-6 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-lg shadow-md hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-200"
                                 >
-                                    {options.cancelText || "Cancel"}
+                                    {options.cancelText || "Annuler"}
                                 </button>
                             )}
                             <button

@@ -12,6 +12,8 @@ export interface UserProfile {
     firstName: string | null;
     lastName: string | null;
     profilePictureUrl?: string | null;
+    roles: string[];
+    createdAt: number | null;
 }
 
 export interface UpdateProfileRequest {
@@ -93,7 +95,11 @@ export const enable2FA = async (): Promise<Enable2FAResponse> => {
 /**
  * Verify 2FA code
  */
-export const verify2FA = async (code: string): Promise<{ success: string; message: string }> => {
+export const verify2FA = async (code: string): Promise<{ 
+    success: string; 
+    message: string;
+    recoveryCodes?: string[];
+}> => {
     const response = await fetchWithAuth(getApiUrl("/api/user/2fa/verify"), {
         method: "POST",
         body: JSON.stringify({ code }),

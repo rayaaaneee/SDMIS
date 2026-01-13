@@ -53,3 +53,48 @@ print('✅ Pictures collection created successfully');
 print('✅ Unique index on userId created');
 print('✅ Index on gridFsId created');
 print('✅ Index on uploadDate created');
+
+// ============================================================
+// TotpSecrets Collection - For 2FA (Two-Factor Authentication)
+// ============================================================
+
+db.createCollection('TotpSecrets', {
+  validator: {
+    $jsonSchema: {
+      bsonType: 'object',
+      required: ['username', 'secret', 'enabled'],
+      properties: {
+        username: {
+          bsonType: 'string',
+          description: 'Username of the user - required and unique'
+        },
+        secret: {
+          bsonType: 'string',
+          description: 'Base32 encoded TOTP secret - required'
+        },
+        enabled: {
+          bsonType: 'bool',
+          description: 'Whether 2FA is currently enabled - required'
+        },
+        createdDate: {
+          bsonType: 'date',
+          description: 'Date and time when 2FA was first configured'
+        },
+        lastModifiedDate: {
+          bsonType: 'date',
+          description: 'Date and time of last modification'
+        }
+      }
+    }
+  }
+});
+
+// Create unique index on username to ensure one TOTP secret per user
+db.TotpSecrets.createIndex({ username: 1 }, { unique: true });
+
+// Create compound index for efficient enabled checks
+db.TotpSecrets.createIndex({ username: 1, enabled: 1 });
+
+print('✅ TotpSecrets collection created successfully');
+print('✅ Unique index on username created');
+print('✅ Compound index on username+enabled created');

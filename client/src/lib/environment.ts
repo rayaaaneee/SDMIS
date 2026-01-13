@@ -72,11 +72,6 @@ export const KC_CLIENT_ID = requireString(
 // =============================================================================
 export const API_BASE_URL = optionalString(import.meta.env.VITE_API_BASE_URL, "");
 
-// Helper functions for Keycloak
-export const getKeycloakUrl = (): string => KC_BASE_URL;
-export const getKeycloakRealm = (): string => KC_REALM;
-export const getClientId = (): string => KC_CLIENT_ID;
-
 // =============================================================================
 // Security Configuration (REQUIRED)
 // =============================================================================
@@ -94,16 +89,56 @@ export const ADMIN_ROLE = requireString(
 // The backend serves the key only to authenticated/trusted requests.
 // =============================================================================
 
-export const getApiBaseUrl = (): string => {
-    return import.meta.env.VITE_API_BASE_URL || "http://localhost:8081";
+// =============================================================================
+// Auth Redirect Configuration
+// - Front route to use when redirecting unauthenticated users
+// - Default: "/signin" (avoid using "/auth/*" which may be proxied to Keycloak)
+// =============================================================================
+export const AUTH_REDIRECT_URL = optionalString(import.meta.env.VITE_AUTH_REDIRECT_URL, "/signin");
+
+// =============================================================================
+// Post-logout redirect
+// - Where Keycloak should send the browser after logout
+// - Default: "/signin" (front route), avoid "/auth/signin" which 404 sur Keycloak
+// =============================================================================
+export const POST_LOGOUT_REDIRECT_URL = optionalString(import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI, "/signin");
+
+// Helper: make an absolute URL from a path
+export const toAbsoluteUrl = (pathOrUrl: string): string => {
+    if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+    const path = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
+    if (typeof window !== "undefined" && window.location?.origin) {
+        return `${window.location.origin}${path}`;
+    }
+    return path;
 };
 
+// =============================================================================
+// WebSocket URL Builder
+// =============================================================================
 export const getWebSocketUrl = (): string => {
-    const apiUrl = getApiBaseUrl();
-    return apiUrl.replace("http://", "ws://").replace("https://", "wss://") + "/ws";
+    if (API_BASE_URL) {
+        // Convert http(s) to ws(s) and append /ws
+        const wsBase = API_BASE_URL
+            .replace(/^http:\/\//, "ws://")
+            .replace(/^https:\/\//, "wss://")
+            .replace(/\/$/, ""); // Remove trailing slash
+        return `${wsBase}/api/ws`;
+    }
+
+    // Same host: use window.location
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${window.location.host}/api/ws`;
 };
 
-// Export all as constants
+// =============================================================================
+// Legacy exports for compatibility
+// =============================================================================
+export const WS_URL = getWebSocketUrl();
+
+export const getClientId = (): string => KC_CLIENT_ID;
+
+// ENV_CONFIG for backwards compatibility
 export const ENV_CONFIG = {
     keycloak: {
         url: KC_BASE_URL,
@@ -111,8 +146,8 @@ export const ENV_CONFIG = {
         clientId: KC_CLIENT_ID,
     },
     api: {
-        baseUrl: getApiBaseUrl(),
-        wsUrl: getWebSocketUrl(),
+        baseUrl: API_BASE_URL,
+        wsUrl: WS_URL,
     },
     security: {
         adminRole: ADMIN_ROLE,

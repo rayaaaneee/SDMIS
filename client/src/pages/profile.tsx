@@ -57,6 +57,10 @@ import {
     Crop as CropIcon,
     Check as CheckIcon,
     CameraAlt as CameraAltIcon,
+    AdminPanelSettings as AdminIcon,
+    Person as PersonIcon,
+    CalendarToday as CalendarIcon,
+    Badge as BadgeIcon,
 } from "@mui/icons-material";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -158,6 +162,10 @@ const Profile = () => {
     const [twoFAError, setTwoFAError] = useState<string | null>(null);
     const [twoFALoading, setTwoFALoading] = useState(false);
     const [twoFAStep, setTwoFAStep] = useState<"initial" | "setup" | "verify">("initial");
+    
+    // Recovery codes state
+    const [recoveryCodesDialogOpen, setRecoveryCodesDialogOpen] = useState(false);
+    const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
 
     // Delete profile picture dialog state
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -336,7 +344,7 @@ const Profile = () => {
                 }
             } catch (err) {
                 console.error("Error fetching profile:", err);
-                showError("Error loading profile. Please try again.");
+                showError("Erreur lors du chargement du profil. Veuillez réessayer.");
                 // Set empty profile to allow page to display
                 setProfile({
                     username: "",
@@ -344,6 +352,8 @@ const Profile = () => {
                     name: null,
                     firstName: null,
                     lastName: null,
+                    roles: [],
+                    createdAt: null,
                 });
             } finally {
                 setProfileLoading(false);
@@ -388,7 +398,7 @@ const Profile = () => {
             
             if (!hasChanges) {
                 setIsEditing(false);
-                setSnackbar({ open: true, message: "No changes to save", severity: "info" });
+                setSnackbar({ open: true, message: "Aucune modification à sauvegarder", severity: "info" });
                 return;
             }
         }
@@ -413,10 +423,10 @@ const Profile = () => {
             // Refresh user data in AuthContext
             await refreshUser();
             setIsEditing(false);
-            showSuccess(result.message || "Your information has been updated!");
+            showSuccess(result.message || "Vos informations ont été mises à jour !");
         } catch (error) {
             console.error("Error updating profile:", error);
-            showError("Unable to save changes.");
+            showError("Impossible de sauvegarder les modifications.");
         }
     };
 
@@ -445,12 +455,12 @@ const Profile = () => {
 
         // Validation
         if (!passwordForm.currentPassword || !passwordForm.newPassword || !passwordForm.confirmPassword) {
-            setPasswordError("Please fill in all fields");
+            setPasswordError("Veuillez remplir tous les champs");
             return;
         }
 
         if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-            setPasswordError("Passwords do not match");
+            setPasswordError("Les mots de passe ne correspondent pas");
             return;
         }
 
@@ -460,10 +470,10 @@ const Profile = () => {
         try {
             const result = await changePassword(passwordForm.currentPassword, passwordForm.newPassword);
             setPasswordDialogOpen(false);
-            showSuccess(result.message || "Your password has been changed successfully!");
+            showSuccess(result.message || "Votre mot de passe a été changé avec succès !");
         } catch (error) {
             console.error("Error changing password:", error);
-            const errorMessage = error instanceof Error ? error.message : "Error changing password. Check your current password.";
+            const errorMessage = error instanceof Error ? error.message : "Erreur lors du changement de mot de passe. Vérifiez votre mot de passe actuel.";
             setPasswordError(errorMessage);
         } finally {
             setPasswordLoading(false);
@@ -503,7 +513,7 @@ const Profile = () => {
         setTwoFAError(null);
 
         if (!twoFACode || twoFACode.length !== 6) {
-            setTwoFAError("Please enter a 6-digit code");
+            setTwoFAError("Veuillez entrer un code à 6 chiffres");
             return;
         }
 
@@ -513,13 +523,20 @@ const Profile = () => {
             if (result.success === "true") {
                 setTwoFAEnabled(true);
                 setTwoFADialogOpen(false);
-                showSuccess(result.message || "Two-factor authentication enabled successfully!");
+                
+                // Store recovery codes and show them to user
+                if (result.recoveryCodes && result.recoveryCodes.length > 0) {
+                    setRecoveryCodes(result.recoveryCodes);
+                    setRecoveryCodesDialogOpen(true);
+                }
+                
+                showSuccess(result.message || "L'authentification à deux facteurs a été activée avec succès !");
             } else {
-                setTwoFAError(result.message || "Invalid code. Please try again.");
+                setTwoFAError(result.message || "Code invalide. Veuillez réessayer.");
             }
         } catch (error) {
             console.error("Error verifying 2FA:", error);
-            setTwoFAError("Error verifying code");
+            setTwoFAError("Erreur lors de la vérification du code");
         } finally {
             setTwoFALoading(false);
         }
@@ -531,10 +548,10 @@ const Profile = () => {
             const result = await disable2FA();
             setTwoFAEnabled(false);
             setTwoFADialogOpen(false);
-            showSuccess(result.message || "Two-factor authentication disabled!");
+            showSuccess(result.message || "L'authentification à deux facteurs a été désactivée !");
         } catch (error) {
             console.error("Error disabling 2FA:", error);
-            setTwoFAError("Error disabling 2FA");
+            setTwoFAError("Erreur lors de la désactivation de la 2FA");
         } finally {
             setTwoFALoading(false);
         }
@@ -909,6 +926,80 @@ const Profile = () => {
                         </Card>
                     </Paper>
 
+                    {/* Account Info Card */}
+                    <Paper elevation={2} sx={{ borderRadius: 3, p: 4 }}>
+                        <Card elevation={0} sx={{ bgcolor: "background.default", borderRadius: 2 }}>
+                            <CardContent>
+                                <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
+                                    <BadgeIcon color="primary" sx={{ mr: 1 }} />
+                                    <Typography variant="h6" fontWeight={600} color="primary">
+                                        Informations du compte
+                                    </Typography>
+                                </Box>
+                                <Stack spacing={2}>
+                                    {/* Role */}
+                                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                            {profile?.roles?.includes("admin") ? (
+                                                <AdminIcon fontSize="small" color="error" />
+                                            ) : (
+                                                <PersonIcon fontSize="small" color="action" />
+                                            )}
+                                            <Typography variant="body1">Rôle</Typography>
+                                        </Box>
+                                        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                                            {profile?.roles?.includes("admin") ? (
+                                                <Chip 
+                                                    label="Administrateur" 
+                                                    color="error" 
+                                                    size="small" 
+                                                    icon={<AdminIcon />}
+                                                    sx={{ fontWeight: 600 }}
+                                                />
+                                            ) : (
+                                                <Chip 
+                                                    label="Utilisateur" 
+                                                    color="primary" 
+                                                    size="small" 
+                                                    icon={<PersonIcon />}
+                                                    variant="outlined"
+                                                />
+                                            )}
+                                            {profile?.roles?.filter(r => r !== "admin" && r !== "user").map((role) => (
+                                                <Chip 
+                                                    key={role}
+                                                    label={role} 
+                                                    size="small" 
+                                                    variant="outlined"
+                                                />
+                                            ))}
+                                        </Box>
+                                    </Box>
+                                    <Divider />
+                                    {/* Session time */}
+                                    <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                            <CalendarIcon fontSize="small" color="action" />
+                                            <Typography variant="body1">Dernière connexion</Typography>
+                                        </Box>
+                                        <Typography variant="body2" color="text.secondary">
+                                            {profile?.createdAt 
+                                                ? new Date(profile.createdAt * 1000).toLocaleString('fr-FR', {
+                                                    day: '2-digit',
+                                                    month: 'long',
+                                                    year: 'numeric',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit'
+                                                })
+                                                : "Non disponible"
+                                            }
+                                        </Typography>
+                                    </Box>
+                                </Stack>
+                            </CardContent>
+                        </Card>
+                    </Paper>
+
                     {/* Password Change Dialog */}
                     <Dialog
                         open={passwordDialogOpen}
@@ -1069,9 +1160,7 @@ const Profile = () => {
                                             </Alert>
                                             <Box sx={{ display: "flex", justifyContent: "center", p: 2 }}>
                                                 <img
-                                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                                                        twoFAData.qrCode
-                                                    )}`}
+                                                    src={twoFAData.qrCode}
                                                     alt="QR Code"
                                                     style={{ maxWidth: "200px" }}
                                                 />
@@ -1384,6 +1473,86 @@ const Profile = () => {
                                 </Box>
                             )}
                         </Box>
+                    </Dialog>
+
+                    {/* Recovery Codes Dialog */}
+                    <Dialog
+                        open={recoveryCodesDialogOpen}
+                        onClose={() => setRecoveryCodesDialogOpen(false)}
+                        maxWidth="sm"
+                        fullWidth
+                    >
+                        <DialogTitle sx={{ bgcolor: 'primary.main', color: 'white', pb: 2 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <SecurityIcon />
+                                <Typography variant="h6" component="span">
+                                    Codes de récupération 2FA
+                                </Typography>
+                            </Box>
+                        </DialogTitle>
+                        <DialogContent sx={{ mt: 3 }}>
+                            <Alert severity="warning" sx={{ mb: 3 }}>
+                                <Typography variant="body2" fontWeight={600} gutterBottom>
+                                    ⚠️ Important : Sauvegardez ces codes maintenant !
+                                </Typography>
+                                <Typography variant="body2">
+                                    Ces codes ne seront affichés qu'une seule fois. Si vous perdez l'accès à votre 
+                                    application d'authentification, vous pourrez utiliser ces codes pour vous connecter.
+                                    Chaque code ne peut être utilisé qu'une seule fois.
+                                </Typography>
+                            </Alert>
+                            
+                            <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
+                                <Stack spacing={1}>
+                                    {recoveryCodes.map((code, index) => (
+                                        <Box
+                                            key={index}
+                                            sx={{
+                                                p: 1.5,
+                                                bgcolor: 'white',
+                                                borderRadius: 1,
+                                                border: '1px solid',
+                                                borderColor: 'divider',
+                                                fontFamily: 'monospace',
+                                                fontSize: '1.1rem',
+                                                textAlign: 'center',
+                                                fontWeight: 600,
+                                                letterSpacing: '0.1em',
+                                            }}
+                                        >
+                                            {code}
+                                        </Box>
+                                    ))}
+                                </Stack>
+                            </Paper>
+
+                            <Box sx={{ mt: 2, p: 2, bgcolor: 'info.lighter', borderRadius: 1 }}>
+                                <Typography variant="caption" color="info.dark">
+                                    💡 <strong>Conseil :</strong> Imprimez ces codes ou sauvegardez-les dans un endroit sûr 
+                                    (gestionnaire de mots de passe, coffre-fort numérique, etc.).
+                                </Typography>
+                            </Box>
+                        </DialogContent>
+                        <DialogActions sx={{ px: 3, pb: 3 }}>
+                            <Button
+                                variant="outlined"
+                                onClick={() => {
+                                    const text = recoveryCodes.join('\n');
+                                    navigator.clipboard.writeText(text);
+                                    showSuccess('Codes copiés dans le presse-papiers !');
+                                }}
+                                startIcon={<CheckIcon />}
+                            >
+                                Copier tous les codes
+                            </Button>
+                            <Button
+                                variant="contained"
+                                onClick={() => setRecoveryCodesDialogOpen(false)}
+                                color="primary"
+                            >
+                                J'ai sauvegardé mes codes
+                            </Button>
+                        </DialogActions>
                     </Dialog>
 
                     {/* Snackbar for notifications */}

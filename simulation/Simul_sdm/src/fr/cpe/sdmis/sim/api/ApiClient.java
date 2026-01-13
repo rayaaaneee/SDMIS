@@ -28,7 +28,7 @@ import fr.cpe.sdmis.sim.model.FireStation;
  * - Proper header management (set before request)
  */
 public class ApiClient {
-    private static final String API_BASE_URL = "http://localhost:8081/api";
+    private static final String API_BASE_URL = getEnvOrProperty("API_BASE_URL", "http://localhost:8081/api");
     private static KeycloakTokenProvider tokenProvider;
     private static boolean jwtClaimsLogged = false;
     private static String lastToken = null;
@@ -41,10 +41,19 @@ public class ApiClient {
         try {
             tokenProvider = KeycloakTokenProvider.fromEnvironment();
             System.out.println("✅ ApiClient initialized with Keycloak authentication");
+            System.out.println("🌐 API Base URL: " + API_BASE_URL);
         } catch (Exception e) {
             System.err.println("❌ Failed to initialize ApiClient: " + e.getMessage());
             throw new RuntimeException("ApiClient initialization failed", e);
         }
+    }
+
+    private static String getEnvOrProperty(String key, String defaultValue) {
+        String value = System.getenv(key);
+        if (value == null || value.isEmpty()) {
+            value = System.getProperty(key, defaultValue);
+        }
+        return value;
     }
 
     /**
@@ -245,7 +254,17 @@ public class ApiClient {
             logRequest("DELETE", fullUrl, null, token);
 
             int responseCode = conn.getResponseCode();
-            return responseCode == 200 || responseCode == 204;
+            boolean ok = responseCode == 200 || responseCode == 204;
+
+            if (!ok) {
+                String err = readErrorResponse(conn);
+                System.err.println("❌ DELETE " + fullUrl + " failed - status " + responseCode);
+                if (err != null && !err.isEmpty()) {
+                    System.err.println("   Response: " + err);
+                }
+            }
+
+            return ok;
         } finally {
             conn.disconnect();
         }
@@ -413,7 +432,7 @@ public class ApiClient {
             double longitude) {
         try {
             String jsonBody = String.format(java.util.Locale.US,
-                    "{\"gravite\": %d, \"statut\": \"%s\", \"latitude\": %.6f, \"longitude\": %.6f}",
+                    "{\"severity\": %d, \"status\": \"%s\", \"latitude\": %.6f, \"longitude\": %.6f}",
                     gravite, statut, latitude, longitude);
 
             // Utilise l'API principale pour garantir la mise à jour en base et le broadcast
@@ -433,7 +452,8 @@ public class ApiClient {
      */
     public static boolean deleteIncident(int incidentId) {
         try {
-            boolean success = delete("/java-simul/incidents/" + incidentId);
+            // Use main IncidentController delete route
+            boolean success = delete("/incidents/" + incidentId);
             if (success) {
                 System.out.println("✅ Incident " + incidentId + " supprimé");
             } else {
@@ -465,18 +485,29 @@ public class ApiClient {
                 JsonObject obj = array.get(i).getAsJsonObject();
 
                 // Format complet de l'API infrastructure
-                int id = obj.has("id") && !obj.get("id").isJsonNull() ? obj.get("id").getAsInt() : 0;
+                // Support both infrastructure format (id/latitude/longitude) and simulator
+                // format (barracksId/lat/lon)
+                int id = obj.has("id") && !obj.get("id").isJsonNull() ? obj.get("id").getAsInt()
+                        : obj.has("barracksId") && !obj.get("barracksId").isJsonNull()
+                                ? obj.get("barracksId").getAsInt()
+                                : 0;
                 String nom = obj.has("nom") && !obj.get("nom").isJsonNull() ? obj.get("nom").getAsString()
                         : "Caserne";
                 double latitude = obj.has("latitude") && !obj.get("latitude").isJsonNull()
                         ? obj.get("latitude").getAsDouble()
-                        : 0.0;
+                        : obj.has("lat") && !obj.get("lat").isJsonNull()
+                                ? obj.get("lat").getAsDouble()
+                                : 0.0;
                 double longitude = obj.has("longitude") && !obj.get("longitude").isJsonNull()
                         ? obj.get("longitude").getAsDouble()
-                        : 0.0;
+                        : obj.has("lon") && !obj.get("lon").isJsonNull()
+                                ? obj.get("lon").getAsDouble()
+                                : 0.0;
                 int capacite = obj.has("capaciteParking") && !obj.get("capaciteParking").isJsonNull()
                         ? obj.get("capaciteParking").getAsInt()
-                        : 0;
+                        : obj.has("capacite") && !obj.get("capacite").isJsonNull()
+                                ? obj.get("capacite").getAsInt()
+                                : 0;
 
                 if (latitude != 0.0 || longitude != 0.0) {
                     stations.add(new FireStation(id, nom, latitude, longitude, capacite));
@@ -543,8 +574,8 @@ public class ApiClient {
      */
     public static String getAllCasernes() {
         try {
-            // Utiliser temporairement l'endpoint infrastructure en attendant le redémarrage de l'API
-            return get("/infrastructure/casernes");
+            // Use simulator-friendly casernes endpoint
+            return get("/java-simul/casernes");
         } catch (IOException e) {
             System.err.println("❌ Erreur récupération casernes : " + e.getMessage());
             return null;

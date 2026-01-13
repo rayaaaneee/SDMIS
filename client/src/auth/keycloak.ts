@@ -1,10 +1,27 @@
 import Keycloak from "keycloak-js";
-import { getKeycloakUrl, getKeycloakRealm, getClientId } from "@/lib/environment";
+
+/**
+ * PROD-ONLY: no hardcoded defaults.
+ * If a variable is missing, we throw so we never ship "localhost" by accident.
+ */
+const requireEnv = (value: unknown, name: string): string => {
+    if (typeof value !== "string") throw new Error(`Missing env var: ${name}`);
+    const v = value.trim();
+    if (!v) throw new Error(`Empty env var: ${name}`);
+    return v;
+};
+
+const KEYCLOAK_URL = requireEnv(import.meta.env.VITE_KC_BASE_URL, "VITE_KC_BASE_URL");
+const KEYCLOAK_REALM = requireEnv(import.meta.env.VITE_KC_REALM, "VITE_KC_REALM");
+const KEYCLOAK_CLIENT_ID = requireEnv(
+    import.meta.env.VITE_KC_FRONT_CLIENT,
+    "VITE_KC_FRONT_CLIENT"
+);
 
 const keycloak = new Keycloak({
-    url: getKeycloakUrl(),
-    realm: getKeycloakRealm(),
-    clientId: getClientId(),
+    url: KEYCLOAK_URL,
+    realm: KEYCLOAK_REALM,
+    clientId: KEYCLOAK_CLIENT_ID,
 });
 
 let initPromise: Promise<boolean> | null = null;
@@ -14,7 +31,7 @@ export const initKeycloak = async (): Promise<boolean> => {
     if (!initPromise) {
         initPromise = keycloak
             .init({
-                onLoad: "check-sso", // Check SSO status without forcing login redirect
+                onLoad: "check-sso",
                 pkceMethod: "S256",
                 checkLoginIframe: false,
             })
@@ -23,23 +40,24 @@ export const initKeycloak = async (): Promise<boolean> => {
                 return authenticated;
             })
             .catch((err) => {
-                initialized = true;     // évite deadlocks côté UI
-                initPromise = null;     // optionnel: permet retenter si tu veux
+                initialized = true; // évite deadlocks côté UI
+                initPromise = null; // permet de retenter
                 throw err;
             });
     }
     return initPromise;
 };
 
-export const isKeycloakInitialized = () => initialized;
+export const isKeycloakInitialized = (): boolean => initialized;
 
-// Update token before it expires (SAFE)
-export const updateToken = async (minValidity: number = 30) => {
+/**
+ * Refresh token if needed.
+ * Returns true if refreshed, false if not refreshed or not applicable.
+ */
+export const updateToken = async (minValidity: number = 30): Promise<boolean> => {
     try {
-        // si pas initialisé ou pas authentifié, ne tente pas
         if (!initialized) return false;
         if (!keycloak.authenticated || !keycloak.token) return false;
-
         return await keycloak.updateToken(minValidity);
     } catch (error) {
         console.error("Token refresh failed", error);

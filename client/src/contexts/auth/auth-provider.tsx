@@ -1,7 +1,13 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState, useCallback } from "react";
 import keycloak, { initKeycloak, updateToken } from "@/auth/keycloak";
+import { AUTH_REDIRECT_URL, POST_LOGOUT_REDIRECT_URL, toAbsoluteUrl } from "@/lib/environment";
 import { AuthContext } from "./auth-context";
 import { getUserProfile } from "@/lib/userApi";
+import { fetchWithAuth } from "@/lib/api";
+import { getApiUrl } from "@/lib/apiConfig";
+
+// Session storage key for 2FA verification
+const TWO_FA_VERIFIED_KEY = "sdmis_2fa_verified";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -12,6 +18,46 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         email?: string;
         name?: string;
     } | null>(null);
+
+    // 2FA state
+    const [requires2FA, setRequires2FA] = useState(false);
+    const [is2FAVerified, setIs2FAVerified] = useState(false);
+
+    // Check if 2FA is enabled for the user
+    const check2FAStatus = useCallback(async () => {
+        console.log("🔐 Starting 2FA status check...");
+        try {
+            const response = await fetchWithAuth(getApiUrl("/api/user/2fa/status"));
+            console.log("🔐 2FA status response:", response.status);
+            if (!response.ok) {
+                throw new Error("Failed to check 2FA status");
+            }
+            const data = await response.json();
+            const enabled = data.enabled === true;
+            console.log("🔐 2FA Status check result:", { enabled, data });
+            setRequires2FA(enabled);
+
+            // Check if already verified in this session
+            if (enabled) {
+                const verified = sessionStorage.getItem(TWO_FA_VERIFIED_KEY) === "true";
+                console.log("🔐 2FA session verification status:", verified);
+                setIs2FAVerified(verified);
+            } else {
+                setIs2FAVerified(true); // No 2FA required = auto-verified
+            }
+        } catch (error) {
+            console.error("Failed to check 2FA status:", error);
+            setRequires2FA(false);
+            setIs2FAVerified(true);
+        }
+    }, []);
+
+    // Mark 2FA as complete
+    const complete2FA = useCallback(() => {
+        sessionStorage.setItem(TWO_FA_VERIFIED_KEY, "true");
+        setIs2FAVerified(true);
+        console.log("✅ 2FA verification complete");
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -53,12 +99,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     };
                     console.log("🔍 Auth Debug - Setting user data:", userData);
                     setUser(userData);
+
+                    // Check 2FA status after successful authentication
+                    await check2FAStatus();
                 } else {
                     console.warn("⚠️ Auth Debug - Not authenticated or token not parsed");
                     console.log("⚠️ Auth Debug - Authenticated:", authenticated);
                     console.log("⚠️ Auth Debug - Token parsed exists:", !!keycloak.tokenParsed);
                     setToken(null);
                     setUser(null);
+                    // Clear 2FA state on logout
+                    sessionStorage.removeItem(TWO_FA_VERIFIED_KEY);
+                    setRequires2FA(false);
+                    setIs2FAVerified(false);
                 }
 
                 // Handlers (définis une seule fois, nettoyés dans cleanup)
@@ -152,7 +205,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             keycloak.onAuthSuccess = undefined;
             keycloak.onAuthLogout = undefined;
         };
-    }, []);
+    }, [check2FAStatus]);
 
     const login = () => {
         keycloak.login({
@@ -161,14 +214,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const logout = () => {
+        // Use configurable post-logout redirect; guard against legacy /auth/signin that 404s on Keycloak
+        const rawRedirect = POST_LOGOUT_REDIRECT_URL || AUTH_REDIRECT_URL || "/signin";
+        const safeRedirect = rawRedirect.includes("/auth/signin") ? "/signin" : rawRedirect;
+        if (rawRedirect.includes("/auth/signin")) {
+            console.warn("[logout] Detected legacy /auth/signin redirect, falling back to /signin to avoid 404.");
+        }
+        // Clear 2FA verification on logout
+        sessionStorage.removeItem(TWO_FA_VERIFIED_KEY);
+        setRequires2FA(false);
+        setIs2FAVerified(false);
+
         keycloak.logout({
-            redirectUri: window.location.origin + "/auth/signin",
+            redirectUri: toAbsoluteUrl(safeRedirect),
         });
     };
 
     const refreshUser = async () => {
         if (!isAuthenticated) return;
-        
+
         try {
             const profileData = await getUserProfile();
             setUser({
@@ -182,7 +246,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ isAuthenticated, isLoading, token, user, login, logout, refreshUser }}>
+        <AuthContext.Provider value={{
+            isAuthenticated,
+            isLoading,
+            token,
+            user,
+            login,
+            logout,
+            refreshUser,
+            requires2FA,
+            is2FAVerified,
+            complete2FA
+        }}>
             {children}
         </AuthContext.Provider>
     );

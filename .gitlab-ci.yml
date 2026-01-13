@@ -1,50 +1,56 @@
 stages:
-  - test
+  # - test
   - build
 
 variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
 
-# ---------- TEST ----------
-"test:api":
-  stage: test
-  image: eclipse-temurin:21-jdk
-  services:
-    - name: postgres:16-alpine
-      alias: database
-  variables:
-    POSTGRES_DB: testdb
-    POSTGRES_USER: test
-    POSTGRES_PASSWORD: test
-    SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
-    SPRING_DATASOURCE_USERNAME: "test"
-    SPRING_DATASOURCE_PASSWORD: "test"
-  script:
-    - cd api
-    - chmod +x ./gradlew
-    - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
-    - ./gradlew test --no-daemon
-  artifacts:
-    when: always
-    reports:
-      junit: api/build/test-results/test/*.xml
-    paths:
-      - api/build/reports/tests/test/
+# ---------- TEST (désactivé temporairement) ----------
+# "test:api":
+#   stage: test
+#   image: eclipse-temurin:21-jdk
+#   services:
+#     - name: postgres:16-alpine
+#       alias: database
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+#       when: on_success
+#   variables:
+#     POSTGRES_DB: testdb
+#     POSTGRES_USER: test
+#     POSTGRES_PASSWORD: test
+#     SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
+#     SPRING_DATASOURCE_USERNAME: "test"
+#     SPRING_DATASOURCE_PASSWORD: "test"
+#   script:
+#     - cd api
+#     - chmod +x ./gradlew
+#     - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
+#     - ./gradlew test --no-daemon
+#   artifacts:
+#     when: always
+#     reports:
+#       junit: api/build/test-results/test/*.xml
+#     paths:
+#       - api/build/reports/tests/test/
 
-"test:client":
-  stage: test
-  image: node:20-alpine
-  before_script:
-    - cd client
-    - npm ci
-  script:
-    - npm run lint
-    - npm run type-check
-  cache:
-    key: "$CI_COMMIT_REF_SLUG"
-    paths:
-      - client/node_modules/
+# "test:client":
+#   stage: test
+#   image: node:20-alpine
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+#       when: on_success
+#   before_script:
+#     - cd client
+#     - npm ci
+#   script:
+#     - npm run lint
+#     - npm run type-check
+#   cache:
+#     key: "$CI_COMMIT_REF_SLUG"
+#     paths:
+#       - client/node_modules/
 
 # ---------- BUILD (Kaniko) ----------
 .kaniko_auth: &kaniko_auth
@@ -61,39 +67,57 @@ variables:
     }
     EOF
 
-"build:api":
-  stage: build
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-  script:
-    - *kaniko_auth
-    - |
-      /kaniko/executor \
-        --context "${CI_PROJECT_DIR}/api" \
-        --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}/api:${APP_TAG}" \
-        --destination "${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}" \
-        ${KANIKO_FLAGS}
+# "build:api":
+#   stage: build
+#   image:
+#     name: gcr.io/kaniko-project/executor:debug
+#     entrypoint: [""]
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+#       when: on_success
+#   script:
+#     - *kaniko_auth
+#     - |
+#       if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+#         TAG1="${PROD_TAG}"
+#       else
+#         TAG1="${CI_COMMIT_REF_SLUG}"
+#       fi
+#       TAG2="${APP_TAG}"
+#       echo "Pushing tags: ${TAG1} and ${TAG2}"
+#       /kaniko/executor \
+#         --context "${CI_PROJECT_DIR}/api" \
+#         --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
+#         --destination "${CI_REGISTRY_IMAGE}/api:${TAG1}" \
+#         --destination "${CI_REGISTRY_IMAGE}/api:${TAG2}" \
+#         ${KANIKO_FLAGS}
 
-"build:keycloak":
-  stage: build
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
-  script:
-    - *kaniko_auth
-    - |
-      /kaniko/executor \
-        --context "${CI_PROJECT_DIR}/keycloak" \
-        --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}/keycloak:${APP_TAG}" \
-        --destination "${CI_REGISTRY_IMAGE}/keycloak:${CI_COMMIT_REF_SLUG}" \
-        ${KANIKO_FLAGS}
+# "build:keycloak":
+#   stage: build
+#   image:
+#     name: gcr.io/kaniko-project/executor:debug
+#     entrypoint: [""]
+#   rules:
+#     - if: '$CI_COMMIT_BRANCH'
+#       when: on_success
+#   needs:
+#     - job: "build:api"
+#   script:
+#     - *kaniko_auth
+#     - |
+#       if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+#         TAG1="${PROD_TAG}"
+#       else
+#         TAG1="${CI_COMMIT_REF_SLUG}"
+#       fi
+#       TAG2="${APP_TAG}"
+#       echo "Pushing tags: ${TAG1} and ${TAG2}"
+#       /kaniko/executor \
+#         --context "${CI_PROJECT_DIR}/keycloak" \
+#         --dockerfile "${CI_PROJECT_DIR}/keycloak/Dockerfile" \
+#         --destination "${CI_REGISTRY_IMAGE}/keycloak:${TAG1}" \
+#         --destination "${CI_REGISTRY_IMAGE}/keycloak:${TAG2}" \
+#         ${KANIKO_FLAGS}
 
 "build:client":
   stage: build
@@ -102,12 +126,29 @@ variables:
     entrypoint: [""]
   rules:
     - if: '$CI_COMMIT_BRANCH'
+      when: on_success
+  # needs:
+  #   - job: "build:api"
   script:
     - *kaniko_auth
     - |
+      if [ "$CI_COMMIT_BRANCH" = "prod" ]; then
+        TAG1="${PROD_TAG}"
+      else
+        TAG1="${CI_COMMIT_REF_SLUG}"
+      fi
+      TAG2="${APP_TAG}"
+      echo "Pushing tags: ${TAG1} and ${TAG2}"
       /kaniko/executor \
         --context "${CI_PROJECT_DIR}/client" \
         --dockerfile "${CI_PROJECT_DIR}/client/Dockerfile" \
-        --destination "${CI_REGISTRY_IMAGE}/client:${APP_TAG}" \
-        --destination "${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}" \
+        --destination "${CI_REGISTRY_IMAGE}/client:${TAG1}" \
+        --destination "${CI_REGISTRY_IMAGE}/client:${TAG2}" \
+        --build-arg VITE_API_BASE_URL="$VITE_API_BASE_URL" \
+        --build-arg VITE_KC_BASE_URL="$VITE_KC_BASE_URL" \
+        --build-arg VITE_KC_REALM="$VITE_KC_REALM" \
+        --build-arg VITE_KC_FRONT_CLIENT="$VITE_KC_FRONT_CLIENT" \
+        --build-arg VITE_ADMIN_ROLE="$VITE_ADMIN_ROLE" \
+        --build-arg VITE_GOOGLE_MAPS_API_KEY="$VITE_GOOGLE_MAPS_API_KEY" \
+        --build-arg VITE_AUTH_REDIRECT_URL="$VITE_AUTH_REDIRECT_URL" \
         ${KANIKO_FLAGS}

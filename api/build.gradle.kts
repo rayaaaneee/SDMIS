@@ -32,6 +32,9 @@ dependencies {
 	// Keycloak Admin Client (version must match Keycloak server version)
 	implementation("org.keycloak:keycloak-admin-client:26.0.5")
 	
+	// TOTP (Time-based One-Time Password) for 2FA
+	implementation("dev.samstevens.totp:totp:1.7.1")
+	
 	implementation("org.springframework.security:spring-security-oauth2-jose")
 	implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 	implementation("com.fasterxml.jackson.core:jackson-annotations")
@@ -43,6 +46,9 @@ dependencies {
 	testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testImplementation("com.h2database:h2")
+	testImplementation("org.mockito:mockito-core:5.14.2")
+	testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
+	testImplementation("org.springframework.security:spring-security-test")
 }
 
 kotlin {

@@ -1,4 +1,4 @@
-package sdmis.com.web_api.config
+﻿package sdmis.com.web_api.config
 
 import jakarta.annotation.PostConstruct
 import org.springframework.beans.factory.annotation.Value
@@ -22,8 +22,6 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 @EnableMethodSecurity(securedEnabled = true, jsr250Enabled = true)
 class SecurityConfig {
 
-    // High-priority chain: permit GET and OPTIONS requests to /api/** (avoid JWT filter for these)
-    // EXCEPT /api/user/** which requires authentication
     @Value("\${sdmis.security.client-id}")
     private lateinit var clientId: String
 
@@ -39,9 +37,27 @@ class SecurityConfig {
         require(adminRole.isNotBlank()) { "sdmis.security.admin-role must be set" }
     }
 
+    // Order(1): WebSocket handshake - no auth required
+    // Caddy strips /api prefix, so backend receives /ws not /api/ws
     @Bean
     @Order(1)
-    fun permitGetAndOptionsApiChain(http: HttpSecurity): SecurityFilterChain {
+    fun webSocketSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        return http
+            .securityMatcher("/ws", "/ws/**")
+            .cors { }
+            .csrf { it.disable() }
+            .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .authorizeHttpRequests { auth ->
+                auth.anyRequest().permitAll()
+            }
+            .build()
+    }
+
+    // Order(2): Main API security chain
+    // GET/OPTIONS: permitAll, POST/PUT/PATCH/DELETE: authenticated
+    @Bean
+    @Order(2)
+    fun apiSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         return http
             .securityMatcher("/api/**")
             .cors { }
@@ -51,12 +67,24 @@ class SecurityConfig {
             .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                // User endpoints require authentication (including profile pictures)
+                // Actuator health for prod monitoring
+                auth.requestMatchers("/api/actuator/health").permitAll()
+                
+                // User endpoints require authentication
                 auth.requestMatchers("/api/user/**").authenticated()
-                // Permit GET and OPTIONS under /api/** explicitly
+                
+                // Public read-only endpoints
                 auth.requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                 auth.requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                auth.anyRequest().permitAll()
+                
+                // All write operations require authentication
+                auth.requestMatchers(HttpMethod.POST, "/api/**").authenticated()
+                auth.requestMatchers(HttpMethod.PUT, "/api/**").authenticated()
+                auth.requestMatchers(HttpMethod.PATCH, "/api/**").authenticated()
+                auth.requestMatchers(HttpMethod.DELETE, "/api/**").authenticated()
+                
+                // Deny anything else
+                auth.anyRequest().denyAll()
             }
             .oauth2ResourceServer { oauth2 ->
                 oauth2.jwt { jwt ->
@@ -67,29 +95,17 @@ class SecurityConfig {
             .build()
     }
 
+    // Order(3): STOMP message broker paths
     @Bean
-    @Order(2)
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    @Order(3)
+    fun stompSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         return http
+            .securityMatcher("/app/**", "/topic/**")
             .cors { }
             .csrf { it.disable() }
-            .httpBasic { it.disable() }
-            .formLogin { it.disable() }
-            .logout { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests { auth ->
-                auth
-                    .requestMatchers("/ws/**", "/app/**", "/topic/**").permitAll()
-                    .requestMatchers("/api", "/api/**").authenticated()
-                    // si tu veux l’endpoint admin:
-                    // .requestMatchers("/admin/**").hasRole(normalizedAdminRole)
-                    .anyRequest().denyAll()
-            }
-            .oauth2ResourceServer { oauth2 ->
-                oauth2.jwt { jwt ->
-                    jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter())
-                }
-                oauth2.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                auth.anyRequest().permitAll()
             }
             .build()
     }
