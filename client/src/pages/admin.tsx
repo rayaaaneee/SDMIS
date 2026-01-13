@@ -44,6 +44,8 @@ import {
     Save as SaveIcon,
     Cancel as CancelIcon,
     Add as AddIcon,
+    Person as PersonIcon,
+    Badge as BadgeIcon,
 } from "@mui/icons-material";
 import { usePageTitle } from "@/hooks/use-page-title";
 import type { Vehicle, Barracks, Firefighter } from "@/model/database";
@@ -59,6 +61,7 @@ import {
     createFirefighter,
     updateFirefighter,
     deleteFirefighter,
+    getFirefighterProfilePictureBlobUrl,
 } from "@/lib/adminApi";
 
 const Admin = () => {
@@ -126,10 +129,15 @@ const Admin = () => {
     });
 
     const [firefighterForm, setFirefighterForm] = useState({
-        name: "",
+        username: "",
+        firstName: "",
         surname: "",
         caserneId: "",
+        role: "FIREFIGHTER",
     });
+
+    // Cache for firefighter profile pictures
+    const [firefighterPictures, setFirefighterPictures] = useState<Record<string, string | null>>({});
 
     const fetchAllData = useCallback(async () => {
         setLoading(true);
@@ -144,6 +152,21 @@ const Admin = () => {
             setVehicles(vehiclesData);
             setBarracks(barracksData);
             setFirefighters(firefightersData);
+
+            // Load profile pictures for firefighters with profilePictureUrl
+            const picturePromises = firefightersData
+                .filter((f): f is Firefighter & { username: string } => !!f.profilePictureUrl && !!f.username)
+                .map(async (f) => {
+                    const blobUrl = await getFirefighterProfilePictureBlobUrl(f.username);
+                    return { username: f.username, url: blobUrl };
+                });
+
+            const pictures = await Promise.all(picturePromises);
+            const pictureMap: Record<string, string | null> = {};
+            pictures.forEach((p) => {
+                pictureMap[p.username] = p.url;
+            });
+            setFirefighterPictures(pictureMap);
         } catch (err) {
             console.error("Error fetching data:", err);
             showError("Erreur lors du chargement des données. Veuillez réessayer.");
@@ -300,8 +323,14 @@ const Admin = () => {
     };
 
     const handleAddFirefighter = async () => {
-        if (!firefighterForm.name.trim() || !firefighterForm.surname.trim() || !firefighterForm.caserneId) {
-            showError("Veuillez remplir tous les champs requis");
+        if (!firefighterForm.username.trim() || !firefighterForm.firstName.trim() || !firefighterForm.surname.trim()) {
+            showError("Veuillez remplir tous les champs requis (username, prénom, nom)");
+            return;
+        }
+
+        // Validate username format
+        if (!/^[a-zA-Z0-9_-]+$/.test(firefighterForm.username)) {
+            showError("Le nom d'utilisateur ne peut contenir que des lettres, chiffres, tirets et underscores");
             return;
         }
 
@@ -309,22 +338,25 @@ const Admin = () => {
 
         setIsAddingFirefighter(true);
         try {
-            const caserneId = Number(firefighterForm.caserneId);
-            const selectedBarrack = barracks.find((b) => b.id === caserneId);
+            const caserneId = firefighterForm.caserneId ? Number(firefighterForm.caserneId) : null;
+            const selectedBarrack = caserneId ? barracks.find((b) => b.id === caserneId) : undefined;
 
             const newFirefighter = await createFirefighter({
-                firstName: firefighterForm.name,
+                username: firefighterForm.username,
+                firstName: firefighterForm.firstName,
                 surname: firefighterForm.surname,
+                role: firefighterForm.role,
                 barracks: selectedBarrack || ({} as Barracks),
             });
 
             setFirefighters([...firefighters, newFirefighter]);
-            setFirefighterForm({ name: "", surname: "", caserneId: "" });
+            setFirefighterForm({ username: "", firstName: "", surname: "", caserneId: "", role: "FIREFIGHTER" });
             setAddFirefighterOpen(false);
             showSuccess("Pompier ajouté avec succès");
         } catch (err) {
             console.error("Error adding firefighter:", err);
-            showError("Erreur lors de l'ajout du pompier");
+            const errorMessage = err instanceof Error ? err.message : "Erreur lors de l'ajout du pompier";
+            showError(errorMessage);
         } finally {
             setIsAddingFirefighter(false);
         }
@@ -680,21 +712,44 @@ const Admin = () => {
                                                                     })
                                                                 }
                                                             />
-                                                            <TextField
-                                                                size="small"
-                                                                label="ID Caserne"
-                                                                value={editFirefighterData?.barracks?.id || ""}
-                                                                onChange={(e) => {
-                                                                    const barracksId = Number(e.target.value);
-                                                                    setEditFirefighterData({
-                                                                        ...editFirefighterData!,
-                                                                        barracks: {
-                                                                            ...editFirefighterData!.barracks,
-                                                                            id: barracksId,
-                                                                        },
-                                                                    });
-                                                                }}
-                                                            />
+                                                            <FormControl size="small" fullWidth>
+                                                                <InputLabel>Rôle</InputLabel>
+                                                                <Select
+                                                                    value={editFirefighterData?.role || "FIREFIGHTER"}
+                                                                    label="Rôle"
+                                                                    onChange={(e) =>
+                                                                        setEditFirefighterData({
+                                                                            ...editFirefighterData!,
+                                                                            role: e.target.value,
+                                                                        })
+                                                                    }
+                                                                >
+                                                                    <MenuItem value="FIREFIGHTER">Pompier</MenuItem>
+                                                                    <MenuItem value="OFFICER">Officier</MenuItem>
+                                                                    <MenuItem value="ADMIN">Admin</MenuItem>
+                                                                </Select>
+                                                            </FormControl>
+                                                            <FormControl size="small" fullWidth>
+                                                                <InputLabel>Caserne</InputLabel>
+                                                                <Select
+                                                                    value={editFirefighterData?.barracks?.id || ""}
+                                                                    label="Caserne"
+                                                                    onChange={(e) => {
+                                                                        const barracksId = Number(e.target.value);
+                                                                        const selectedBarrack = barracks.find((b) => b.id === barracksId);
+                                                                        setEditFirefighterData({
+                                                                            ...editFirefighterData!,
+                                                                            barracks: selectedBarrack || editFirefighterData!.barracks,
+                                                                        });
+                                                                    }}
+                                                                >
+                                                                    {barracks.map((b) => (
+                                                                        <MenuItem key={b.id} value={b.id}>
+                                                                            {b.name}
+                                                                        </MenuItem>
+                                                                    ))}
+                                                                </Select>
+                                                            </FormControl>
                                                             <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
                                                                 <IconButton size="small" color="primary" onClick={handleSaveFirefighter}>
                                                                     <SaveIcon />
@@ -705,14 +760,41 @@ const Admin = () => {
                                                             </Box>
                                                         </Stack>
                                                     ) : (
-                                                        <>
-                                                            <Typography variant="h6" gutterBottom>
-                                                                {firefighter.firstName} {firefighter.surname}
-                                                            </Typography>
-                                                            <Typography variant="body2" color="text.secondary" gutterBottom>
+                                                        <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                                                                <Avatar
+                                                                    src={firefighter.username ? (firefighterPictures[firefighter.username] ?? undefined) : undefined}
+                                                                    sx={{ width: 56, height: 56 }}
+                                                                >
+                                                                    {!firefighterPictures[firefighter.username || ''] && <PersonIcon />}
+                                                                </Avatar>
+                                                                <Box sx={{ flex: 1 }}>
+                                                                    <Typography variant="h6" sx={{ lineHeight: 1.2 }}>
+                                                                        {firefighter.firstName} {firefighter.surname}
+                                                                    </Typography>
+                                                                    {firefighter.username && (
+                                                                        <Typography variant="body2" color="text.secondary">
+                                                                            @{firefighter.username}
+                                                                        </Typography>
+                                                                    )}
+                                                                </Box>
+                                                            </Box>
+                                                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+                                                                <Chip
+                                                                    icon={<BadgeIcon />}
+                                                                    label={firefighter.role || 'FIREFIGHTER'}
+                                                                    size="small"
+                                                                    color={
+                                                                        firefighter.role === 'ADMIN' ? 'error' :
+                                                                        firefighter.role === 'OFFICER' ? 'warning' : 'default'
+                                                                    }
+                                                                    variant="outlined"
+                                                                />
+                                                            </Box>
+                                                            <Typography variant="body2" color="text.secondary">
                                                                 <strong>Caserne:</strong> {firefighter.barracks?.name || "N/A"}
                                                             </Typography>
-                                                            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
+                                                            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 'auto', pt: 2 }}>
                                                                 <IconButton size="small" color="primary" onClick={() => handleEditFirefighter(firefighter)}>
                                                                     <EditIcon />
                                                                 </IconButton>
@@ -730,44 +812,12 @@ const Admin = () => {
                                                                     <DeleteIcon />
                                                                 </IconButton>
                                                             </Box>
-                                                        </>
+                                                        </Box>
                                                     )}
                                                 </CardContent>
                                             </Card>
                                         </Grid>
                                     ))}
-                                    {/* Add Button */}
-                                    <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-                                        <Card
-                                            elevation={3}
-                                            sx={{
-                                                borderRadius: 2,
-                                                border: "2px dashed",
-                                                borderColor: "primary.main",
-                                                bgcolor: "transparent",
-                                                cursor: "pointer",
-                                                "&:hover": { bgcolor: "action.hover" },
-                                            }}
-                                            onClick={() => setAddFirefighterOpen(true)}
-                                        >
-                                            <CardContent
-                                                sx={{
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    minHeight: 180,
-                                                }}
-                                            >
-                                                <IconButton color="primary" size="large">
-                                                    <AddIcon fontSize="large" />
-                                                </IconButton>
-                                                <Typography variant="body1" color="primary" fontWeight={500}>
-                                                    Ajouter un pompier
-                                                </Typography>
-                                            </CardContent>
-                                        </Card>
-                                    </Grid>
                                 </Grid>
                             </Box>
 
@@ -880,20 +930,45 @@ const Admin = () => {
                                     <Stack spacing={3} sx={{ mt: 2 }}>
                                         <TextField
                                             fullWidth
-                                            label="Prénom"
-                                            value={firefighterForm.name}
-                                            onChange={(e) => setFirefighterForm({ ...firefighterForm, name: e.target.value })}
-                                            placeholder="ex. Jean"
+                                            label="Nom d'utilisateur"
+                                            value={firefighterForm.username}
+                                            onChange={(e) => setFirefighterForm({ ...firefighterForm, username: e.target.value })}
+                                            placeholder="ex. jdupont"
                                             required
+                                            helperText="Identifiant unique pour le compte utilisateur"
                                         />
-                                        <TextField
-                                            fullWidth
-                                            label="Nom"
-                                            value={firefighterForm.surname}
-                                            onChange={(e) => setFirefighterForm({ ...firefighterForm, surname: e.target.value })}
-                                            placeholder="ex. Dupont"
-                                            required
-                                        />
+                                        <Box sx={{ display: 'flex', gap: 2 }}>
+                                            <TextField
+                                                fullWidth
+                                                label="Prénom"
+                                                value={firefighterForm.firstName}
+                                                onChange={(e) => setFirefighterForm({ ...firefighterForm, firstName: e.target.value })}
+                                                placeholder="ex. Jean"
+                                                required
+                                            />
+                                            <TextField
+                                                fullWidth
+                                                label="Nom"
+                                                value={firefighterForm.surname}
+                                                onChange={(e) => setFirefighterForm({ ...firefighterForm, surname: e.target.value })}
+                                                placeholder="ex. Dupont"
+                                                required
+                                            />
+                                        </Box>
+                                        <FormControl fullWidth required>
+                                            <InputLabel>Rôle</InputLabel>
+                                            <Select
+                                                value={firefighterForm.role}
+                                                onChange={(e) =>
+                                                    setFirefighterForm({ ...firefighterForm, role: e.target.value as string })
+                                                }
+                                                label="Rôle"
+                                            >
+                                                <MenuItem value="FIREFIGHTER">Pompier</MenuItem>
+                                                <MenuItem value="OFFICER">Officier</MenuItem>
+                                                <MenuItem value="ADMIN">Administrateur</MenuItem>
+                                            </Select>
+                                        </FormControl>
                                         <FormControl fullWidth required>
                                             <InputLabel>Caserne</InputLabel>
                                             <Select

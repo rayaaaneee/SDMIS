@@ -22,7 +22,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 const SignIn = () => {
     usePageTitle("Connexion");
     const navigate = useNavigate();
-    const { isAuthenticated, login, logout, isLoading } = useAuth();
+    const { isAuthenticated, login, isLoading } = useAuth();
 
     // Redirect to home if already authenticated
     useEffect(() => {
@@ -168,7 +168,6 @@ const SignIn = () => {
                                 </Box>
                             </Stack>
                     </CardContent>
-
                     {/* Footer */}
                     <Box
                         sx={{

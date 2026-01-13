@@ -28,7 +28,10 @@ export interface Barracks {
 
 export interface Firefighter {
     id: number;
+    username?: string;
     firstName: string;
     surname: string;
+    role?: string; // "FIREFIGHTER" | "ADMIN" | "OFFICER"
     barracks: Barracks;
+    profilePictureUrl?: string | null;
 }

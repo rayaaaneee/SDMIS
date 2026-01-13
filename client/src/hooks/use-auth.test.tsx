@@ -14,6 +14,7 @@ describe('useAuth', () => {
 
     const mockAuthContext: AuthContextType = {
         isAuthenticated: true,
+        check2FAStatus: vi.fn().mockResolvedValue(undefined),
         isLoading: false,
         token: 'mock-token',
         user: {

@@ -1,14 +1,16 @@
 import { useParams } from "react-router-dom";
 import { useEffect, useState, useCallback } from "react";
-import { Box, Card, CardContent, Container, Grid, Paper, Stack, Typography, useTheme, CircularProgress } from "@mui/material";
+import { Avatar, Box, Card, CardContent, Chip, Container, Grid, Paper, Stack, Typography, useTheme, CircularProgress } from "@mui/material";
 import {
   Group as FirefighterIcon,
   Person as PersonIcon,
   Business as BarrackIcon,
   Badge as BadgeIcon,
+  AlternateEmail as UsernameIcon,
+  Security as RoleIcon,
 } from "@mui/icons-material";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { getAllFirefighters } from "@/lib/adminApi";
+import { getAllFirefighters, getFirefighterProfilePictureBlobUrl } from "@/lib/adminApi";
 import type { Firefighter } from "@/model/database";
 import { BackButton } from "@/components/BackButton";
 
@@ -18,6 +20,7 @@ export default function FirefighterDetail() {
   const [firefighter, setFirefighter] = useState<Firefighter | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [profilePicture, setProfilePicture] = useState<string | null>(null);
 
   usePageTitle(firefighter ? `${firefighter.firstName} ${firefighter.surname}` : "Pompier");
 
@@ -29,6 +32,16 @@ export default function FirefighterDetail() {
 
       if (foundFirefighter) {
         setFirefighter(foundFirefighter);
+        
+        // Load profile picture if username exists
+        if (foundFirefighter.username) {
+          try {
+            const pictureUrl = await getFirefighterProfilePictureBlobUrl(foundFirefighter.username);
+            setProfilePicture(pictureUrl);
+          } catch {
+            setProfilePicture(null);
+          }
+        }
       } else {
         setError("Pompier non trouvé");
       }
@@ -39,6 +52,22 @@ export default function FirefighterDetail() {
       setLoading(false);
     }
   }, [id]);
+
+  const getRoleColor = (role: string | undefined) => {
+    switch (role) {
+      case 'ADMIN': return 'error';
+      case 'OFFICER': return 'warning';
+      default: return 'default';
+    }
+  };
+
+  const getRoleLabel = (role: string | undefined) => {
+    switch (role) {
+      case 'ADMIN': return 'Administrateur';
+      case 'OFFICER': return 'Officier';
+      default: return 'Pompier';
+    }
+  };
 
   useEffect(() => {
     fetchFirefighter();
@@ -111,44 +140,95 @@ export default function FirefighterDetail() {
               flexWrap: "wrap",
             }}
           >
-            <Box
+            <Avatar
+              src={profilePicture ?? undefined}
               sx={{
-                width: 56,
-                height: 56,
-                borderRadius: 2,
-                background: `linear-gradient(135deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.dark} 100%)`,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "white",
+                width: 80,
+                height: 80,
+                border: `3px solid ${theme.palette.warning.main}`,
                 boxShadow: 3,
               }}
             >
-              <FirefighterIcon sx={{ fontSize: 32 }} />
-            </Box>
+              {!profilePicture && <PersonIcon sx={{ fontSize: 40 }} />}
+            </Avatar>
             <Box sx={{ flex: 1 }}>
-              <Typography
-                variant="h3"
-                sx={{
-                  fontWeight: 700,
-                  fontSize: { xs: "1.75rem", sm: "2.5rem", md: "3rem" },
-                  background: `linear-gradient(135deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.dark} 100%)`,
-                  backgroundClip: "text",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                }}
-              >
-                {firefighter.firstName} {firefighter.surname}
-              </Typography>
-              <Typography variant="h6" color="text.secondary">
-                Pompier {firefighter.id && `#${firefighter.id}`}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+                <Typography
+                  variant="h3"
+                  sx={{
+                    fontWeight: 700,
+                    fontSize: { xs: "1.75rem", sm: "2.5rem", md: "3rem" },
+                    background: `linear-gradient(135deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.dark} 100%)`,
+                    backgroundClip: "text",
+                    WebkitBackgroundClip: "text",
+                    WebkitTextFillColor: "transparent",
+                  }}
+                >
+                  {firefighter.firstName} {firefighter.surname}
+                </Typography>
+                <Chip
+                  icon={<BadgeIcon />}
+                  label={getRoleLabel(firefighter.role)}
+                  color={getRoleColor(firefighter.role)}
+                  variant="outlined"
+                />
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5 }}>
+                {firefighter.username && (
+                  <Typography variant="h6" color="text.secondary">
+                    @{firefighter.username}
+                  </Typography>
+                )}
+                <Typography variant="body2" color="text.secondary">
+                  • ID #{firefighter.id}
+                </Typography>
+              </Box>
             </Box>
           </Box>
 
           {/* Info Cards */}
           <Grid container spacing={3}>
-            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+            {/* Username Card */}
+            {firefighter.username && (
+              <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <Card sx={{ height: "100%" }}>
+                  <CardContent>
+                    <Stack direction="row" alignItems="center" spacing={2}>
+                      <UsernameIcon sx={{ fontSize: 40, color: theme.palette.secondary.main }} />
+                      <Box>
+                        <Typography variant="caption" color="text.secondary">
+                          Nom d'utilisateur
+                        </Typography>
+                        <Typography variant="h6">
+                          @{firefighter.username}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Grid>
+            )}
+
+            {/* Role Card */}
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <Card sx={{ height: "100%" }}>
+                <CardContent>
+                  <Stack direction="row" alignItems="center" spacing={2}>
+                    <RoleIcon sx={{ fontSize: 40, color: getRoleColor(firefighter.role) === 'error' ? theme.palette.error.main : getRoleColor(firefighter.role) === 'warning' ? theme.palette.warning.main : theme.palette.grey[500] }} />
+                    <Box>
+                      <Typography variant="caption" color="text.secondary">
+                        Rôle
+                      </Typography>
+                      <Typography variant="h6">
+                        {getRoleLabel(firefighter.role)}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                </CardContent>
+              </Card>
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 6, md: firefighter.username ? 3 : 4 }}>
               <Card sx={{ height: "100%" }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" spacing={2}>
@@ -166,7 +246,7 @@ export default function FirefighterDetail() {
               </Card>
             </Grid>
 
-            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+            <Grid size={{ xs: 12, sm: 6, md: firefighter.username ? 3 : 4 }}>
               <Card sx={{ height: "100%" }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" spacing={2}>
@@ -184,7 +264,7 @@ export default function FirefighterDetail() {
               </Card>
             </Grid>
 
-            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+            <Grid size={{ xs: 12, sm: 6, md: firefighter.username ? 3 : 4 }}>
               <Card sx={{ height: "100%" }}>
                 <CardContent>
                   <Stack direction="row" alignItems="center" spacing={2}>
