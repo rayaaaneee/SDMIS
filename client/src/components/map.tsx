@@ -32,8 +32,7 @@ import { useIncidents } from "./utils/useIncidents";
 import { useCasernes } from "./utils/useCasernes";
 import type { Caserne } from "@/types/domain";
 import { useVehicles } from "./utils/useVehicles";
-import type { Vehicle } from "@/types/domain";
-import type { CalculatedRoute } from "./utils/useRoutes";
+import type { Vehicle, CalculatedRoute } from "@/types/domain";
 import { useVehiclePositions } from "./utils/useVehiclePositions";
 import { useVehicleStatus } from "./utils/useVehicleStatus";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
@@ -331,33 +330,8 @@ const MapView: FC = () => {
         setAssignmentDialogOpen(true);
     }, []);
 
-    // const handleVehicleAssignment = useCallback(async (vehicleId: number, incidentId: number, route: CalculatedRoute) => {
-    //     try {
-    //         console.log(`🚒 Affectation véhicule ${vehicleId} → incident ${incidentId}`);
-
-    //         // Ajouter la route à l'affichage
-    //         addRoute(route);
-
-            // Ici, on pourrait appeler l'API pour enregistrer l'affectation
-            // await postWithAuth(getApiUrl('/api/interventions'), {
-            //   incident_id: incidentId,
-            //   vehicule_ids: [vehicleId],
-            //   decision_auto: false,
-            // });
-
-            showModal(
-                "Affectation Réussie",
-                `Véhicule ${vehicleId} affecté à l'incident ${incidentId}. Trajectoire affichée sur la carte.`
-            );
-
-    //     } catch (err) {
-    //         console.error('❌ Erreur affectation:', err);
-    //         showModal(
-    //             "Erreur",
-    //             "Impossible d'affecter le véhicule à l'incident."
-    //         );
-    //     }
-    // }, [addRoute, showModal]);
+    // NOTE: handleVehicleAssignment moved to UnifiedVehicleAssignmentDialog
+    // This function is no longer needed as route assignment is handled by the dialog
 
     const handleCaserneClick = useCallback((caserne: Caserne) => {
         setSelectedCaserne(caserne);
