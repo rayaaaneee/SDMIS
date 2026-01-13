@@ -214,11 +214,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const logout = () => {
-        // Use configurable post-logout redirect; guard against legacy /auth/signin that 404s on Keycloak
-        const rawRedirect = POST_LOGOUT_REDIRECT_URL || AUTH_REDIRECT_URL || "/signin";
-        const safeRedirect = rawRedirect.includes("/auth/signin") ? "/signin" : rawRedirect;
+        // Use configurable post-logout redirect; default to home page
+        const rawRedirect = POST_LOGOUT_REDIRECT_URL || AUTH_REDIRECT_URL || "/";
+        const safeRedirect = rawRedirect.includes("/auth/signin") ? "/" : rawRedirect;
         if (rawRedirect.includes("/auth/signin")) {
-            console.warn("[logout] Detected legacy /auth/signin redirect, falling back to /signin to avoid 404.");
+            console.warn("[logout] Detected legacy /auth/signin redirect, falling back to / home page.");
         }
         // Clear 2FA verification on logout
         sessionStorage.removeItem(TWO_FA_VERIFIED_KEY);
@@ -256,7 +256,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             refreshUser,
             requires2FA,
             is2FAVerified,
-            complete2FA
+            complete2FA,
+            check2FAStatus
         }}>
             {children}
         </AuthContext.Provider>

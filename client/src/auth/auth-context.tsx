@@ -51,7 +51,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const logout = async () => {
         await keycloak.logout({
-            redirectUri: window.location.origin + "/auth/signin",
+            redirectUri: window.location.origin + "/",
         });
     };
 

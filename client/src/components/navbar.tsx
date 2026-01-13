@@ -51,11 +51,11 @@ const DRAWER_WIDTH = 260;
 const handleLogout = () => {
     console.log("CLICK LOGOUT", {
         authenticatedBefore: keycloak.authenticated,
-        redirect: window.location.origin + "/auth/signin",
+        redirect: window.location.origin + "/",
     });
 
     keycloak.logout({
-        redirectUri: window.location.origin + "/auth/signin",
+        redirectUri: window.location.origin + "/",
     });
 };
 

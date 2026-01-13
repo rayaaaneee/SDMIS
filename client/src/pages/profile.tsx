@@ -118,7 +118,7 @@ const Profile = () => {
 
     usePageTitle("Profil");
 
-    const { isLoading, refreshUser } = useAuth();
+    const { isLoading, refreshUser, complete2FA, check2FAStatus } = useAuth();
 
     const [isEditing, setIsEditing] = useState(false);
     const [profile, setProfile] = useState<ApiUserProfile | null>(null);
@@ -524,6 +524,12 @@ const Profile = () => {
                 setTwoFAEnabled(true);
                 setTwoFADialogOpen(false);
                 
+                // Mark 2FA as verified in the current session to avoid immediate redirect
+                complete2FA();
+                
+                // Update 2FA status in auth context
+                await check2FAStatus();
+                
                 // Store recovery codes and show them to user
                 if (result.recoveryCodes && result.recoveryCodes.length > 0) {
                     setRecoveryCodes(result.recoveryCodes);
@@ -548,6 +554,10 @@ const Profile = () => {
             const result = await disable2FA();
             setTwoFAEnabled(false);
             setTwoFADialogOpen(false);
+            
+            // Update 2FA status in auth context
+            await check2FAStatus();
+            
             showSuccess(result.message || "L'authentification à deux facteurs a été désactivée !");
         } catch (error) {
             console.error("Error disabling 2FA:", error);

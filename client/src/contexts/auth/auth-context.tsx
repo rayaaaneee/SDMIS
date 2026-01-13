@@ -13,6 +13,7 @@ export interface AuthContextType {
     requires2FA: boolean;
     is2FAVerified: boolean;
     complete2FA: () => void;
+    check2FAStatus: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

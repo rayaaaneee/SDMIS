@@ -99,9 +99,9 @@ export const AUTH_REDIRECT_URL = optionalString(import.meta.env.VITE_AUTH_REDIRE
 // =============================================================================
 // Post-logout redirect
 // - Where Keycloak should send the browser after logout
-// - Default: "/signin" (front route), avoid "/auth/signin" which 404 sur Keycloak
+// - Default: "/" (home page), users will be redirected to /signin by app.tsx if not authenticated
 // =============================================================================
-export const POST_LOGOUT_REDIRECT_URL = optionalString(import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI, "/signin");
+export const POST_LOGOUT_REDIRECT_URL = optionalString(import.meta.env.VITE_POST_LOGOUT_REDIRECT_URI, "/");
 
 // Helper: make an absolute URL from a path
 export const toAbsoluteUrl = (pathOrUrl: string): string => {
