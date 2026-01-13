@@ -61,14 +61,11 @@ workflow:
     EOF
 
 # -------------------------
-# TEST API
+# TEST API (H2 only)
 # -------------------------
 test:api:
   stage: test
   image: eclipse-temurin:17-jdk
-  services:
-    - name: postgres:16-alpine
-      alias: database
   rules:
     - changes:
         - api/**/*
@@ -76,18 +73,12 @@ test:api:
       when: on_success
     - when: never
   variables:
-    POSTGRES_DB: testdb
-    POSTGRES_USER: test
-    POSTGRES_PASSWORD: test
-    SPRING_DATASOURCE_URL: "jdbc:postgresql://database:5432/testdb"
-    SPRING_DATASOURCE_USERNAME: "test"
-    SPRING_DATASOURCE_PASSWORD: "test"
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/api/.gradle"
+    SPRING_PROFILES_ACTIVE: "test"
   <<: *cache_gradle
   script:
     - cd api
     - chmod +x ./gradlew
-    - for i in $(seq 1 30); do (echo > /dev/tcp/database/5432) >/dev/null 2>&1 && break; echo "waiting postgres..."; sleep 1; done
     - ./gradlew test --no-daemon
   artifacts:
     when: always
