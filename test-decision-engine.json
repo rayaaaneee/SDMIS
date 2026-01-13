@@ -1,0 +1,35 @@
+{
+  "incident": {
+    "id": 1,
+    "type": "malaise",
+    "latitude": 45.764,
+    "longitude": 4.8357,
+    "severity": 2,
+    "description": "Incident malaise"
+  },
+  "availableVehicles": [
+    {
+      "id": 44,
+      "licensePlate": "LP-44",
+      "radioName": "VSAV-02",
+      "type": "VSAV",
+      "status": "CASERNE",
+      "availability": true,
+      "latitude": 45.764,
+      "longitude": 4.8357,
+      "estMedicalise": true
+    },
+    {
+      "id": 43,
+      "licensePlate": "LP-43",
+      "radioName": "FPT-04",
+      "type": "FOURGON-POMPE-TONNE",
+      "status": "CASERNE",
+      "availability": true,
+      "latitude": 45.765,
+      "longitude": 4.836,
+      "waterCapacity": 3000,
+      "estMedicalise": false
+    }
+  ]
+}

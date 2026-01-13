@@ -1,136 +1,201 @@
 // Service pour communiquer avec le moteur de décision SDMIS
+import type { Incident, AnalyzableIncident, Vehicle } from '@/types/domain';
 
-export interface DecisionEngineIncident {
-  id: string;
-  type: 'FIRE' | 'MEDICAL' | 'ACCIDENT' | 'RESCUE' | 'HAZMAT';
-  gravity: number;
-  location: {
+export interface DecisionEngineRequest {
+  incident: {
+    id?: number;
+    type?: string;
     latitude: number;
     longitude: number;
+    severity: number;
+    description?: string;
+    besoinEau?: number;
+    besoinEchelle?: boolean;
+    besoinMedecin?: boolean;
+    typeIncident?: { nom?: string; name?: string };
+    gravite?: number;
   };
-  description: string;
-  timestamp?: string;
+  availableVehicles: Array<{
+    id: number;
+    licensePlate: string;
+    radioName: string;
+    type: string;
+    status: string;
+    availability: boolean;
+    latitude: number;
+    longitude: number;
+    waterCapacity?: number;
+    porteeEchelle?: number;
+    estMedicalise?: boolean;
+    placesAssis?: number;
+    barracksId?: number;
+    available?: boolean;
+  }>;
 }
 
-export interface VehicleRecommendation {
-  vehicleId: string;
-  vehicleType: string;
-  caserne: string;
-  score: number;
-  estimatedArrivalTime: string;
-  route: {
+export interface DecisionEngineResponse {
+  incident: DecisionEngineRequest['incident'];
+  requirements: {
+    besoinEau: number;
+    besoinEchelle: boolean;
+    besoinMedecin: boolean;
+    priorite: string;
+  };
+  recommendedVehicles: Array<{
+    vehicle: DecisionEngineRequest['availableVehicles'][number];
+    score: number;
     distance: number;
-    duration: number;
-    viaWaterPoint?: string;
+    travelTime: number;
+    reasons: string[];
+    distanceScore: number;
+    specializationScore: number;
+    availabilityScore: number;
+  }>;
+  analysis: {
+    totalVehiclesAnalyzed: number;
+    averageDistance: number;
+    averageScore: number;
+    processingTime: number;
   };
-  waterRefillNeeded: boolean;
-}
-
-export interface RejectedVehicle {
-  vehicleId: string;
-  vehicleType: string;
-  reason: string;
-}
-
-export interface DecisionResult {
-  success: boolean;
-  result?: {
-    incident: DecisionEngineIncident;
-    selectedVehicles: VehicleRecommendation[];
-    rejectedVehicles: RejectedVehicle[];
-    calculationTime: number;
-  };
-  error?: string;
-  message?: string;
+  timestamp: string;
 }
 
 const DECISION_ENGINE_URL = 'http://localhost:3001/api';
 
 /**
- * Mappe les types d'incidents du front vers le moteur de décision
+ * Normalizes an Incident to guarantee required fields for analysis.
+ * Validates that latitude, longitude, and type are present.
+ * Throws an error if critical fields are missing.
  */
-function mapIncidentType(type: string): DecisionEngineIncident['type'] {
-  const normalizedType = type.toLowerCase();
-  
-  if (normalizedType.includes('fire') || normalizedType.includes('feu') || normalizedType.includes('incendie')) {
-    return 'FIRE';
+export function normalizeIncidentForAnalysis(incident: Incident): AnalyzableIncident {
+  // Validate critical fields
+  if (!incident.id || incident.latitude == null || incident.longitude == null || !incident.type) {
+    const missing = [];
+    if (!incident.id) missing.push('id');
+    if (incident.latitude == null) missing.push('latitude');
+    if (incident.longitude == null) missing.push('longitude');
+    if (!incident.type) missing.push('type');
+    throw new Error(`Incident missing required fields for analysis: ${missing.join(', ')}`);
   }
-  if (normalizedType.includes('medical') || normalizedType.includes('médical') || normalizedType.includes('malaise')) {
-    return 'MEDICAL';
-  }
-  if (normalizedType.includes('accident') || normalizedType.includes('route')) {
-    return 'ACCIDENT';
-  }
-  if (normalizedType.includes('sauvetage') || normalizedType.includes('rescue')) {
-    return 'RESCUE';
-  }
-  if (normalizedType.includes('chimique') || normalizedType.includes('hazmat')) {
-    return 'HAZMAT';
-  }
-  
-  return 'FIRE'; // Par défaut
+
+  // Return normalized incident with guaranteed required fields
+  return {
+    ...incident,
+    id: incident.id,
+    latitude: incident.latitude,
+    longitude: incident.longitude,
+    type: incident.type,
+    severity: incident.severity ?? incident.gravite ?? 2,
+  };
 }
 
 /**
- * Appelle le moteur de décision pour analyser un incident
+ * Normalizes available vehicles to match DecisionEngineRequest format
  */
-export async function analyzeIncident(incident: {
-  id?: number;
-  type?: string;
-  typeIncident?: { nom?: string };
-  latitude?: number;
-  longitude?: number;
-  gravite?: number;
-}): Promise<DecisionResult> {
-  try {
-    // Validation des données
-    if (!incident.latitude || !incident.longitude) {
-      throw new Error('Coordonnées de l\'incident manquantes');
-    }
+export function normalizeAvailableVehicles(vehicles: Vehicle[]): DecisionEngineRequest['availableVehicles'] {
+  return vehicles.map(v => ({
+    id: v.id ?? 0,
+    licensePlate: v.licensePlate ?? `LP-${v.id}`,
+    radioName: v.radioName ?? `Vehicle-${v.id}`,
+    type: v.type ?? '',
+    status: v.status ?? 'UNKNOWN',
+    availability: (v.availability ?? v.available ?? true) &&
+      (v.status === 'CASERNE' || v.status === 'PATROUILLE'),
+    latitude: v.latitude ?? 0,
+    longitude: v.longitude ?? 0,
+    waterCapacity: v.waterCapacity,
+    porteeEchelle: v.porteeEchelle,
+    estMedicalise: v.estMedicalise,
+    placesAssis: v.placesAssis,
+    barracksId: v.barracksId,
+  }));
+}
 
-    const incidentType = incident.type || incident.typeIncident?.nom || 'fire';
-    
-    const decisionIncident: DecisionEngineIncident = {
-      id: incident.id?.toString() || `incident-${Date.now()}`,
-      type: mapIncidentType(incidentType),
-      gravity: incident.gravite || 2,
-      location: {
+// Legacy interfaces for backward compatibility
+export interface VehicleRecommendation {
+  vehicle: DecisionEngineRequest['availableVehicles'][number];
+  vehicleId?: number | string;  // Legacy property
+  vehicleType?: string;          // Legacy property
+  score: number;
+  distance: number;
+  travelTime: number;
+  reasons: string[];
+  distanceScore: number;
+  specializationScore: number;
+  availabilityScore: number;
+  estimatedArrivalTime?: number; // Legacy property
+  route?: {                        // Legacy property
+    distance: number;
+    duration: number;
+  };
+  waterRefillNeeded?: boolean;   // Legacy property
+  caserne?: string;              // Legacy property
+}
+
+export interface DecisionResult {
+  incident: DecisionEngineRequest['incident'];
+  requirements: {
+    besoinEau: number;
+    besoinEchelle: boolean;
+    besoinMedecin: boolean;
+    priorite: string;
+  };
+  selectedVehicles: VehicleRecommendation[];
+  rejectedVehicles: Array<{ vehicle: DecisionEngineRequest['availableVehicles'][number]; reason: string }>;
+}
+
+/**
+ * Appelle le moteur de décision pour analyser un incident et recommander des véhicules
+ */
+export async function analyzeIncidentWithDecisionEngine(
+  incident: AnalyzableIncident,
+  availableVehicles: ReturnType<typeof normalizeAvailableVehicles>
+): Promise<DecisionEngineResponse> {
+  try {
+    console.log('🧠 [SERVICE] Envoi vers le moteur de décision:', { incident, vehicleCount: availableVehicles.length });
+
+    const request: DecisionEngineRequest = {
+      incident: {
+        id: incident.id,
+        type: incident.type,
         latitude: incident.latitude,
         longitude: incident.longitude,
+        severity: incident.severity,
+        description: `Incident ${incident.type}`,
+        besoinEau: incident.besoinEau,
+        besoinEchelle: incident.besoinEchelle,
+        besoinMedecin: incident.besoinMedecin,
       },
-      description: `Incident ${incidentType} - Gravité ${incident.gravite || 2}`,
-      timestamp: new Date().toISOString(),
+      availableVehicles
     };
 
-    console.log('🧠 Envoi vers le moteur de décision:', decisionIncident);
+    console.log('🧠 [SERVICE] Request formatée:', request);
 
-    const response = await fetch(`${DECISION_ENGINE_URL}/decision/process-incident`, {
+    const response = await fetch(`${DECISION_ENGINE_URL}/decision/analyze`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        incident: decisionIncident,
-      }),
+      body: JSON.stringify(request),
     });
+
+    console.log('🧠 [SERVICE] Response status:', response.status);
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Erreur API: ${response.status} - ${errorText}`);
+      console.error('❌ [SERVICE] Erreur API:', response.status, errorText);
+      throw new Error(`Erreur API Decision Engine: ${response.status} - ${errorText}`);
     }
 
-    const result: DecisionResult = await response.json();
-    
-    console.log('✅ Réponse du moteur de décision:', result);
-    
+    const result: DecisionEngineResponse = await response.json();
+
+    console.log('✅ [SERVICE] Réponse du moteur de décision:', result);
+
     return result;
-    
+
   } catch (error) {
-    console.error('❌ Erreur moteur de décision:', error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Erreur inconnue',
-    };
+    console.error('❌ [SERVICE] Erreur moteur de décision:', error);
+    throw error;
   }
 }
 
@@ -147,40 +212,47 @@ export async function testDecisionEngineConnection(): Promise<boolean> {
   }
 }
 
-/**
- * Formate le temps d'arrivée estimé
- */
-export function formatEstimatedArrival(isoString: string): string {
+// Legacy function for backward compatibility
+export async function analyzeIncident(
+  incident: AnalyzableIncident,
+  availableVehicles?: Vehicle[]
+): Promise<{ success: boolean; result?: DecisionResult & { calculationTime: number }; error?: string; message?: string }> {
   try {
-    const date = new Date(isoString);
-    return date.toLocaleTimeString('fr-FR', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    });
-  } catch {
-    return 'N/A';
+    const normalizedVehicles = normalizeAvailableVehicles(availableVehicles || []);
+    const response = await analyzeIncidentWithDecisionEngine(incident, normalizedVehicles);
+    return {
+      success: true,
+      result: {
+        incident: response.incident,
+        requirements: response.requirements,
+        selectedVehicles: response.recommendedVehicles,
+        rejectedVehicles: [],
+        calculationTime: 150
+      }
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Erreur inconnue'
+    };
   }
 }
 
-/**
- * Formate la distance
- */
-export function formatDistance(meters: number): string {
-  if (meters < 1000) {
-    return `${meters}m`;
-  }
-  return `${(meters / 1000).toFixed(1)}km`;
+// Formatting functions for backward compatibility
+export function formatDistance(distance: number): string {
+  if (distance < 1) return `${Math.round(distance * 1000)}m`;
+  return `${distance.toFixed(1)}km`;
 }
 
-/**
- * Formate la durée
- */
 export function formatDuration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) {
-    return `${minutes}min`;
-  }
+  if (minutes < 60) return `${minutes}min`;
   const hours = Math.floor(minutes / 60);
   const remainingMinutes = minutes % 60;
-  return `${hours}h${remainingMinutes.toString().padStart(2, '0')}`;
+  return `${hours}h ${remainingMinutes}min`;
+}
+
+export function formatEstimatedArrival(seconds: number): string {
+  const date = new Date(Date.now() + seconds * 1000);
+  return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
