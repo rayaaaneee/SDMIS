@@ -1,11 +1,15 @@
 package fr.cpe.sdmis.sim.gui;
 
-import fr.cpe.sdmis.sim.model.Vehicle;
-import fr.cpe.sdmis.sim.model.GeoPoint;
-import javax.swing.Timer;
-import java.util.List;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
+
+import javax.swing.Timer;
+
+import fr.cpe.sdmis.sim.model.GeoPoint;
+import fr.cpe.sdmis.sim.model.Vehicle;
 
 /**
  * Simulateur de mouvements réalistes de véhicules d'urgence
@@ -13,16 +17,17 @@ import java.util.Random;
  */
 public class VehicleSimulation {
     
-    private static final int SIMULATION_DURATION_MS = 60000; // 1 minute
     private static final int UPDATE_INTERVAL_MS = 100; // 100ms pour fluidité
     private static final double VEHICLE_SPEED_KMH = 50.0; // Vitesse moyenne 50 km/h
     private static final double SPEED_VARIATION = 0.3; // Variation de ±30%
+    private static final long ROUTE_CHECK_INTERVAL = 2000; // Vérifier les routes toutes les 2s
     
     private final List<Vehicle> vehicles;
     private final MapPanel mapPanel;
     private final Random random;
     private Timer simulationTimer;
     private boolean isRunning = false;
+    private long lastRouteCheck = 0;
     
     // État de simulation pour chaque véhicule
     private List<VehicleSimulationState> vehicleStates;
@@ -35,7 +40,7 @@ public class VehicleSimulation {
     }
     
     /**
-     * Démarre la simulation de 1 minute
+     * Démarre la simulation en mode permanent (pour suivi de routes)
      */
     public void startSimulation() {
         if (isRunning) {
@@ -43,7 +48,7 @@ public class VehicleSimulation {
             return;
         }
         
-        System.out.println("🚛 Démarrage de la simulation de véhicules (1 minute)");
+        System.out.println("🚛 Démarrage de la simulation permanente (suivi de routes activé)");
         isRunning = true;
         
         // Initialiser l'état de chaque véhicule
@@ -52,14 +57,11 @@ public class VehicleSimulation {
         // Activer les traces sur la carte
         mapPanel.enableTraces(true);
         
-        // Démarrer le timer d'animation
+        // Démarrer le timer d'animation permanent
         simulationTimer = new Timer(UPDATE_INTERVAL_MS, e -> updateSimulation());
         simulationTimer.start();
         
-        // Timer pour arrêter la simulation après 1 minute
-        Timer stopTimer = new Timer(SIMULATION_DURATION_MS, e -> stopSimulation());
-        stopTimer.setRepeats(false);
-        stopTimer.start();
+        System.out.println("✅ Simulation démarrée - Les véhicules suivront automatiquement les routes assignées depuis le frontend");
     }
     
     /**
@@ -119,12 +121,36 @@ public class VehicleSimulation {
      * Met à jour la simulation (appelé toutes les 100ms)
      */
     private void updateSimulation() {
+        // Vérifier périodiquement si de nouvelles routes ont été assignées
+        long currentTime = System.currentTimeMillis();
+        if (currentTime - lastRouteCheck > ROUTE_CHECK_INTERVAL) {
+            checkForNewRouteAssignments();
+            lastRouteCheck = currentTime;
+        }
+        
+        // Mettre à jour chaque véhicule
         for (VehicleSimulationState state : vehicleStates) {
             updateVehiclePosition(state);
         }
         
-        // Rafraîchir la carte
+        // Rafraîchir la carte avec dessin des routes
         mapPanel.repaint();
+    }
+    
+    /**
+     * Dessine les routes actives sur la carte
+     * Appelée par le paintComponent de MapPanel
+     */
+    public void drawActiveRoutes(Graphics2D g2d) {
+        if (!(mapPanel instanceof VehicleMapPanel)) return;
+        
+        VehicleMapPanel vehicleMap = (VehicleMapPanel) mapPanel;
+        for (VehicleSimulationState state : vehicleStates) {
+            if (state.followingRoute && state.routeWaypoints != null && !state.routeWaypoints.isEmpty()) {
+                // Dessiner la route en bleu
+                vehicleMap.drawRoute(g2d, state.routeWaypoints, new Color(30, 144, 255, 200));  // Dodger Blue semi-transparent
+            }
+        }
     }
     
     /**
@@ -137,6 +163,13 @@ public class VehicleSimulation {
         // Si le véhicule est arrêté à un incident, ne pas le bouger
         if (state.isAtIncident) return;
         
+        // Si le véhicule suit une route calculée
+        if (state.followingRoute && state.routeWaypoints != null && !state.routeWaypoints.isEmpty()) {
+            updateVehicleFollowingRoute(state);
+            return;
+        }
+        
+        // Comportement normal (code existant)
         // Calculer la distance parcourue en 100ms
         double timeStep = UPDATE_INTERVAL_MS / 1000.0 / 3600.0; // Convertir en heures
         double distanceKm = state.currentSpeed * timeStep;
@@ -190,6 +223,54 @@ public class VehicleSimulation {
         if (random.nextDouble() < 0.1) { // 10% de chance
             calculateDirection(state);
         }
+    }
+    
+    /**
+     * Mise à jour spécifique pour un véhicule suivant une route calculée
+     */
+    private void updateVehicleFollowingRoute(VehicleSimulationState state) {
+        // Calculer la distance parcourue
+        double timeStep = UPDATE_INTERVAL_MS / 1000.0 / 3600.0;
+        double distanceKm = state.currentSpeed * timeStep;
+        double distanceDegrees = distanceKm / 111.0;
+        
+        // Calculer nouvelle position
+        double newLon = state.vehicle.getPosition().getLongitude() + 
+                       Math.cos(state.direction) * distanceDegrees;
+        double newLat = state.vehicle.getPosition().getLatitude() + 
+                       Math.sin(state.direction) * distanceDegrees;
+        
+        // Vérifier si proche du waypoint actuel
+        GeoPoint currentWaypoint = state.routeWaypoints.get(state.currentWaypointIndex);
+        double distanceToWaypoint = calculateDistance(
+            newLon, newLat,
+            currentWaypoint.getLongitude(), currentWaypoint.getLatitude()
+        );
+        
+        // Si proche du waypoint (< 50m)
+        if (distanceToWaypoint < 0.0005) {
+            state.currentWaypointIndex++;
+            
+            // Si tous les waypoints sont atteints
+            if (state.currentWaypointIndex >= state.routeWaypoints.size()) {
+                System.out.println("✅ Véhicule " + state.vehicle.getId() + " a terminé la route");
+                state.followingRoute = false;
+                checkIncidentArrival(state);
+                return;
+            }
+            
+            // Passer au waypoint suivant
+            GeoPoint nextWaypoint = state.routeWaypoints.get(state.currentWaypointIndex);
+            state.destination = nextWaypoint;
+            calculateDirection(state);
+            
+            System.out.println("📍 " + state.vehicle.getId() + " waypoint " 
+                + state.currentWaypointIndex + "/" + state.routeWaypoints.size());
+        }
+        
+        // Mettre à jour la position
+        state.vehicle.setPosition(newLon, newLat, false);
+        mapPanel.addTracePoint(state.vehicle, new GeoPoint(newLon, newLat));
     }
     
     /**
@@ -296,6 +377,65 @@ public class VehicleSimulation {
         } else {
             System.out.println("❌ Aucun véhicule disponible pour l'incident #" + incident.getId());
         }
+    }
+    
+    /**
+     * Envoie un véhicule vers un incident en suivant une route pré-calculée depuis l'API
+     * La route a été calculée par le frontend avec Google Maps
+     */
+    public void sendVehicleWithRoute(int vehicleId, fr.cpe.sdmis.sim.model.Incident incident) {
+        if (!isRunning) {
+            System.out.println("⚠️ Aucune simulation en cours - impossible de rediriger un véhicule");
+            return;
+        }
+        
+        System.out.println("🛣️ Récupération route pour véhicule " + vehicleId + "...");
+        
+        // Récupérer la route depuis l'API
+        fr.cpe.sdmis.sim.model.Route route = fr.cpe.sdmis.sim.api.ApiClient.getVehicleRoute(vehicleId);
+        
+        if (route == null) {
+            System.out.println("⚠️ Pas de route trouvée, utilisation méthode classique");
+            sendNearestVehicleToIncident(incident);
+            return;
+        }
+        
+        // Trouver le véhicule dans la simulation
+        VehicleSimulationState vehicleState = null;
+        for (VehicleSimulationState state : vehicleStates) {
+            if (state.vehicle.getDatabaseId() == vehicleId) {
+                vehicleState = state;
+                break;
+            }
+        }
+        
+        if (vehicleState == null) {
+            System.out.println("❌ Véhicule " + vehicleId + " non trouvé dans la simulation");
+            return;
+        }
+        
+        // Configurer la route
+        vehicleState.routeWaypoints = new ArrayList<>(route.getWaypoints());
+        vehicleState.currentWaypointIndex = 0;
+        vehicleState.followingRoute = true;
+        vehicleState.isOnMission = true;
+        vehicleState.targetIncident = incident;
+        vehicleState.missionStartTime = System.currentTimeMillis();
+        
+        // Définir la première destination (premier waypoint)
+        if (!vehicleState.routeWaypoints.isEmpty()) {
+            GeoPoint firstWaypoint = vehicleState.routeWaypoints.get(0);
+            vehicleState.destination = firstWaypoint;
+            calculateDirection(vehicleState);
+        }
+        
+        // Augmenter la vitesse (urgence)
+        vehicleState.currentSpeed = Math.min(80.0, vehicleState.currentSpeed * 1.5);
+        
+        System.out.println("🛣️ Véhicule " + vehicleState.vehicle.getId() + " suit la route calculée: " 
+            + route.getWaypoints().size() + " points, " 
+            + String.format("%.2f", route.getDistanceKm()) + " km, "
+            + String.format("%.1f", route.getDurationMinutes()) + " min");
     }
     
     /**
@@ -445,6 +585,72 @@ public class VehicleSimulation {
         boolean isAtIncident = false;
         long arrivalTime = 0;
         long missionStartTime = 0; // Nouveau : temps de début de mission
-        boolean hasArrived = false; // Nouveau : flag pour indiquer si le véhicule est arrivé
+        boolean hasArrived =false; // Nouveau : flag pour indiquer si le véhicule est arrivé
+        
+        // Nouveaux champs pour suivre une route
+        boolean followingRoute = false;
+        List<GeoPoint> routeWaypoints = null;
+        int currentWaypointIndex = 0;
+        boolean routeChecked = false; // Flag pour éviter de vérifier plusieurs fois
+    }
+
+    /**
+     * Vérifie automatiquement si de nouvelles routes ont été assignées depuis le frontend
+     * Cette méthode est appelée périodiquement pendant la simulation
+     */
+    private void checkForNewRouteAssignments() {
+        for (VehicleSimulationState state : vehicleStates) {
+            // Si le véhicule suit déjà une route, ne pas vérifier à nouveau
+            if (state.followingRoute) {
+                continue;
+            }
+            
+            // Essayer de récupérer une route pour ce véhicule
+            int vehicleId = state.vehicle.getDatabaseId();
+            fr.cpe.sdmis.sim.model.Route route = fr.cpe.sdmis.sim.api.ApiClient.getVehicleRoute(vehicleId);
+            
+            if (route != null) {
+                System.out.println("🎯 ROUTE DÉTECTÉE pour véhicule " + vehicleId + " depuis le frontend!");
+                
+                // Trouver l'incident correspondant
+                fr.cpe.sdmis.sim.model.Incident targetIncident = null;
+                for (fr.cpe.sdmis.sim.model.Incident inc : getIncidents()) {
+                    if (inc.getId() == route.getIncidentId()) {
+                        targetIncident = inc;
+                        break;
+                    }
+                }
+                
+                if (targetIncident != null) {
+                    // Configurer le véhicule pour suivre la route
+                    state.routeWaypoints = new ArrayList<>(route.getWaypoints());
+                    state.currentWaypointIndex = 0;
+                    state.followingRoute = true;
+                    state.isOnMission = true;
+                    state.targetIncident = targetIncident;
+                    state.missionStartTime = System.currentTimeMillis();
+                    
+                    // Définir la première destination
+                    if (!state.routeWaypoints.isEmpty()) {
+                        GeoPoint firstWaypoint = state.routeWaypoints.get(0);
+                        state.destination = firstWaypoint;
+                        calculateDirection(state);
+                    }
+                    
+                    // Augmenter la vitesse (urgence)
+                    state.currentSpeed = Math.min(80.0, state.currentSpeed * 1.5);
+                    
+                    System.out.println("✅ Véhicule " + state.vehicle.getId() + " suit automatiquement la route depuis le frontend: " 
+                        + route.getWaypoints().size() + " points, " 
+                        + String.format("%.2f", route.getDistanceKm()) + " km");
+                } else {
+                    System.out.println("⚠️ Incident #" + route.getIncidentId() + " non trouvé pour la route du véhicule " + vehicleId);
+                }
+            }
+        }
+    }
+    
+    private List<fr.cpe.sdmis.sim.model.Incident> getIncidents() {
+        return mapPanel.getIncidents();
     }
 }

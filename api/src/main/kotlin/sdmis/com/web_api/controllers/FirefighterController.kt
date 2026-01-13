@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus
 import sdmis.com.web_api.models.Firefighter
 import sdmis.com.web_api.repositories.FirefighterRepository
 import sdmis.com.web_api.repositories.BarracksRepository
+import sdmis.com.web_api.services.ProfilePictureService
 import jakarta.validation.Valid
 import jakarta.validation.constraints.*
 
@@ -48,31 +49,39 @@ data class UpdateFirefighterDto(
 @org.springframework.validation.annotation.Validated
 class FirefighterController(
     private val firefighterRepo: FirefighterRepository,
-    private val barracksRepo: BarracksRepository
+    private val barracksRepo: BarracksRepository,
+    private val profilePictureService: ProfilePictureService
 ) {
+
+    // Helper function to build firefighter response with profile picture URL
+    private fun buildFirefighterResponse(firefighter: Firefighter): Map<String, Any?> {
+        val profilePictureUrl = profilePictureService.getProfilePictureMetadata(firefighter.username)?.let {
+            "/api/user/profile-picture/${firefighter.username}"
+        }
+        
+        return mapOf(
+            "id" to firefighter.id,
+            "username" to firefighter.username,
+            "firstName" to firefighter.firstName,
+            "surname" to firefighter.surname,
+            "role" to firefighter.role,
+            "profilePictureUrl" to profilePictureUrl,
+            "barracks" to firefighter.barracks?.let { barracks ->
+                mapOf(
+                    "id" to barracks.id,
+                    "name" to barracks.name,
+                    "latitude" to barracks.latitude,
+                    "longitude" to barracks.longitude,
+                    "parkingCapacity" to barracks.parkingCapacity
+                )
+            }
+        )
+    }
 
     @GetMapping
     fun getAllFirefighters(): List<Map<String, Any?>> {
         val firefighters = firefighterRepo.findAll()
-        
-        return firefighters.map { firefighter ->
-            mapOf(
-                "id" to firefighter.id,
-                "username" to firefighter.username,
-                "firstName" to firefighter.firstName,
-                "surname" to firefighter.surname,
-                "role" to firefighter.role,
-                "barracks" to firefighter.barracks?.let { barracks ->
-                    mapOf(
-                        "id" to barracks.id,
-                        "name" to barracks.name,
-                        "latitude" to barracks.latitude,
-                        "longitude" to barracks.longitude,
-                        "parkingCapacity" to barracks.parkingCapacity
-                    )
-                }
-            )
-        }
+        return firefighters.map { buildFirefighterResponse(it) }
     }
 
     @GetMapping("/{id}")
@@ -80,24 +89,7 @@ class FirefighterController(
         val firefighter = firefighterRepo.findById(id).orElse(null)
             ?: return ResponseEntity.notFound().build()
 
-        return ResponseEntity.ok(
-            mapOf(
-                "id" to firefighter.id,
-                "username" to firefighter.username,
-                "firstName" to firefighter.firstName,
-                "surname" to firefighter.surname,
-                "role" to firefighter.role,
-                "barracks" to firefighter.barracks?.let { barracks ->
-                    mapOf(
-                        "id" to barracks.id,
-                        "name" to barracks.name,
-                        "latitude" to barracks.latitude,
-                        "longitude" to barracks.longitude,
-                        "parkingCapacity" to barracks.parkingCapacity
-                    )
-                }
-            )
-        )
+        return ResponseEntity.ok(buildFirefighterResponse(firefighter))
     }
 
     @PostMapping
@@ -121,24 +113,7 @@ class FirefighterController(
 
         val saved = firefighterRepo.save(firefighter)
         
-        return ResponseEntity.ok(
-            mapOf(
-                "id" to saved.id,
-                "username" to saved.username,
-                "firstName" to saved.firstName,
-                "surname" to saved.surname,
-                "role" to saved.role,
-                "barracks" to saved.barracks?.let { b ->
-                    mapOf(
-                        "id" to b.id,
-                        "name" to b.name,
-                        "latitude" to b.latitude,
-                        "longitude" to b.longitude,
-                        "parkingCapacity" to b.parkingCapacity
-                    )
-                }
-            )
-        )
+        return ResponseEntity.ok(buildFirefighterResponse(saved))
     }
 
     @PutMapping("/{id}")
@@ -158,24 +133,7 @@ class FirefighterController(
 
         val updated = firefighterRepo.save(firefighter)
 
-        return ResponseEntity.ok(
-            mapOf(
-                "id" to updated.id,
-                "username" to updated.username,
-                "firstName" to updated.firstName,
-                "surname" to updated.surname,
-                "role" to updated.role,
-                "barracks" to updated.barracks?.let { b ->
-                    mapOf(
-                        "id" to b.id,
-                        "name" to b.name,
-                        "latitude" to b.latitude,
-                        "longitude" to b.longitude,
-                        "parkingCapacity" to b.parkingCapacity
-                    )
-                }
-            )
-        )
+        return ResponseEntity.ok(buildFirefighterResponse(updated))
     }
 
     @DeleteMapping("/{id}")

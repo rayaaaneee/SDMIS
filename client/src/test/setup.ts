@@ -16,15 +16,15 @@ Object.defineProperty(window, 'matchMedia', {
     })),
 });
 
-// Mock ResizeObserver
+// Mock ResizeObserver as a class
 class ResizeObserverMock {
     observe = vi.fn();
     unobserve = vi.fn();
     disconnect = vi.fn();
 }
-globalThis.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+globalThis.ResizeObserver = ResizeObserverMock;
 
-// Mock IntersectionObserver
+// Mock IntersectionObserver as a class
 class IntersectionObserverMock {
     observe = vi.fn();
     unobserve = vi.fn();
@@ -38,3 +38,6 @@ globalThis.IntersectionObserver = IntersectionObserverMock as unknown as typeof 
 
 // Mock scrollTo
 window.scrollTo = vi.fn();
+
+// Suppress console errors in tests (optional - can be removed if you want to see errors)
+// vi.spyOn(console, 'error').mockImplementation(() => {});

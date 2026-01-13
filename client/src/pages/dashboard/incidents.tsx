@@ -1,4 +1,4 @@
-import { Chip, IconButton, Stack, TableCell, TableRow, Typography, useTheme } from "@mui/material";
+import { Chip, IconButton, Stack, TableCell, TableRow, Typography, useTheme, Skeleton, Alert } from "@mui/material";
 import {
   Warning as IncidentIcon,
   Visibility as ViewIcon,
@@ -7,10 +7,12 @@ import {
   MedicalServices as MedicalIcon,
   Speed as SpeedIcon,
 } from "@mui/icons-material";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { usePagination } from "@/hooks/use-pagination";
+import { fetchWithAuth } from "@/lib/api";
+import { getApiUrl } from "@/lib/apiConfig";
 import {
   DashboardPageLayout,
   DashboardHeader,
@@ -22,62 +24,88 @@ import {
   type TabItem,
 } from "@/components/dashboard";
 
+interface ApiIncident {
+  id: number;
+  type?: string;
+  typeIncident?: {
+    id: number;
+    nom: string;
+    categorie?: string;
+  };
+  latitude?: number;
+  longitude?: number;
+  severity?: number;
+  status?: string;
+}
+
 interface Incident {
-  id: string;
+  id: number;
   type: string;
-  severity: "critical" | "high" | "medium" | "low";
+  severity: number;
   location: string;
-  status: "active" | "pending" | "resolved";
+  status: string;
   timestamp: string;
-  teams: number;
 }
 
 const columns: TableColumn[] = [
   { label: "ID", key: "id" },
   { label: "Type", key: "type" },
-  { label: "Sévérité", key: "severity" },
-  { label: "Localisation", key: "location" },
+  { label: "Gravité", key: "severity" },
+  { label: "Coordonnées", key: "location" },
   { label: "Statut", key: "status" },
-  { label: "Horodatage", key: "timestamp" },
-  { label: "Équipes", key: "teams" },
   { label: "Actions", key: "actions" },
 ];
 
-const getSeverityColor = (severity: string): "error" | "warning" | "info" | "success" => {
-  switch (severity) {
-    case "critical": return "error";
-    case "high": return "warning";
-    case "medium": return "info";
-    case "low": return "success";
-    default: return "info";
-  }
+const getSeverityColor = (severity: number): "error" | "warning" | "info" | "success" => {
+  if (severity >= 4) return "error";
+  if (severity >= 3) return "warning";
+  if (severity >= 2) return "info";
+  return "success";
+};
+
+const getSeverityLabel = (severity: number): string => {
+  if (severity >= 5) return "Critique";
+  if (severity >= 4) return "Élevée";
+  if (severity >= 3) return "Moyenne";
+  if (severity >= 2) return "Faible";
+  return "Mineure";
 };
 
 const getStatusColor = (status: string): "error" | "warning" | "success" | "info" => {
   switch (status) {
-    case "active": return "error";
-    case "pending": return "warning";
-    case "resolved": return "success";
+    case "EN_COURS":
+    case "ACTIVE": return "error";
+    case "PENDING": return "warning";
+    case "CLOTURE":
+    case "CLOSED": return "success";
     default: return "info";
   }
 };
 
-const getIncidentIcon = (type: string) => {
-  switch (type) {
-    case "fire": return <FireIcon />;
-    case "water": return <WaterIcon />;
-    case "medical": return <MedicalIcon />;
-    default: return <SpeedIcon />;
-  }
+const getStatusLabel = (status: string): string => {
+  const statusMap: Record<string, string> = {
+    'EN_COURS': 'En cours',
+    'ACTIVE': 'Actif',
+    'CLOTURE': 'Clôturé',
+    'CLOSED': 'Clôturé',
+    'PENDING': 'En attente',
+  };
+  return statusMap[status] || status;
 };
 
-// Sample data - will be replaced with API call
-const incidents: Incident[] = [
-  { id: "INC-001", type: "fire", severity: "high", location: "123 Rue de la République, Lyon", status: "active", timestamp: "10 minutes ago", teams: 3 },
-  { id: "INC-002", type: "medical", severity: "critical", location: "45 Avenue Jean Jaurès, Lyon", status: "active", timestamp: "25 minutes ago", teams: 2 },
-  { id: "INC-003", type: "water", severity: "medium", location: "78 Cours Gambetta, Lyon", status: "pending", timestamp: "1 hour ago", teams: 0 },
-  { id: "INC-004", type: "fire", severity: "low", location: "12 Place Bellecour, Lyon", status: "resolved", timestamp: "2 hours ago", teams: 1 },
-];
+const getIncidentIcon = (type: string) => {
+  const lowerType = type?.toLowerCase() || '';
+  if (lowerType.includes("feu") || lowerType.includes("incendie") || lowerType.includes("fire")) {
+    return <FireIcon />;
+  }
+  if (lowerType.includes("eau") || lowerType.includes("inondation") || lowerType.includes("water")) {
+    return <WaterIcon />;
+  }
+  if (lowerType.includes("médic") || lowerType.includes("secours") || lowerType.includes("medical")) {
+    return <MedicalIcon />;
+  }
+  return <SpeedIcon />;
+};
 
 export default function DashboardIncidents() {
   usePageTitle("Incidents");
@@ -85,6 +113,9 @@ export default function DashboardIncidents() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [tabValue, setTabValue] = useState(0);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const {
     page,
@@ -95,37 +126,75 @@ export default function DashboardIncidents() {
     paginateData,
   } = usePagination(10);
 
+  useEffect(() => {
+    const fetchIncidents = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        const response = await fetchWithAuth(getApiUrl("/api/incidents"));
+        
+        if (!response.ok) {
+          throw new Error(`Erreur ${response.status}: ${response.statusText}`);
+        }
+        
+        const data: ApiIncident[] = await response.json();
+        
+        // Transform API data to component format
+        const transformedIncidents: Incident[] = data.map(incident => ({
+          id: incident.id,
+          type: incident.typeIncident?.nom || incident.type || 'Incident',
+          severity: incident.severity || 1,
+          location: incident.latitude && incident.longitude 
+            ? `${incident.latitude.toFixed(4)}, ${incident.longitude.toFixed(4)}`
+            : 'Non spécifié',
+          status: incident.status || 'UNKNOWN',
+          timestamp: '-',
+        }));
+        
+        setIncidents(transformedIncidents);
+      } catch (err) {
+        console.error('Failed to fetch incidents:', err);
+        setError('Erreur lors du chargement des incidents');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchIncidents();
+  }, []);
+
   const filteredIncidents = incidents.filter((incident) => {
     const matchesSearch =
-      incident.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      incident.id.toString().includes(searchQuery.toLowerCase()) ||
       incident.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
       incident.location.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesTab =
       tabValue === 0 ||
-      (tabValue === 1 && incident.status === "active") ||
-      (tabValue === 2 && incident.status === "pending") ||
-      (tabValue === 3 && incident.status === "resolved");
+      (tabValue === 1 && (incident.status === "EN_COURS" || incident.status === "ACTIVE")) ||
+      (tabValue === 2 && incident.status === "PENDING") ||
+      (tabValue === 3 && (incident.status === "CLOTURE" || incident.status === "CLOSED"));
 
     return matchesSearch && matchesTab;
   });
 
-  const activeCount = incidents.filter((i) => i.status === "active").length;
-  const pendingCount = incidents.filter((i) => i.status === "pending").length;
-  const resolvedCount = incidents.filter((i) => i.status === "resolved").length;
+  const activeCount = incidents.filter((i) => i.status === "EN_COURS" || i.status === "ACTIVE").length;
+  const pendingCount = incidents.filter((i) => i.status === "PENDING").length;
+  const resolvedCount = incidents.filter((i) => i.status === "CLOTURE" || i.status === "CLOSED").length;
 
   const stats: StatItem[] = [
     { label: "Total Incidents", value: incidents.length, color: theme.palette.primary.main },
     { label: "Actifs", value: activeCount, color: theme.palette.error.main },
     { label: "En Attente", value: pendingCount, color: theme.palette.warning.main },
-    { label: "Résolus Aujourd'hui", value: resolvedCount, color: theme.palette.success.main },
+    { label: "Clôturés", value: resolvedCount, color: theme.palette.success.main },
   ];
 
   const tabs: TabItem[] = [
     { label: "Tous", count: incidents.length },
     { label: "Actifs", count: activeCount },
     { label: "En Attente", count: pendingCount },
-    { label: "Résolus", count: resolvedCount },
+    { label: "Clôturés", count: resolvedCount },
   ];
 
   const handleSearchChange = (value: string) => {
@@ -138,6 +207,24 @@ export default function DashboardIncidents() {
     resetPage();
   };
 
+  if (loading) {
+    return (
+      <DashboardPageLayout>
+        <DashboardHeader
+          title="Incidents"
+          subtitle="Surveiller et gérer les incidents d'urgence"
+          icon={IncidentIcon}
+          color={theme.palette.error.main}
+        />
+        <Stack spacing={2} sx={{ mt: 3 }}>
+          <Skeleton variant="rectangular" height={100} sx={{ borderRadius: 2 }} />
+          <Skeleton variant="rectangular" height={60} sx={{ borderRadius: 2 }} />
+          <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 2 }} />
+        </Stack>
+      </DashboardPageLayout>
+    );
+  }
+
   return (
     <DashboardPageLayout>
       <DashboardHeader
@@ -146,6 +233,12 @@ export default function DashboardIncidents() {
         icon={IncidentIcon}
         color={theme.palette.error.main}
       />
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
 
       <DashboardStatsGrid stats={stats} />
 
@@ -175,33 +268,44 @@ export default function DashboardIncidents() {
         {paginateData(filteredIncidents).map((incident) => (
           <TableRow
             key={incident.id}
-            sx={{ "&:hover": { backgroundColor: theme.palette.action.hover } }}
+            sx={{ 
+              "&:hover": { backgroundColor: theme.palette.action.hover },
+              cursor: 'pointer',
+            }}
+            onClick={() => navigate(`/dashboard/incident/${incident.id}`)}
           >
-            <TableCell>{incident.id}</TableCell>
+            <TableCell>#{incident.id}</TableCell>
             <TableCell>
               <Stack direction="row" spacing={1} alignItems="center">
                 {getIncidentIcon(incident.type)}
-                <Typography sx={{ textTransform: "capitalize" }}>{incident.type}</Typography>
+                <Typography>{incident.type}</Typography>
               </Stack>
             </TableCell>
             <TableCell>
-              <Chip label={incident.severity} color={getSeverityColor(incident.severity)} size="small" sx={{ textTransform: "capitalize" }} />
-            </TableCell>
-            <TableCell>{incident.location}</TableCell>
-            <TableCell>
-              <Chip label={incident.status} color={getStatusColor(incident.status)} size="small" sx={{ textTransform: "capitalize" }} />
-            </TableCell>
-            <TableCell>
-              <Typography variant="body2">{incident.timestamp}</Typography>
+              <Chip 
+                label={`${getSeverityLabel(incident.severity)} (${incident.severity}/5)`} 
+                color={getSeverityColor(incident.severity)} 
+                size="small" 
+              />
             </TableCell>
             <TableCell>
-              <Chip label={`${incident.teams} ${incident.teams === 1 ? "équipe" : "équipes"}`} variant="outlined" size="small" />
+              <Typography variant="body2">{incident.location}</Typography>
+            </TableCell>
+            <TableCell>
+              <Chip 
+                label={getStatusLabel(incident.status)} 
+                color={getStatusColor(incident.status)} 
+                size="small" 
+              />
             </TableCell>
             <TableCell>
               <IconButton 
                 size="small" 
                 color="primary"
-                onClick={() => navigate(`/dashboard/incident/${incident.id}`)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/dashboard/incident/${incident.id}`);
+                }}
               >
                 <ViewIcon />
               </IconButton>

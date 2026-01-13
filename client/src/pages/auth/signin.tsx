@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import keycloak from "@/auth/keycloak";
 import {
@@ -13,24 +15,24 @@ import {
 } from "@mui/material";
 import {
     Login as LoginIcon,
-    Logout as LogoutIcon,
-    Person as PersonIcon,
-    Email as EmailIcon,
-    Badge as BadgeIcon,
     PersonAdd as PersonAddIcon,
 } from "@mui/icons-material";
 import { usePageTitle } from "@/hooks/use-page-title";
 
 const SignIn = () => {
     usePageTitle("Connexion");
-    const { isAuthenticated, user, login, logout } = useAuth();
+    const navigate = useNavigate();
+    const { isAuthenticated, login, isLoading } = useAuth();
+
+    // Redirect to home if already authenticated
+    useEffect(() => {
+        if (!isLoading && isAuthenticated) {
+            navigate("/", { replace: true });
+        }
+    }, [isAuthenticated, isLoading, navigate]);
 
     const handleLogin = () => {
         login();
-    };
-
-    const handleLogout = () => {
-        logout();
     };
 
     const handleSignUp = () => {
@@ -82,7 +84,6 @@ const SignIn = () => {
                     </Box>
 
                     <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
-                        {!isAuthenticated ? (
                             <Stack spacing={{ xs: 2, sm: 3 }}>
                                 <Box sx={{ textAlign: 'center' }}>
                                     <Typography variant="h5" fontWeight={600} gutterBottom>
@@ -166,113 +167,7 @@ const SignIn = () => {
                                     </Button>
                                 </Box>
                             </Stack>
-                        ) : (
-                            <Stack spacing={3}>
-                                <Box sx={{ textAlign: 'center' }}>
-                                    <Typography variant="h5" fontWeight={600} gutterBottom>
-                                        Déjà Connecté
-                                    </Typography>
-                                    <Typography variant="body1" color="text.secondary">
-                                        Vous êtes actuellement authentifié
-                                    </Typography>
-                                </Box>
-
-                                <Divider />
-
-                                {user && (
-                                    <Card variant="outlined" sx={{ bgcolor: 'background.default' }}>
-                                        <CardContent>
-                                            <Stack spacing={2}>
-                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                                    <BadgeIcon color="primary" />
-                                                    <Box>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            Nom d'utilisateur
-                                                        </Typography>
-                                                        <Typography variant="body1" fontWeight={500}>
-                                                            {user.username || "N/A"}
-                                                        </Typography>
-                                                    </Box>
-                                                </Box>
-
-                                                <Divider />
-
-                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                                    <EmailIcon color="primary" />
-                                                    <Box>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            E-mail
-                                                        </Typography>
-                                                        <Typography variant="body1" fontWeight={500}>
-                                                            {user.email || "N/A"}
-                                                        </Typography>
-                                                    </Box>
-                                                </Box>
-
-                                                <Divider />
-
-                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                                    <PersonIcon color="primary" />
-                                                    <Box>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            Nom complet
-                                                        </Typography>
-                                                        <Typography variant="body1" fontWeight={500}>
-                                                            {user.name || "N/A"}
-                                                        </Typography>
-                                                    </Box>
-                                                </Box>
-                                            </Stack>
-                                        </CardContent>
-                                    </Card>
-                                )}
-
-                                <Box
-                                    sx={{
-                                        p: 2,
-                                        bgcolor: 'grey.100',
-                                        borderRadius: 2,
-                                        border: '1px solid',
-                                        borderColor: 'grey.300',
-                                    }}
-                                >
-                                    <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                                        💡 Ces données proviennent du hook <code style={{
-                                            background: '#e0e7ff',
-                                            padding: '2px 6px',
-                                            borderRadius: '4px',
-                                            color: '#3b82f6',
-                                            fontWeight: 600,
-                                        }}>useAuth()</code>
-                                    </Typography>
-                                </Box>
-
-                                <Button
-                                    fullWidth
-                                    variant="outlined"
-                                    size="large"
-                                    startIcon={<LogoutIcon />}
-                                    onClick={handleLogout}
-                                    sx={{
-                                        py: 1.5,
-                                        borderRadius: 2,
-                                        textTransform: 'none',
-                                        fontSize: '1rem',
-                                        fontWeight: 600,
-                                        color: '#ec4899',
-                                        borderColor: '#ec4899',
-                                        '&:hover': {
-                                            borderColor: '#db2777',
-                                            bgcolor: 'rgba(236, 72, 153, 0.04)',
-                                        },
-                                    }}
-                                >
-                                    Sign Out
-                                </Button>
-                            </Stack>
-                        )}
                     </CardContent>
-
                     {/* Footer */}
                     <Box
                         sx={{

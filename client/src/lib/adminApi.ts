@@ -3,10 +3,10 @@ import { getApiUrl } from "@/lib/apiConfig";
 import type { Vehicle, Barracks, Firefighter } from "@/model/database";
 
 /**
- * Admin API service for managing vehicles, barracks, and firefighters
+ * Admin API service for managing vehicles, barracks, and users
  */
 
-type ApiVehicle = {
+export type ApiVehicle = {
     id: number;
     licensePlate?: string | null;
     availability?: boolean | null;
@@ -16,7 +16,7 @@ type ApiVehicle = {
     longitude?: number | null;
 };
 
-type ApiBarracks = {
+export type ApiBarracks = {
     id: number;
     name: string;
     parkingCapacity: number;
@@ -26,10 +26,39 @@ type ApiBarracks = {
 
 type ApiFirefighter = {
     id: number;
+    username?: string | null;
     firstName?: string | null;
     surname?: string | null;
+    role?: string | null;
     barracks?: unknown;
+    profilePictureUrl?: string | null;
 };
+
+// User types for admin management
+export type ApiUser = {
+    id: string;
+    username: string;
+    email?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    enabled: boolean;
+    roles: string[];
+    createdTimestamp?: number | null;
+    profilePictureUrl?: string | null;
+    barracks?: {
+        id: number;
+        name: string;
+        latitude?: number;
+        longitude?: number;
+        parkingCapacity?: number;
+    } | null;
+    vehicle?: {
+        id: number;
+        licensePlate: string;
+    } | null;
+};
+
+export type UserRole = "USER" | "OPERATOR" | "ADMIN";
 
 function asArray<T>(value: unknown): T[] {
     return Array.isArray(value) ? (value as T[]) : [];
@@ -219,9 +248,12 @@ export const getAllFirefighters = async (): Promise<Firefighter[]> => {
     // Map API response to frontend Firefighter type
     return data.map((u) => ({
         id: u.id,
+        username: u.username ?? undefined,
         firstName: u.firstName ?? "",
         surname: u.surname ?? "",
+        role: u.role ?? "FIREFIGHTER",
         barracks: (u.barracks ?? {}) as Barracks,
+        profilePictureUrl: u.profilePictureUrl ?? null,
     }));
 };
 
@@ -231,14 +263,15 @@ export const createFirefighter = async (firefighter: Omit<Firefighter, "id">): P
         body: JSON.stringify({
             firstName: firefighter.firstName,
             surname: firefighter.surname,
-            username: `${firefighter.firstName.toLowerCase()}.${firefighter.surname.toLowerCase()}`,
+            username: firefighter.username || `${firefighter.firstName.toLowerCase()}.${firefighter.surname.toLowerCase()}`,
             barracksId: firefighter.barracks?.id,
-            role: "FIREFIGHTER",
+            role: firefighter.role || "FIREFIGHTER",
         }),
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to create firefighter: ${response.statusText}`);
+        const errorData = await response.text();
+        throw new Error(errorData || `Failed to create firefighter: ${response.statusText}`);
     }
 
     const data: unknown = await response.json();
@@ -246,9 +279,12 @@ export const createFirefighter = async (firefighter: Omit<Firefighter, "id">): P
 
     return {
         id: u.id,
+        username: u.username ?? undefined,
         firstName: u.firstName ?? "",
         surname: u.surname ?? "",
+        role: u.role ?? "FIREFIGHTER",
         barracks: (u.barracks ?? {}) as Barracks,
+        profilePictureUrl: u.profilePictureUrl ?? null,
     };
 };
 
@@ -271,9 +307,12 @@ export const updateFirefighter = async (id: number, firefighter: Partial<Firefig
 
     return {
         id: u.id,
+        username: u.username ?? undefined,
         firstName: u.firstName ?? "",
         surname: u.surname ?? "",
+        role: u.role ?? "FIREFIGHTER",
         barracks: (u.barracks ?? {}) as Barracks,
+        profilePictureUrl: u.profilePictureUrl ?? null,
     };
 };
 
@@ -284,5 +323,119 @@ export const deleteFirefighter = async (id: number): Promise<void> => {
 
     if (!response.ok && response.status !== 204) {
         throw new Error(`Failed to delete firefighter: ${response.statusText}`);
+    }
+};
+
+// ============= FIREFIGHTER PROFILE PICTURES =============
+
+/**
+ * Fetch firefighter's profile picture with authentication and return blob URL
+ * This uses the same endpoint as user profile pictures since firefighters are users
+ */
+export const getFirefighterProfilePictureBlobUrl = async (username: string): Promise<string | null> => {
+    try {
+        const response = await fetchWithAuth(getApiUrl(`/api/user/profile-picture/${username}`));
+        
+        if (!response.ok) {
+            // Return null if no picture found (404) or other errors
+            return null;
+        }
+        
+        const blob = await response.blob();
+        return URL.createObjectURL(blob);
+    } catch (error) {
+        console.warn(`Failed to fetch profile picture for ${username}:`, error);
+        return null;
+    }
+};
+
+// ============= USERS (Admin Management) =============
+
+/**
+ * Get all users with their barracks information (admin only)
+ */
+export const getAllUsers = async (): Promise<ApiUser[]> => {
+    const response = await fetchWithAuth(getApiUrl("/api/admin/users"));
+    if (!response.ok) {
+        if (response.status === 403) {
+            throw new Error("Accès refusé : droits administrateur requis");
+        }
+        throw new Error(`Failed to fetch users: ${response.statusText}`);
+    }
+
+    const raw: unknown = await response.json();
+    return asArray<ApiUser>(raw);
+};
+
+/**
+ * Update a user's role (admin only)
+ */
+export const updateUserRole = async (username: string, role: UserRole): Promise<{ success: boolean; message: string }> => {
+    const response = await fetchWithAuth(getApiUrl(`/api/admin/users/${username}/role`), {
+        method: "PUT",
+        body: JSON.stringify({ role }),
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+        throw new Error(data.message || `Failed to update user role: ${response.statusText}`);
+    }
+
+    return data;
+};
+
+/**
+ * Assign barracks to a user (admin only)
+ */
+export const assignUserBarracks = async (username: string, barracksId: number | null): Promise<{ success: boolean; message: string }> => {
+    const response = await fetchWithAuth(getApiUrl(`/api/admin/users/${username}/barracks`), {
+        method: "PUT",
+        body: JSON.stringify({ barracksId }),
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+        throw new Error(data.message || `Failed to assign barracks: ${response.statusText}`);
+    }
+
+    return data;
+};
+
+/**
+ * Assign vehicle to a user (admin only)
+ */
+export const assignUserVehicle = async (username: string, vehicleId: number | null): Promise<{ success: boolean; message: string }> => {
+    const response = await fetchWithAuth(getApiUrl(`/api/admin/users/${username}/vehicle`), {
+        method: "PUT",
+        body: JSON.stringify({ vehicleId }),
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+        throw new Error(data.message || `Failed to assign vehicle: ${response.statusText}`);
+    }
+
+    return data;
+};
+
+/**
+ * Fetch user's profile picture with authentication and return blob URL (admin only)
+ */
+export const getUserProfilePictureBlobUrl = async (username: string): Promise<string | null> => {
+    try {
+        const response = await fetchWithAuth(getApiUrl(`/api/admin/users/${username}/profile-picture`));
+        
+        if (!response.ok) {
+            return null;
+        }
+        
+        const blob = await response.blob();
+        return URL.createObjectURL(blob);
+    } catch (error) {
+        console.warn(`Failed to fetch profile picture for ${username}:`, error);
+        return null;
     }
 };

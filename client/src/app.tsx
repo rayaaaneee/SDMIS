@@ -19,7 +19,9 @@ function isPublicPath(pathname: string): boolean {
 const App = () => {
     const location = useLocation();
     const navigate = useNavigate();
-    const { isAuthenticated, isLoading } = useAuth();
+    const { isAuthenticated, isLoading, requires2FA, is2FAVerified } = useAuth();
+    const is2FARoute = location.pathname === "/auth/verify-2fa";
+
 
     useEffect(() => {
         if (isLoading) return;
@@ -32,12 +34,38 @@ const App = () => {
             return;
         }
 
-        if (isAuthenticated && pathname === "/signin") {
-            navigate("/", { replace: true });
+        // If authenticated but 2FA required and not verified, redirect to 2FA page
+        if (isAuthenticated && requires2FA && !is2FAVerified && !is2FARoute && pathname === "/signin") {
+            console.log("🔐 Redirecting to 2FA verification page");
+            const returnUrl = encodeURIComponent(location.pathname + location.search);
+            navigate(`/auth/verify-2fa?returnUrl=${returnUrl}`, { replace: true });
+            return;
         }
-    }, [isAuthenticated, isLoading, location, navigate]);
 
-    const shouldShowMenu = isAuthenticated;
+        // If authenticated and on auth route (except debug page in dev or 2FA page), redirect to home
+        if (isAuthenticated && isAuthRoute && !is2FARoute && !(isDebugPage && isDevelopment)) {
+            // Only redirect away from auth routes if 2FA is verified (or not required)
+            if (!requires2FA || is2FAVerified) {
+                console.log("Redirecting authenticated user away from auth page");
+                navigate("/", { replace: true });
+            }
+        }
+        // If not authenticated and NOT on auth route, redirect to signin
+        else if (!isAuthenticated && !isAuthRoute) {
+            console.log("Redirecting unauthenticated user to signin");
+            navigate("/auth/signin", { replace: true });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isAuthenticated, isLoading, requires2FA, is2FAVerified]);
+
+    const isAuthRoute = location.pathname.startsWith("/auth");
+    const isDebugPage = location.pathname === "/auth/debug";
+    const isDevelopment = import.meta.env.DEV;
+
+    // Show menu if: authenticated AND 2FA verified AND (not on auth route OR on debug page in dev mode)
+    const shouldShowMenu = isAuthenticated &&
+        (!requires2FA || is2FAVerified) &&
+        (!isAuthRoute || (isDebugPage && isDevelopment));
 
     if (isLoading) {
         return (
@@ -54,8 +82,8 @@ const App = () => {
                 >
                     <Container maxWidth="sm" sx={{ textAlign: "center" }}>
                         <CircularProgress size={60} />
-                        <Box sx={{ mt: 3, color: "text.secondary", fontSize: "1.125rem" }}>
-                            Loading...
+                        <Box sx={{ mt: 3, color: 'text.secondary', fontSize: '1.125rem' }}>
+                            Chargement...
                         </Box>
                     </Container>
                 </Box>

@@ -16,6 +16,8 @@ import Admin from "./pages/admin";
 import NotFound from "./pages/not-found";
 import Forbidden from "./pages/forbidden";
 import SignIn from "./pages/auth/signin";
+import Verify2FA from "./pages/auth/verify-2fa";
+import AuthDebug from "./pages/auth/debug";
 import ApiTest from "./pages/api-test";
 import ProtectedRoute from "./auth/ProtectedRoute";
 import { ADMIN_ROLE } from "./lib/environment";
@@ -54,7 +56,10 @@ const Router = () => {
 
             {/* Auth (frontend) */}
             <Route path="/signin" element={<SignIn />} />
-
+            {/* Legacy alias to avoid 404s if old links still point to /auth/signin */}
+            <Route path="/auth/signin" element={<Navigate to="/signin" replace />} />
+            <Route path="/auth/verify-2fa" element={<Verify2FA />} />
+            <Route path="/auth/debug" element={<AuthDebug />} />
             <Route path="/api-test" element={<ApiTest />} />
             <Route path="/about" element={<Home />} />
 

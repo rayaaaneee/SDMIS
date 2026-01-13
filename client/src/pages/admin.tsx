@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import {
     Container,
     Box,
@@ -24,6 +24,10 @@ import {
     Tooltip,
     Divider,
     Avatar,
+    Accordion,
+    AccordionSummary,
+    AccordionDetails,
+    Badge,
 } from "@mui/material";
 
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -36,6 +40,13 @@ import AirlineSeatReclineNormalIcon from '@mui/icons-material/AirlineSeatRecline
 import HeightIcon from '@mui/icons-material/Height';
 import ScaleIcon from '@mui/icons-material/Scale';
 import EmojiTransportationIcon from '@mui/icons-material/EmojiTransportation';
+import HomeIcon from '@mui/icons-material/Home';
+import LocalParkingIcon from '@mui/icons-material/LocalParking';
+import PublicIcon from '@mui/icons-material/Public';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
+import EngineeringIcon from '@mui/icons-material/Engineering';
+import PeopleIcon from '@mui/icons-material/People';
 import CreateVehicleDialog from "../components/CreateVehicleDialog";
 import Grid from "@mui/material/Grid";
 import {
@@ -44,6 +55,8 @@ import {
     Save as SaveIcon,
     Cancel as CancelIcon,
     Add as AddIcon,
+    Person as PersonIcon,
+    Badge as BadgeIcon,
 } from "@mui/icons-material";
 import { usePageTitle } from "@/hooks/use-page-title";
 import type { Vehicle, Barracks, Firefighter } from "@/model/database";
@@ -56,9 +69,14 @@ import {
     updateBarracks,
     deleteBarracks,
     getAllFirefighters,
-    createFirefighter,
-    updateFirefighter,
     deleteFirefighter,
+    getAllUsers,
+    updateUserRole,
+    assignUserBarracks,
+    assignUserVehicle,
+    getUserProfilePictureBlobUrl,
+    type ApiUser,
+    type UserRole,
 } from "@/lib/adminApi";
 
 const Admin = () => {
@@ -67,6 +85,7 @@ const Admin = () => {
     const [vehicles, setVehicles] = useState<Vehicle[]>([]);
     const [barracks, setBarracks] = useState<Barracks[]>([]);
     const [firefighters, setFirefighters] = useState<Firefighter[]>([]);
+    const [users, setUsers] = useState<ApiUser[]>([]);
 
     // Loading and error states
     const [loading, setLoading] = useState(true);
@@ -81,18 +100,16 @@ const Admin = () => {
     // Edit states
     const [editingVehicle, setEditingVehicle] = useState<number | null>(null);
     const [editingBarrack, setEditingBarrack] = useState<number | null>(null);
-    const [editingFirefighter, setEditingFirefighter] = useState<number | null>(null);
+    const [editingUser, setEditingUser] = useState<string | null>(null);
 
     const [editVehicleData, setEditVehicleData] = useState<Vehicle | null>(null);
     const [editBarrackData, setEditBarrackData] = useState<Barracks | null>(null);
-    const [editFirefighterData, setEditFirefighterData] = useState<Firefighter | null>(null);
+    const [editUserData, setEditUserData] = useState<{ role: UserRole; barracksId: number | null; vehicleId: number | null } | null>(null);
 
     // Add modal states
     const [addVehicleOpen, setAddVehicleOpen] = useState(false);
     const [addBarrackOpen, setAddBarrackOpen] = useState(false);
-    const [addFirefighterOpen, setAddFirefighterOpen] = useState(false);
     const [isAddingBarrack, setIsAddingBarrack] = useState(false);
-    const [isAddingFirefighter, setIsAddingFirefighter] = useState(false);
 
     // Delete modal states
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -125,25 +142,45 @@ const Admin = () => {
         longitude: "",
     });
 
-    const [firefighterForm, setFirefighterForm] = useState({
-        name: "",
-        surname: "",
-        caserneId: "",
-    });
+    // Cache for user profile pictures
+    const [userPictures, setUserPictures] = useState<Record<string, string | null>>({});
+    
+    // State for accordion expansion
+    const [expandedRoles, setExpandedRoles] = useState<string[]>(["USER", "OPERATOR", "ADMIN"]);
 
     const fetchAllData = useCallback(async () => {
         setLoading(true);
 
         try {
-            const [vehiclesData, barracksData, firefightersData] = await Promise.all([
+            const [vehiclesData, barracksData, firefightersData, usersData] = await Promise.all([
                 getAllVehicles(),
                 getAllBarracks(),
                 getAllFirefighters(),
+                getAllUsers().catch((err) => {
+                    console.warn("Could not fetch users:", err);
+                    return [];
+                }),
             ]);
 
             setVehicles(vehiclesData);
             setBarracks(barracksData);
             setFirefighters(firefightersData);
+            setUsers(usersData);
+            
+            // Load profile pictures for users
+            const userPicturePromises = usersData
+                .filter((u) => !!u.profilePictureUrl)
+                .map(async (u) => {
+                    const blobUrl = await getUserProfilePictureBlobUrl(u.username);
+                    return { username: u.username, url: blobUrl };
+                });
+
+            const userPics = await Promise.all(userPicturePromises);
+            const userPictureMap: Record<string, string | null> = {};
+            userPics.forEach((p) => {
+                userPictureMap[p.username] = p.url;
+            });
+            setUserPictures(userPictureMap);
         } catch (err) {
             console.error("Error fetching data:", err);
             showError("Erreur lors du chargement des données. Veuillez réessayer.");
@@ -201,27 +238,111 @@ const Admin = () => {
         }
     };
 
-    const handleEditFirefighter = (firefighter: Firefighter) => {
-        setEditingFirefighter(firefighter.id);
-        setEditFirefighterData({ ...firefighter });
+    // User handlers
+    const handleEditUser = (user: ApiUser) => {
+        setEditingUser(user.username);
+        // Determine primary role
+        const primaryRole = user.roles.find(r => ["ADMIN", "OPERATOR", "USER"].includes(r.toUpperCase())) || "USER";
+        setEditUserData({
+            role: primaryRole.toUpperCase() as UserRole,
+            barracksId: user.barracks?.id || null,
+            vehicleId: user.vehicle?.id || null,
+        });
     };
 
-    const handleSaveFirefighter = async () => {
-        if (editFirefighterData && editingFirefighter !== null) {
+    const handleSaveUser = async () => {
+        if (editUserData && editingUser) {
             try {
-                const updated = await updateFirefighter(editingFirefighter, {
-                    firstName: editFirefighterData.firstName,
-                    surname: editFirefighterData.surname,
-                    barracks: editFirefighterData.barracks,
-                });
-                setFirefighters(firefighters.map((f) => (f.id === editingFirefighter ? updated : f)));
-                setEditingFirefighter(null);
-                setEditFirefighterData(null);
-                showSuccess("Pompier mis à jour avec succès");
+                // Update role
+                await updateUserRole(editingUser, editUserData.role);
+                
+                // Update barracks
+                await assignUserBarracks(editingUser, editUserData.barracksId);
+                
+                // Update vehicle
+                await assignUserVehicle(editingUser, editUserData.vehicleId);
+                
+                // Refresh users
+                const updatedUsers = await getAllUsers();
+                setUsers(updatedUsers);
+                
+                setEditingUser(null);
+                setEditUserData(null);
+                showSuccess("Utilisateur mis à jour avec succès");
             } catch (err) {
-                console.error("Error updating firefighter:", err);
-                showError("Erreur lors de la mise à jour du pompier");
+                console.error("Error updating user:", err);
+                showError(err instanceof Error ? err.message : "Erreur lors de la mise à jour de l'utilisateur");
             }
+        }
+    };
+
+    // Helper to check if user is admin
+    const isUserAdmin = (user: ApiUser) => {
+        const upperRoles = user.roles.map(r => r.toUpperCase());
+        return upperRoles.includes("ADMIN") || upperRoles.includes("FRONT_ADMIN");
+    };
+
+    // Group users by role
+    const usersByRole = useMemo(() => {
+        const groups: Record<string, ApiUser[]> = {
+            ADMIN: [],
+            OPERATOR: [],
+            USER: [],
+        };
+        
+        users.forEach((user) => {
+            const upperRoles = user.roles.map(r => r.toUpperCase());
+            // Check for ADMIN or FRONT_ADMIN role
+            if (upperRoles.includes("ADMIN") || upperRoles.includes("FRONT_ADMIN")) {
+                groups.ADMIN.push(user);
+            } else if (upperRoles.includes("OPERATOR")) {
+                groups.OPERATOR.push(user);
+            } else {
+                groups.USER.push(user);
+            }
+        });
+        
+        return groups;
+    }, [users]);
+
+    const handleAccordionChange = (role: string) => (_: React.SyntheticEvent, isExpanded: boolean) => {
+        setExpandedRoles(prev => 
+            isExpanded 
+                ? [...prev, role]
+                : prev.filter(r => r !== role)
+        );
+    };
+
+    const getRoleIcon = (role: string) => {
+        switch (role) {
+            case "ADMIN":
+                return <AdminPanelSettingsIcon />;
+            case "OPERATOR":
+                return <EngineeringIcon />;
+            default:
+                return <PeopleIcon />;
+        }
+    };
+
+    const getRoleColor = (role: string): "error" | "warning" | "primary" | "default" => {
+        switch (role) {
+            case "ADMIN":
+                return "error";
+            case "OPERATOR":
+                return "warning";
+            default:
+                return "primary";
+        }
+    };
+
+    const getRoleLabel = (role: string) => {
+        switch (role) {
+            case "ADMIN":
+                return "Administrateurs";
+            case "OPERATOR":
+                return "Opérateurs";
+            default:
+                return "Utilisateurs (Pompiers)";
         }
     };
 
@@ -240,22 +361,22 @@ const Admin = () => {
                 case "vehicle":
                     await deleteVehicle(deleteTarget.id);
                     setVehicles(vehicles.filter((v) => v.id !== deleteTarget.id));
-                    showSuccess("Vehicle deleted successfully");
+                    showSuccess("Véhicule supprimé avec succès");
                     break;
                 case "barrack":
                     await deleteBarracks(deleteTarget.id);
                     setBarracks(barracks.filter((b) => b.id !== deleteTarget.id));
-                    showSuccess("Barrack deleted successfully");
+                    showSuccess("Caserne supprimée avec succès");
                     break;
                 case "firefighter":
                     await deleteFirefighter(deleteTarget.id);
                     setFirefighters(firefighters.filter((f) => f.id !== deleteTarget.id));
-                    showSuccess("Firefighter deleted successfully");
+                    showSuccess("Pompier supprimé avec succès");
                     break;
             }
         } catch (err) {
             console.error("Error deleting:", err);
-            showError("Error deleting");
+            showError("Erreur lors de la suppression");
         } finally {
             setIsDeleting(false);
             setDeleteModalOpen(false);
@@ -273,7 +394,7 @@ const Admin = () => {
             !barracksForm.latitude ||
             !barracksForm.longitude
         ) {
-            showError("Please fill in all fields");
+            showError("Veuillez remplir tous les champs");
             return;
         }
 
@@ -296,37 +417,6 @@ const Admin = () => {
             showError("Erreur lors de l'ajout de la caserne");
         } finally {
             setIsAddingBarrack(false);
-        }
-    };
-
-    const handleAddFirefighter = async () => {
-        if (!firefighterForm.name.trim() || !firefighterForm.surname.trim() || !firefighterForm.caserneId) {
-            showError("Veuillez remplir tous les champs requis");
-            return;
-        }
-
-        if (isAddingFirefighter) return;
-
-        setIsAddingFirefighter(true);
-        try {
-            const caserneId = Number(firefighterForm.caserneId);
-            const selectedBarrack = barracks.find((b) => b.id === caserneId);
-
-            const newFirefighter = await createFirefighter({
-                firstName: firefighterForm.name,
-                surname: firefighterForm.surname,
-                barracks: selectedBarrack || ({} as Barracks),
-            });
-
-            setFirefighters([...firefighters, newFirefighter]);
-            setFirefighterForm({ name: "", surname: "", caserneId: "" });
-            setAddFirefighterOpen(false);
-            showSuccess("Pompier ajouté avec succès");
-        } catch (err) {
-            console.error("Error adding firefighter:", err);
-            showError("Erreur lors de l'ajout du pompier");
-        } finally {
-            setIsAddingFirefighter(false);
         }
     };
 
@@ -353,7 +443,7 @@ const Admin = () => {
                             Administration
                         </Typography>
                         <Typography variant="h6" color="text.secondary">
-                            Gérer les véhicules, casernes et pompiers du système
+                            Gérer les véhicules, casernes et utilisateurs du système
                         </Typography>
                     </Box>
 
@@ -519,7 +609,7 @@ const Admin = () => {
                                     {barracks.map((barrack) => (
                                         <Grid key={barrack.id} size={{ xs: 12, sm: 6, md: 4 }}>
                                             <Card elevation={3} sx={{ borderRadius: 2 }}>
-                                                <CardContent>
+                                                <CardContent sx={{ pb: 2 }}>
                                                     {editingBarrack === barrack.id ? (
                                                         <Stack spacing={2}>
                                                             <TextField
@@ -578,19 +668,32 @@ const Admin = () => {
                                                             </Box>
                                                         </Stack>
                                                     ) : (
-                                                        <>
-                                                            <Typography variant="h6" gutterBottom>
-                                                                {barrack.name}
-                                                            </Typography>
-                                                            <Typography variant="body2" color="text.secondary">
-                                                                <strong>Capacité:</strong> {barrack.parkingCapacity}
-                                                            </Typography>
-                                                            <Typography variant="body2" color="text.secondary">
-                                                                <strong>Latitude:</strong> {barrack.latitude}
-                                                            </Typography>
-                                                            <Typography variant="body2" color="text.secondary" gutterBottom>
-                                                                <strong>Longitude:</strong> {barrack.longitude}
-                                                            </Typography>
+                                                        <Stack spacing={1}>
+                                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                                                                <Avatar sx={{ bgcolor: 'success.main', width: 36, height: 36 }}>
+                                                                    <HomeIcon />
+                                                                </Avatar>
+                                                                <Typography variant="h6" fontWeight={600} sx={{ flex: 1 }}>
+                                                                    {barrack.name}
+                                                                </Typography>
+                                                            </Box>
+                                                            <Divider sx={{ mb: 1 }} />
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Capacité de stationnement">
+                                                                    <LocalParkingIcon color="primary" />
+                                                                </Tooltip>
+                                                                <Typography variant="body2">
+                                                                    {barrack.parkingCapacity} places
+                                                                </Typography>
+                                                            </Stack>
+                                                            <Stack direction="row" spacing={1} alignItems="center">
+                                                                <Tooltip title="Position GPS">
+                                                                    <PublicIcon color="info" />
+                                                                </Tooltip>
+                                                                <Typography variant="body2">
+                                                                    {barrack.latitude?.toFixed(6)}, {barrack.longitude?.toFixed(6)}
+                                                                </Typography>
+                                                            </Stack>
                                                             <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
                                                                 <IconButton size="small" color="primary" onClick={() => handleEditBarrack(barrack)}>
                                                                     <EditIcon />
@@ -603,7 +706,7 @@ const Admin = () => {
                                                                     <DeleteIcon />
                                                                 </IconButton>
                                                             </Box>
-                                                        </>
+                                                        </Stack>
                                                     )}
                                                 </CardContent>
                                             </Card>
@@ -644,131 +747,236 @@ const Admin = () => {
                                 </Grid>
                             </Box>
 
-                            {/* Firefighters Grid */}
+                            {/* Users Section - Grouped by Role */}
                             <Box>
                                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
                                     <Typography variant="h5" fontWeight={600} color="primary">
-                                        Pompiers
+                                        Utilisateurs
                                     </Typography>
+                                    <Chip 
+                                        label={`${users.length} utilisateur${users.length > 1 ? 's' : ''}`}
+                                        color="primary"
+                                        variant="outlined"
+                                    />
                                 </Box>
-                                <Grid container spacing={2}>
-                                    {firefighters.map((firefighter) => (
-                                        <Grid key={firefighter.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                                            <Card elevation={3} sx={{ borderRadius: 2 }}>
-                                                <CardContent>
-                                                    {editingFirefighter === firefighter.id ? (
-                                                        <Stack spacing={2}>
-                                                            <TextField
-                                                                size="small"
-                                                                label="Prénom"
-                                                                value={editFirefighterData?.firstName || ""}
-                                                                onChange={(e) =>
-                                                                    setEditFirefighterData({
-                                                                        ...editFirefighterData!,
-                                                                        firstName: e.target.value,
-                                                                    })
-                                                                }
-                                                            />
-                                                            <TextField
-                                                                size="small"
-                                                                label="Nom"
-                                                                value={editFirefighterData?.surname || ""}
-                                                                onChange={(e) =>
-                                                                    setEditFirefighterData({
-                                                                        ...editFirefighterData!,
-                                                                        surname: e.target.value,
-                                                                    })
-                                                                }
-                                                            />
-                                                            <TextField
-                                                                size="small"
-                                                                label="ID Caserne"
-                                                                value={editFirefighterData?.barracks?.id || ""}
-                                                                onChange={(e) => {
-                                                                    const barracksId = Number(e.target.value);
-                                                                    setEditFirefighterData({
-                                                                        ...editFirefighterData!,
-                                                                        barracks: {
-                                                                            ...editFirefighterData!.barracks,
-                                                                            id: barracksId,
-                                                                        },
-                                                                    });
-                                                                }}
-                                                            />
-                                                            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
-                                                                <IconButton size="small" color="primary" onClick={handleSaveFirefighter}>
-                                                                    <SaveIcon />
-                                                                </IconButton>
-                                                                <IconButton size="small" onClick={() => setEditingFirefighter(null)}>
-                                                                    <CancelIcon />
-                                                                </IconButton>
-                                                            </Box>
-                                                        </Stack>
-                                                    ) : (
-                                                        <>
-                                                            <Typography variant="h6" gutterBottom>
-                                                                {firefighter.firstName} {firefighter.surname}
-                                                            </Typography>
-                                                            <Typography variant="body2" color="text.secondary" gutterBottom>
-                                                                <strong>Caserne:</strong> {firefighter.barracks?.name || "N/A"}
-                                                            </Typography>
-                                                            <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 2 }}>
-                                                                <IconButton size="small" color="primary" onClick={() => handleEditFirefighter(firefighter)}>
-                                                                    <EditIcon />
-                                                                </IconButton>
-                                                                <IconButton
-                                                                    size="small"
-                                                                    color="error"
-                                                                    onClick={() =>
-                                                                        openDeleteModal(
-                                                                            "firefighter",
-                                                                            firefighter.id,
-                                                                            `${firefighter.firstName} ${firefighter.surname}`
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <DeleteIcon />
-                                                                </IconButton>
-                                                            </Box>
-                                                        </>
-                                                    )}
-                                                </CardContent>
-                                            </Card>
-                                        </Grid>
-                                    ))}
-                                    {/* Add Button */}
-                                    <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-                                        <Card
-                                            elevation={3}
-                                            sx={{
-                                                borderRadius: 2,
-                                                border: "2px dashed",
-                                                borderColor: "primary.main",
-                                                bgcolor: "transparent",
-                                                cursor: "pointer",
-                                                "&:hover": { bgcolor: "action.hover" },
-                                            }}
-                                            onClick={() => setAddFirefighterOpen(true)}
-                                        >
-                                            <CardContent
-                                                sx={{
-                                                    display: "flex",
-                                                    flexDirection: "column",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    minHeight: 180,
+                                
+                                {users.length === 0 ? (
+                                    <Alert severity="info">
+                                        Aucun utilisateur trouvé. Vérifiez que vous avez les droits administrateur.
+                                    </Alert>
+                                ) : (
+                                    <Stack spacing={2}>
+                                        {(["ADMIN", "OPERATOR", "USER"] as const).map((role) => (
+                                            <Accordion 
+                                                key={role}
+                                                expanded={expandedRoles.includes(role)}
+                                                onChange={handleAccordionChange(role)}
+                                                sx={{ 
+                                                    borderRadius: 2, 
+                                                    '&:before': { display: 'none' },
+                                                    boxShadow: 2,
                                                 }}
                                             >
-                                                <IconButton color="primary" size="large">
-                                                    <AddIcon fontSize="large" />
-                                                </IconButton>
-                                                <Typography variant="body1" color="primary" fontWeight={500}>
-                                                    Ajouter un pompier
-                                                </Typography>
-                                            </CardContent>
-                                        </Card>
-                                    </Grid>
-                                </Grid>
+                                                <AccordionSummary
+                                                    expandIcon={<ExpandMoreIcon />}
+                                                    sx={{
+                                                        bgcolor: 'background.paper',
+                                                        borderRadius: 2,
+                                                    }}
+                                                >
+                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                                        {getRoleIcon(role)}
+                                                        <Typography variant="h6" fontWeight={600}>
+                                                            {getRoleLabel(role)}
+                                                        </Typography>
+                                                        <Badge 
+                                                            badgeContent={usersByRole[role].length} 
+                                                            color={getRoleColor(role)}
+                                                            sx={{ ml: 1 }}
+                                                        />
+                                                    </Box>
+                                                </AccordionSummary>
+                                                <AccordionDetails sx={{ pt: 2 }}>
+                                                    {usersByRole[role].length === 0 ? (
+                                                        <Typography color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                                                            Aucun utilisateur dans cette catégorie
+                                                        </Typography>
+                                                    ) : (
+                                                        <Grid container spacing={2}>
+                                                            {usersByRole[role].map((user) => (
+                                                                <Grid key={user.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                                                                    <Card elevation={2} sx={{ borderRadius: 2, height: '100%' }}>
+                                                                        <CardContent>
+                                                                            {editingUser === user.username ? (
+                                                                                <Stack spacing={2}>
+                                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
+                                                                                        <Avatar
+                                                                                            src={userPictures[user.username] ?? undefined}
+                                                                                            sx={{ width: 48, height: 48 }}
+                                                                                        >
+                                                                                            <PersonIcon />
+                                                                                        </Avatar>
+                                                                                        <Typography variant="subtitle1" fontWeight={600}>
+                                                                                            {user.firstName} {user.lastName}
+                                                                                        </Typography>
+                                                                                    </Box>
+                                                                                    <FormControl size="small" fullWidth>
+                                                                                        <InputLabel>Rôle</InputLabel>
+                                                                                        <Select
+                                                                                            value={editUserData?.role || "USER"}
+                                                                                            label="Rôle"
+                                                                                            onChange={(e) =>
+                                                                                                setEditUserData({
+                                                                                                    ...editUserData!,
+                                                                                                    role: e.target.value as UserRole,
+                                                                                                })
+                                                                                            }
+                                                                                        >
+                                                                                            <MenuItem value="USER">Utilisateur (Pompier)</MenuItem>
+                                                                                            <MenuItem value="OPERATOR">Opérateur</MenuItem>
+                                                                                        </Select>
+                                                                                    </FormControl>
+                                                                                    {/* Caserne field only for non-admin users */}
+                                                                                    {!isUserAdmin(user) && (
+                                                                                        <FormControl size="small" fullWidth>
+                                                                                            <InputLabel>Caserne</InputLabel>
+                                                                                            <Select
+                                                                                                value={editUserData?.barracksId || ""}
+                                                                                                label="Caserne"
+                                                                                                onChange={(e) => {
+                                                                                                    const barracksId = e.target.value ? Number(e.target.value) : null;
+                                                                                                    setEditUserData({
+                                                                                                        ...editUserData!,
+                                                                                                        barracksId,
+                                                                                                    });
+                                                                                                }}
+                                                                                            >
+                                                                                                <MenuItem value="">
+                                                                                                    <em>Aucune caserne</em>
+                                                                                                </MenuItem>
+                                                                                                {barracks.map((b) => (
+                                                                                                    <MenuItem key={b.id} value={b.id}>
+                                                                                                        {b.name}
+                                                                                                    </MenuItem>
+                                                                                                ))}
+                                                                                            </Select>
+                                                                                        </FormControl>
+                                                                                    )}
+                                                                                    {/* Vehicle field only for non-admin users */}
+                                                                                    {!isUserAdmin(user) && (
+                                                                                        <FormControl size="small" fullWidth>
+                                                                                            <InputLabel>Véhicule</InputLabel>
+                                                                                            <Select
+                                                                                                value={editUserData?.vehicleId || ""}
+                                                                                                label="Véhicule"
+                                                                                                onChange={(e) => {
+                                                                                                    const vehicleId = e.target.value ? Number(e.target.value) : null;
+                                                                                                    setEditUserData({
+                                                                                                        ...editUserData!,
+                                                                                                        vehicleId,
+                                                                                                    });
+                                                                                                }}
+                                                                                            >
+                                                                                                <MenuItem value="">
+                                                                                                    <em>Aucun véhicule</em>
+                                                                                                </MenuItem>
+                                                                                                {vehicles.map((v) => (
+                                                                                                    <MenuItem key={v.id} value={v.id}>
+                                                                                                        {v.licensePlate}
+                                                                                                    </MenuItem>
+                                                                                                ))}
+                                                                                            </Select>
+                                                                                        </FormControl>
+                                                                                    )}
+                                                                                    <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end" }}>
+                                                                                        <IconButton size="small" color="primary" onClick={handleSaveUser}>
+                                                                                            <SaveIcon />
+                                                                                        </IconButton>
+                                                                                        <IconButton size="small" onClick={() => setEditingUser(null)}>
+                                                                                            <CancelIcon />
+                                                                                        </IconButton>
+                                                                                    </Box>
+                                                                                </Stack>
+                                                                            ) : (
+                                                                                <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                                                                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                                                                                        <Avatar
+                                                                                            src={userPictures[user.username] ?? undefined}
+                                                                                            sx={{ width: 56, height: 56 }}
+                                                                                        >
+                                                                                            <PersonIcon />
+                                                                                        </Avatar>
+                                                                                        <Box sx={{ flex: 1 }}>
+                                                                                            <Typography variant="h6" sx={{ lineHeight: 1.2 }}>
+                                                                                                {user.firstName || user.username} {user.lastName || ''}
+                                                                                            </Typography>
+                                                                                            <Typography variant="body2" color="text.secondary">
+                                                                                                @{user.username}
+                                                                                            </Typography>
+                                                                                        </Box>
+                                                                                    </Box>
+                                                                                    
+                                                                                    {user.email && (
+                                                                                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                                                                                            📧 {user.email}
+                                                                                        </Typography>
+                                                                                    )}
+                                                                                    
+                                                                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+                                                                                        {user.roles.filter(r => ["USER", "OPERATOR", "ADMIN"].includes(r.toUpperCase())).map((r, idx) => (
+                                                                                            <Chip
+                                                                                                key={idx}
+                                                                                                icon={<BadgeIcon />}
+                                                                                                label={r.toUpperCase() === "USER" ? "Pompier" : r}
+                                                                                                size="small"
+                                                                                                color={getRoleColor(r.toUpperCase())}
+                                                                                                variant="outlined"
+                                                                                            />
+                                                                                        ))}
+                                                                                        {!user.enabled && (
+                                                                                            <Chip
+                                                                                                label="Désactivé"
+                                                                                                size="small"
+                                                                                                color="default"
+                                                                                            />
+                                                                                        )}
+                                                                                    </Box>
+                                                                                    
+                                                                                    {/* Only show barracks and vehicle for non-admin users */}
+                                                                                    {!isUserAdmin(user) && (
+                                                                                        <>
+                                                                                            <Typography variant="body2" color="text.secondary">
+                                                                                                <strong>Caserne:</strong> {user.barracks?.name || "Non affecté"}
+                                                                                            </Typography>
+                                                                                            <Typography variant="body2" color="text.secondary">
+                                                                                                <strong>Véhicule:</strong> {user.vehicle?.licensePlate || "Non affecté"}
+                                                                                            </Typography>
+                                                                                        </>
+                                                                                    )}
+                                                                                    
+                                                                                    {/* Only show edit button for non-admin users */}
+                                                                                    {!isUserAdmin(user) && (
+                                                                                        <Box sx={{ display: "flex", gap: 1, justifyContent: "flex-end", mt: 'auto', pt: 2 }}>
+                                                                                            <Tooltip title="Modifier le rôle, la caserne et le véhicule">
+                                                                                                <IconButton size="small" color="primary" onClick={() => handleEditUser(user)}>
+                                                                                                    <EditIcon />
+                                                                                                </IconButton>
+                                                                                            </Tooltip>
+                                                                                        </Box>
+                                                                                    )}
+                                                                                </Box>
+                                                                            )}
+                                                                        </CardContent>
+                                                                    </Card>
+                                                                </Grid>
+                                                            ))}
+                                                        </Grid>
+                                                    )}
+                                                </AccordionDetails>
+                                            </Accordion>
+                                        ))}
+                                    </Stack>
+                                )}
                             </Box>
 
                             {/* Add Vehicle Modal */}
@@ -832,7 +1040,7 @@ const Admin = () => {
                                             label="Capacité de stationnement"
                                             value={barracksForm.parkingCapacity}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, parkingCapacity: e.target.value })}
-                                            placeholder="e.g. 15"
+                                            placeholder="ex. 15"
                                         />
                                         <TextField
                                             fullWidth
@@ -840,7 +1048,7 @@ const Admin = () => {
                                             label="Latitude"
                                             value={barracksForm.latitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, latitude: e.target.value })}
-                                            placeholder="e.g., 45.764043"
+                                            placeholder="ex. 45.764043"
                                             inputProps={{ step: "any" }}
                                         />
                                         <TextField
@@ -849,7 +1057,7 @@ const Admin = () => {
                                             label="Longitude"
                                             value={barracksForm.longitude}
                                             onChange={(e) => setBarracksForm({ ...barracksForm, longitude: e.target.value })}
-                                            placeholder="e.g., 4.835659"
+                                            placeholder="ex. 4.835659"
                                             inputProps={{ step: "any" }}
                                         />
                                     </Stack>
@@ -858,64 +1066,6 @@ const Admin = () => {
                                     <Button onClick={() => setAddBarrackOpen(false)} disabled={isAddingBarrack}>Annuler</Button>
                                     <Button onClick={handleAddBarrack} variant="contained" color="primary" disabled={isAddingBarrack}>
                                         {isAddingBarrack ? "Ajout en cours..." : "Ajouter"}
-                                    </Button>
-                                </DialogActions>
-                            </Dialog>
-
-                            {/* Add Firefighter Modal */}
-                            <Dialog 
-                                open={addFirefighterOpen} 
-                                onClose={() => setAddFirefighterOpen(false)} 
-                                maxWidth="sm" 
-                                fullWidth
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && !isAddingFirefighter) {
-                                        e.preventDefault();
-                                        handleAddFirefighter();
-                                    }
-                                }}
-                            >
-                                <DialogTitle>Ajouter un pompier</DialogTitle>
-                                <DialogContent>
-                                    <Stack spacing={3} sx={{ mt: 2 }}>
-                                        <TextField
-                                            fullWidth
-                                            label="Prénom"
-                                            value={firefighterForm.name}
-                                            onChange={(e) => setFirefighterForm({ ...firefighterForm, name: e.target.value })}
-                                            placeholder="ex. Jean"
-                                            required
-                                        />
-                                        <TextField
-                                            fullWidth
-                                            label="Nom"
-                                            value={firefighterForm.surname}
-                                            onChange={(e) => setFirefighterForm({ ...firefighterForm, surname: e.target.value })}
-                                            placeholder="ex. Dupont"
-                                            required
-                                        />
-                                        <FormControl fullWidth required>
-                                            <InputLabel>Caserne</InputLabel>
-                                            <Select
-                                                value={firefighterForm.caserneId}
-                                                onChange={(e) =>
-                                                    setFirefighterForm({ ...firefighterForm, caserneId: e.target.value as string })
-                                                }
-                                                label="Caserne"
-                                            >
-                                                {barracks.map((barrack) => (
-                                                    <MenuItem key={barrack.id} value={barrack.id}>
-                                                        {barrack.name}
-                                                    </MenuItem>
-                                                ))}
-                                            </Select>
-                                        </FormControl>
-                                    </Stack>
-                                </DialogContent>
-                                <DialogActions>
-                                    <Button onClick={() => setAddFirefighterOpen(false)} disabled={isAddingFirefighter}>Annuler</Button>
-                                    <Button onClick={handleAddFirefighter} variant="contained" color="primary" disabled={isAddingFirefighter}>
-                                        {isAddingFirefighter ? "Ajout en cours..." : "Ajouter"}
                                     </Button>
                                 </DialogActions>
                             </Dialog>

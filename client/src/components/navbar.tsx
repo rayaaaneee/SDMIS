@@ -51,11 +51,11 @@ const DRAWER_WIDTH = 260;
 const handleLogout = () => {
     console.log("CLICK LOGOUT", {
         authenticatedBefore: keycloak.authenticated,
-        redirect: window.location.origin + "/auth/signin",
+        redirect: window.location.origin + "/",
     });
 
     keycloak.logout({
-        redirectUri: window.location.origin + "/auth/signin",
+        redirectUri: window.location.origin + "/",
     });
 };
 
@@ -237,7 +237,7 @@ const NavBar: FC = () => {
                             fontWeight: 'bold',
                         }}
                     >
-                        {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
+                        {(user?.username || user?.name || 'U').charAt(0).toUpperCase()}
                     </Avatar>
                     
                     <Box sx={{ flex: 1 }}>

@@ -1,20 +1,22 @@
 package fr.cpe.sdmis.sim.api;
 
-import fr.cpe.sdmis.sim.auth.KeycloakTokenProvider;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.google.gson.JsonArray;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Scanner;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.ArrayList;
+import java.util.Scanner;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import fr.cpe.sdmis.sim.auth.KeycloakTokenProvider;
 import fr.cpe.sdmis.sim.model.FireStation;
+import fr.cpe.sdmis.sim.model.GeoPoint;
 
 /**
  * Client pour communiquer avec l'API SDMIS avec authentification Keycloak
@@ -198,7 +200,7 @@ public class ApiClient {
     /**
      * Perform authenticated PUT request with full logging
      */
-    private static String put(String endpoint, String jsonBody) throws IOException {
+    public static String put(String endpoint, String jsonBody) throws IOException {
         String fullUrl = API_BASE_URL + endpoint;
         URL url = new URL(fullUrl);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -239,7 +241,7 @@ public class ApiClient {
     /**
      * Perform authenticated DELETE request with full logging
      */
-    private static boolean delete(String endpoint) throws IOException {
+    public static boolean delete(String endpoint) throws IOException {
         String fullUrl = API_BASE_URL + endpoint;
         URL url = new URL(fullUrl);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
@@ -634,6 +636,45 @@ public class ApiClient {
                 return 4;
             default:
                 return 1;
+        }
+    }
+
+    /**
+     * Récupère la route calculée pour un véhicule depuis l'API
+     * La route contient les waypoints à suivre pour atteindre l'incident
+     */
+    public static fr.cpe.sdmis.sim.model.Route getVehicleRoute(int vehicleId) {
+        try {
+            String json = get("/vehicles/" + vehicleId + "/route");
+            if (json == null || json.isEmpty()) {
+                return null;
+            }
+            
+            JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
+            
+            int incidentId = obj.get("incidentId").getAsInt();
+            int distanceMeters = obj.get("distanceMeters").getAsInt();
+            int durationSeconds = obj.get("durationSeconds").getAsInt();
+            
+            // Extraire les waypoints
+            List<GeoPoint> waypoints = new ArrayList<>();
+            JsonArray waypointsArray = obj.getAsJsonArray("waypoints");
+            for (int i = 0; i < waypointsArray.size(); i++) {
+                JsonObject wp = waypointsArray.get(i).getAsJsonObject();
+                double lat = wp.get("lat").getAsDouble();
+                double lng = wp.get("lng").getAsDouble();
+                // GeoPoint utilise (longitude, latitude)
+                waypoints.add(new GeoPoint(lng, lat));
+            }
+            
+            System.out.println("✅ Route récupérée pour véhicule " + vehicleId + ": " 
+                + waypoints.size() + " points, " 
+                + String.format("%.2f", distanceMeters / 1000.0) + " km");
+            
+            return new fr.cpe.sdmis.sim.model.Route(vehicleId, incidentId, waypoints, distanceMeters, durationSeconds);
+        } catch (IOException e) {
+            System.err.println("❌ Erreur récupération route: " + e.getMessage());
+            return null;
         }
     }
 }

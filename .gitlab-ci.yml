@@ -8,7 +8,6 @@ stages:
 
 variables:
   APP_TAG: "$CI_COMMIT_SHORT_SHA"
-  PROD_TAG: "prod"
   KANIKO_FLAGS: "--snapshot-mode=redo --single-snapshot --ignore-path=/root/.kotlin"
   # npm cache location
   NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"

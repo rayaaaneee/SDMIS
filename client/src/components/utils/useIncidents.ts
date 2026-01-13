@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Client } from "@stomp/stompjs";
 import { getWithAuth } from "@/lib/fetchWithAuth";
 import { getApiUrl } from "@/lib/apiConfig";
@@ -21,11 +21,39 @@ export const hasCoords = (i: IncidentPayload): i is IncidentPayload & { latitude
 export function useIncidents() {
     const [activeIncidents, setActiveIncidents] = useState<SidebarIncident[]>([]);
     const [historyIncidents, setHistoryIncidents] = useState<SidebarIncident[]>([]);
+    const isFetchingRef = useRef(false);
 
     const isFinished = useCallback((s?: string) => {
         const u = (s ?? "").toUpperCase();
         return u === "TERMINE" || u === "TERMINEE" || u === "DONE";
     }, []);
+
+    // Refetch function to manually reload incidents
+    const refetch = useCallback(async () => {
+        if (isFetchingRef.current) return;
+        isFetchingRef.current = true;
+
+        try {
+            const url = getApiUrl("/api/incidents");
+            console.debug("[Incidents] refetching from:", url);
+
+            const data = await getWithAuth<IncidentPayload[]>(url);
+            const incidents = Array.isArray(data) ? data : [];
+
+            console.debug("[Incidents] refetch count:", incidents.length);
+
+            setActiveIncidents(
+                incidents.filter((i) => !isFinished(i.status)) as SidebarIncident[]
+            );
+            setHistoryIncidents(
+                incidents.filter((i) => isFinished(i.status)) as SidebarIncident[]
+            );
+        } catch (e) {
+            console.error("[Incidents] Erreur refetch:", e);
+        } finally {
+            isFetchingRef.current = false;
+        }
+    }, [isFinished]);
 
     const applyIncidentFromServer = useCallback((payload: IncidentPayload) => {
         // Accept incidents even without coords; map rendering checks coords separately
@@ -127,5 +155,5 @@ export function useIncidents() {
         return () => client.deactivate();
     }, [applyIncidentFromServer]);
 
-    return { activeIncidents, historyIncidents };
+    return { activeIncidents, historyIncidents, refetch };
 }
