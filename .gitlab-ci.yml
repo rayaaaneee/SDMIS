@@ -131,6 +131,7 @@ build:api:
         --dockerfile "${CI_PROJECT_DIR}/api/Dockerfile" \
         --destination "${CI_REGISTRY_IMAGE}/api:${TAG1}" \
         --destination "${CI_REGISTRY_IMAGE}/api:${TAG2}" \
+        --build-arg GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY" \
         ${KANIKO_FLAGS}
 
 # -------------------------
