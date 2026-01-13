@@ -11,7 +11,9 @@ import {
     TrafficLayer,
     Autocomplete,
     useJsApiLoader,
+    OverlayView,
 } from "@react-google-maps/api";
+import CloseIcon from "@mui/icons-material/Close";
 
 import IncidentsSidebar, { type Incident } from "./incidents-sidebar";
 import VehiclesSidebar from "./VehiclesSidebar";
@@ -64,6 +66,8 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
     const autocompleteInputRef = useRef<HTMLInputElement | null>(null);
 
     const { showModal } = useModal();
+    // State for selected place from Autocomplete
+    const [place, setPlace] = useState<google.maps.places.PlaceResult | null>(null);
 
     const initialCenter = useMemo(
         () => ({
@@ -184,9 +188,11 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
                 "Erreur de recherche",
                 "Aucun détail disponible pour cette entrée."
             );
+            setPlace(null);
             return;
         }
 
+        setPlace(p);
         const loc = p.geometry.location;
         if (p.geometry.viewport) {
             map.fitBounds(p.geometry.viewport);
