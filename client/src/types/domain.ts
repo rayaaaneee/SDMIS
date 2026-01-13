@@ -46,6 +46,7 @@ export type Vehicle = {
     barracksId?: number;
     latitude?: number;
     longitude?: number;
+    heading?: number;  // Direction en degrés (0 = Nord, 90 = Est, 180 = Sud, 270 = Ouest)
     lastPosition?: {
         latitude: number;
         longitude: number;

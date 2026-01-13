@@ -23,9 +23,7 @@ import CreateVehicleDialog from "./CreateVehicleDialog";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
-import fire from "@/assets/icons/fire.svg";
 import station from "@/assets/icons/station.svg";
-import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
 import { useCasernes } from "./utils/useCasernes";
@@ -35,8 +33,8 @@ import type { Vehicle } from "@/types/domain";
 import type { CalculatedRoute } from "./utils/useRoutes";
 import { useVehiclePositions } from "./utils/useVehiclePositions";
 import { useVehicleStatus } from "./utils/useVehicleStatus";
-import { buildIcon, normalizeType } from "./utils/mapIcons";
-import { buildVehicleIcon, getVehicleIconUrl, getVehicleTypeLabel } from "./utils/vehicleIcons";
+import { buildIcon, getIncidentEmoji, createEmojiIcon } from "./utils/mapIcons";
+import { getVehicleTypeLabel, createCarIcon, getVehicleColor } from "./utils/vehicleIcons";
 import { Alert, Box, CircularProgress, InputAdornment, Paper, TextField, Typography, Fab, AlertTitle } from "@mui/material";
 import { Search as SearchIcon, Add as AddIcon, MyLocation as LocationIcon, ErrorOutline as ErrorIcon } from "@mui/icons-material";
 import type { Position, MapMarkerPosition } from "@/types/domain";
@@ -83,8 +81,6 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
     const { updateVehiclePosition } = useVehiclePositions();
     const { setVehicleToPatrol: setVehicleToPatrolStatus } = useVehicleStatus();
 
-    const [incidentIconMap, setIncidentIconMap] =
-        useState<Map<string, google.maps.Icon> | null>(null);
     const [stationIcon, setStationIcon] =
         useState<google.maps.Icon | null>(null);
 
@@ -149,14 +145,7 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
             ],
         });
 
-        const icons = new Map<string, google.maps.Icon>();
-        icons.set("fire", buildIcon(fire));
-        icons.set("building_fire", buildIcon(buildingFire));
-        icons.set("building fire", buildIcon(buildingFire));
-        icons.set("", buildIcon(fire));
-        icons.set("default", buildIcon(fire));
-
-        setIncidentIconMap(icons);
+        // Icônes générées dynamiquement via emojis
         setStationIcon(buildIcon(station));
     }, []);
 
@@ -348,8 +337,33 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
         setAssignmentDialogOpen(true);
     }, []);
 
-    // NOTE: handleVehicleAssignment moved to UnifiedVehicleAssignmentDialog
-    // This function is no longer needed as route assignment is handled by the dialog
+    // const handleVehicleAssignment = useCallback(async (vehicleId: number, incidentId: number, route: CalculatedRoute) => {
+    //     try {
+    //         console.log(`🚒 Affectation véhicule ${vehicleId} → incident ${incidentId}`);
+
+    //         // Ajouter la route à l'affichage
+    //         addRoute(route);
+
+    //         // Ici, on pourrait appeler l'API pour enregistrer l'affectation
+    //         // await postWithAuth(getApiUrl('/api/interventions'), {
+    //         //   incident_id: incidentId,
+    //         //   vehicule_ids: [vehicleId],
+    //         //   decision_auto: false,
+    //         // });
+
+    //         showModal(
+    //             "Affectation Réussie",
+    //             `Véhicule ${vehicleId} affecté à l'incident ${incidentId}. Trajectoire affichée sur la carte.`
+    //         );
+
+    //     } catch (err) {
+    //         console.error('❌ Erreur affectation:', err);
+    //         showModal(
+    //             "Erreur",
+    //             "Impossible d'affecter le véhicule à l'incident."
+    //         );
+    //     }
+    // }, [addRoute, showModal]);
 
     const handleCaserneClick = useCallback((caserne: Caserne) => {
         setSelectedCaserne(caserne);
@@ -667,8 +681,9 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
                                     lat: vehicle.latitude,
                                     lng: vehicle.longitude,
                                 }}
-                                icon={buildVehicleIcon(
-                                    getVehicleIconUrl(vehicle.type || '', vehicle.availability || vehicle.available)
+                                icon={createCarIcon(
+                                    vehicle.heading || 0,
+                                    getVehicleColor(vehicle.type)
                                 )}
                                 title={`${getVehicleTypeLabel(vehicle.type || '')} - ${vehicle.radioName || 'Véhicule'} (${vehicle.status || 'Statut inconnu'})`}
                                 draggable={true}
@@ -687,28 +702,22 @@ const MapViewContent: FC<MapViewContentProps> = ({ apiKey: mapsApiKey }) => {
                 )}
 
                 {/* Incidents */}
-                {incidentIconMap &&
-                    activeIncidents.map(
-                        (inc: Incident) =>
-                            inc.latitude != null &&
-                            inc.longitude != null && (
-                                <Marker
-                                    key={inc.id}
-                                    position={{
-                                        lat: inc.latitude,
-                                        lng: inc.longitude,
-                                    }}
-                                    icon={
-                                        incidentIconMap.get(
-                                            normalizeType(inc.type)
-                                        ) ??
-                                        incidentIconMap.get("default")
-                                    }
-                                    title={`Incident ${inc.type || 'inconnu'} - ${inc.status || 'Statut inconnu'}`}
-                                    draggable={false}
-                                />
-                            )
-                    )}
+                {activeIncidents.map(
+                    (inc: Incident) =>
+                        inc.latitude != null &&
+                        inc.longitude != null && (
+                            <Marker
+                                key={inc.id}
+                                position={{
+                                    lat: inc.latitude,
+                                    lng: inc.longitude,
+                                }}
+                                icon={createEmojiIcon(getIncidentEmoji(inc.type))}
+                                title={`Incident ${inc.type || 'inconnu'} - ${inc.status || 'Statut inconnu'}`}
+                                draggable={false}
+                            />
+                        )
+                )}
 
                 {showTraffic && <TrafficLayer />}
 

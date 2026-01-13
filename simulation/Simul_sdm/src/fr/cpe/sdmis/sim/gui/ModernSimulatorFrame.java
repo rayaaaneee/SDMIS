@@ -207,9 +207,9 @@ public class ModernSimulatorFrame extends JFrame {
             if (microbitLink != null) {
                 // Envoi simple (la structure des bytes est maintenant corrigée)
                 microbitLink.sendPosMessage(
-                        v.getDatabaseId(),
-                        v.getPosition().getLatitude(),
-                        v.getPosition().getLongitude());
+                    v.getDatabaseId(), 
+                    v.getPosition().getLatitude(), 
+                    v.getPosition().getLongitude());
             }
 
             currentVehicleIndexForTelemetry++;
@@ -345,6 +345,22 @@ public class ModernSimulatorFrame extends JFrame {
         return menuBar;
     }
 
+<<<<<<<<< Temporary merge branch 1
+=========
+    // --- POUR LA TABLETTE ---
+    public void sendMessageToMicrobit(String message) {
+        if (microbitLink != null) {
+            microbitLink.sendMessage(message);
+        } else {
+            System.out.println("Pas de Micro:bit connecté, message ignoré par le hardware.");
+        }
+    }
+
+    public boolean isMicrobitConnected() {
+        return microbitLink != null;
+    }
+
+>>>>>>>>> Temporary merge branch 2
     private void setupKeyboardShortcuts() {
         // Raccourcis pour centrer sur les véhicules
         KeyStroke ctrl1 = KeyStroke.getKeyStroke("ctrl 1");
@@ -3704,9 +3720,8 @@ public class ModernSimulatorFrame extends JFrame {
     private void startVehicleSimulation(ActionEvent e) {
         if (vehicleSimulation != null && vehicleSimulation.isRunning()) {
             JOptionPane.showMessageDialog(this,
-                    "Une simulation est déjà en cours.\n"
-                            + "Veuillez attendre qu'elle se termine.",
-                    "Simulation en cours",
+         
+                     "Simulation en cours",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
