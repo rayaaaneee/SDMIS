@@ -1,5 +1,5 @@
 # ---- build stage ----
-FROM gradle:8.10.2-jdk21-jammy AS build
+FROM gradle:8.10.2-jdk17-jammy AS build
 WORKDIR /home/gradle/src
 
 RUN mkdir -p /home/gradle/tmp
