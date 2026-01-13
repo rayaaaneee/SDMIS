@@ -841,7 +841,7 @@ const MapView: FC = () => {
                         // Les données seront automatiquement mises à jour via WebSocket
                     }}
                     onRouteDisplay={(routes) => {
-                        // Afficher les routes sur la carte
+                        // Afficher les routes sur la carte - ACCUMULER au lieu de remplacer
                         console.log('🗺️ [MAP] onRouteDisplay appelé avec:', {
                             nbRoutes: routes.length,
                             routes: routes.map(r => ({
@@ -852,8 +852,21 @@ const MapView: FC = () => {
                                 polylineLength: r.polylinePath?.length || 0
                             }))
                         });
-                        setDisplayedRoutes(routes);
-                        console.log('✅ [MAP] displayedRoutes state mis à jour');
+
+                        setDisplayedRoutes(prev => {
+                            // Filtrer les routes des mêmes véhicules pour éviter les doublons
+                            const newVehicleIds = new Set(routes.map(r => r.vehicleId));
+                            const filteredPrev = prev.filter(r => !newVehicleIds.has(r.vehicleId));
+
+                            // Ajouter les nouvelles routes
+                            const combined = [...filteredPrev, ...routes];
+                            console.log('✅ [MAP] Routes accumulées:', {
+                                avant: prev.length,
+                                nouvelles: routes.length,
+                                total: combined.length
+                            });
+                            return combined;
+                        });
                     }}
                 />
 

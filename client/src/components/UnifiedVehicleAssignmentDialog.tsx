@@ -155,14 +155,12 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
               });
 
               setRoutes(newRoutes);
+              console.log('✅ [DEBUG] Routes calculées et stockées:', newRoutes.size, 'routes');
 
-              // 🔥 AFFICHER LES ROUTES SUR LA CARTE IMMÉDIATEMENT
-              if (onRouteDisplay) {
-                const routesToDisplay = Array.from(newRoutes.values());
-                console.log('🗺️ [DEBUG] Affichage des routes sur la carte:', routesToDisplay.length);
-                onRouteDisplay(routesToDisplay);
-              }
-            } catch (err) {
+              // Ne pas afficher toutes les routes immédiatement
+              // L'utilisateur verra seulement les routes des véhicules qu'il sélectionne lors de l'affectation
+              console.log('⏳ [DEBUG] Routes prêtes pour affichage au moment de l\'affectation');
+            } catch (err: unknown) {
               console.error('❌ Erreur calcul routes:', err);
             }
           }
@@ -292,7 +290,7 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
         onAssignmentComplete();
       }
 
-      // Reset states and close dialog
+      // Reset states but KEEP routes displayed
       setDecisionResult(null);
       setSelectedVehicles(new Set());
       setError(null);
@@ -300,8 +298,8 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
       setAssigning(false);
       setShowAllVehicles(false);
 
-      // Close dialog to prevent useEffect from retriggering
-      onClose();
+      // Close dialog but keep routes (keepRoutes = true)
+      handleClose(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de l\'affectation');
       console.error('❌ Erreur affectation:', err);
