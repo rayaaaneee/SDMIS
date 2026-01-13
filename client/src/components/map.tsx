@@ -24,9 +24,7 @@ import CreateVehicleDialog from "./CreateVehicleDialog";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
-import fire from "@/assets/icons/fire.svg";
 import station from "@/assets/icons/station.svg";
-import buildingFire from "@/assets/icons/building_3433446.png";
 
 import { useIncidents } from "./utils/useIncidents";
 import { useCasernes } from "./utils/useCasernes";
