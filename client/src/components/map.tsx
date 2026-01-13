@@ -21,8 +21,6 @@ import BarracksDialog from "./BarracksDialog";
 import RouteDisplay from "./RouteDisplay";
 import CreateIncidentDialog from "./CreateIncidentDialog";
 import CreateVehicleDialog from "./CreateVehicleDialog";
-import { postWithAuth, deleteWithAuth } from "@/lib/fetchWithAuth";
-import { getApiUrl } from "@/lib/apiConfig";
 import { Lyon } from "@/data/lyon";
 import { useModal } from "@/hooks/use-modal";
 
@@ -34,7 +32,8 @@ import { useIncidents } from "./utils/useIncidents";
 import { useCasernes } from "./utils/useCasernes";
 import type { Caserne } from "@/types/domain";
 import { useVehicles } from "./utils/useVehicles";
-import type { Vehicle, CalculatedRoute } from "@/types/domain";
+import type { Vehicle } from "@/types/domain";
+import type { CalculatedRoute } from "./utils/useRoutes";
 import { useVehiclePositions } from "./utils/useVehiclePositions";
 import { useVehicleStatus } from "./utils/useVehicleStatus";
 import { buildIcon, normalizeType } from "./utils/mapIcons";
@@ -75,7 +74,7 @@ const MapView: FC = () => {
     const { casernes } = useCasernes();
     const { vehicles, refetch: refetchVehicles } = useVehicles();
     const { updateVehiclePosition } = useVehiclePositions();
-    const { setVehicleToPatrol: setVehicleToPatrolStatus, updateVehicleStatus } = useVehicleStatus();
+    const { setVehicleToPatrol: setVehicleToPatrolStatus } = useVehicleStatus();
 
     const [incidentIconMap, setIncidentIconMap] =
         useState<Map<string, google.maps.Icon> | null>(null);
@@ -339,36 +338,6 @@ const MapView: FC = () => {
         );
     }, [showModal]);
 
-    const handleEndMission = useCallback(async (vehicle: Vehicle) => {
-        if (!vehicle.id) return;
-
-        try {
-            console.log(`🏁 Fin de mission pour véhicule ${vehicle.id}`);
-
-            // 1. Supprimer la route du backend
-            await deleteWithAuth(getApiUrl(`/api/vehicles/${vehicle.id}/route`));
-            console.log(`✅ Route supprimée pour véhicule ${vehicle.id}`);
-
-            // 2. Réinitialiser le statut du véhicule
-            await updateVehicleStatus(vehicle.id, 'CASERNE');
-            console.log(`✅ Statut véhicule ${vehicle.id} réinitialisé à CASERNE`);
-
-            // 3. Rafraîchir la liste des véhicules
-            refetchVehicles();
-
-            showModal(
-                'Mission Terminée',
-                `Le véhicule ${vehicle.radioName || vehicle.id} est de retour à la caserne et disponible pour une nouvelle mission.`
-            );
-        } catch (err) {
-            console.error(`❌ Erreur fin de mission véhicule ${vehicle.id}:`, err);
-            showModal(
-                'Erreur',
-                'Impossible de terminer la mission du véhicule.'
-            );
-        }
-    }, [updateVehicleStatus, refetchVehicles, showModal]);
-
     const handleIncidentAssignment = useCallback((incident: Incident) => {
         setSelectedIncidentForAssignment(incident);
         setAssignmentDialogOpen(true);
@@ -543,8 +512,8 @@ const MapView: FC = () => {
                     ...containerStyle,
                     cursor: (vehiclePlacementMode || patrolMode) ? 'crosshair' : 'default'
                 }}
-                defaultCenter={{ lat: initialCenter.lat, lng: initialCenter.lng }}
-                defaultZoom={initialCenter.zoom}
+                center={{ lat: initialCenter.lat, lng: initialCenter.lng }}
+                zoom={initialCenter.zoom}
                 options={{
                     gestureHandling: 'greedy',
                 }}
@@ -887,7 +856,7 @@ const MapView: FC = () => {
 
                         setDisplayedRoutes(prev => {
                             // Filtrer les routes des mêmes véhicules pour éviter les doublons
-                            const newVehicleIds = new Set(routes.map(r => r.vehicleId));
+                            const newVehicleIds = new Set(routes.map(r => r.vehicleId).filter((id): id is number => id != null));
                             const filteredPrev = prev.filter(r => !newVehicleIds.has(r.vehicleId));
 
                             // Ajouter les nouvelles routes

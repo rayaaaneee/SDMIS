@@ -198,6 +198,29 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
     });
   }, []);
 
+  const handleClose = useCallback((keepRoutes = false) => {
+    // Ne pas effacer les routes si:
+    // - keepRoutes = true (après affectation réussie)
+    // - incident est EN_COURS (pour qu'elles restent visibles)
+    if (!keepRoutes && incident?.status !== 'EN_COURS') {
+      setRoutes(new Map());
+      if (onRouteDisplay) {
+        console.log('🗺️ [DIALOG] Effacement des routes de la carte');
+        onRouteDisplay([]); // Effacer les routes de la carte
+      }
+    } else {
+      console.log('🗺️ [DIALOG] Routes conservées (keepRoutes:', keepRoutes, ', status:', incident?.status, ')');
+    }
+
+    setDecisionResult(null);
+    setSelectedVehicles(new Set());
+    setError(null);
+    setCalculatingRoutes(false);
+    setAssigning(false);
+    setShowAllVehicles(false);
+    onClose();
+  }, [incident, onRouteDisplay, onClose]);
+
   const handleAssignment = useCallback(async () => {
     if (!incident?.id || selectedVehicles.size === 0) {
       setError('Veuillez sélectionner au moins un véhicule');
@@ -306,30 +329,7 @@ const UnifiedVehicleAssignmentDialog: React.FC<Props> = ({
     } finally {
       setAssigning(false);
     }
-  }, [incident, selectedVehicles, routes, onRouteDisplay, updateIncidentStatus, updateVehicleStatus, onAssignmentComplete]);
-
-  const handleClose = useCallback((keepRoutes = false) => {
-    // Ne pas effacer les routes si:
-    // - keepRoutes = true (après affectation réussie)
-    // - incident est EN_COURS (pour qu'elles restent visibles)
-    if (!keepRoutes && incident?.status !== 'EN_COURS') {
-      setRoutes(new Map());
-      if (onRouteDisplay) {
-        console.log('🗺️ [DIALOG] Effacement des routes de la carte');
-        onRouteDisplay([]); // Effacer les routes de la carte
-      }
-    } else {
-      console.log('🗺️ [DIALOG] Routes conservées (keepRoutes:', keepRoutes, ', status:', incident?.status, ')');
-    }
-
-    setDecisionResult(null);
-    setSelectedVehicles(new Set());
-    setError(null);
-    setCalculatingRoutes(false);
-    setAssigning(false);
-    setShowAllVehicles(false);
-    onClose();
-  }, [incident, onRouteDisplay, onClose]);
+  }, [handleClose, incident, selectedVehicles, routes, onRouteDisplay, updateIncidentStatus, updateVehicleStatus, onAssignmentComplete]);
 
   const getIncidentRequirements = useCallback(() => {
     if (!decisionResult) return null;
