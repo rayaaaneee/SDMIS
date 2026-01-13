@@ -136,3 +136,46 @@ WHERE NOT EXISTS (SELECT 1 FROM vehicule WHERE immatriculation = 'FPT-008-69');
 INSERT INTO vehicule (caserne_id, immatriculation, nom_radio, status, availability, latitude, longitude, capacite_eau, est_medicalise, portee_echelle, places_assis)
 SELECT 8, 'VSAV-004-69', 'VSAV-04', 'CASERNE', true, 45.7945, 4.8390, 0, true, null, 4
 WHERE NOT EXISTS (SELECT 1 FROM vehicule WHERE immatriculation = 'VSAV-004-69');
+
+-- ============================================================================
+-- Notification Types
+-- ============================================================================
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'INCIDENT_NEW', 'Nouvel Incident', 'Un nouvel incident a été signalé', 'warning'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'INCIDENT_NEW');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'INCIDENT_ASSIGNED', 'Affectation Incident', 'Vous avez été affecté à un incident', 'info'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'INCIDENT_ASSIGNED');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'INCIDENT_RESOLVED', 'Incident Résolu', 'Un incident a été résolu', 'success'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'INCIDENT_RESOLVED');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'INCIDENT_URGENT', 'Incident Urgent', 'Un incident urgent nécessite une attention immédiate', 'error'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'INCIDENT_URGENT');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'VEHICLE_ASSIGNED', 'Véhicule Affecté', 'Vous avez été affecté à un véhicule', 'info'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'VEHICLE_ASSIGNED');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'VEHICLE_MAINTENANCE', 'Maintenance Véhicule', 'Un véhicule nécessite une maintenance', 'warning'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'VEHICLE_MAINTENANCE');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'SHIFT_REMINDER', 'Rappel de Garde', 'Rappel concernant votre garde', 'info'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'SHIFT_REMINDER');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'SYSTEM_INFO', 'Information Système', 'Information du système', 'info'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'SYSTEM_INFO');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'SYSTEM_WARNING', 'Alerte Système', 'Alerte du système', 'warning'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'SYSTEM_WARNING');
+
+INSERT INTO notification_type (code, label, description, severity)
+SELECT 'ADMIN_MESSAGE', 'Message Admin', 'Message de l''administration', 'info'
+WHERE NOT EXISTS (SELECT 1 FROM notification_type WHERE code = 'ADMIN_MESSAGE');

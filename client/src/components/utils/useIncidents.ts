@@ -148,7 +148,7 @@ export function useIncidents() {
         };
 
         client.onStompError = (frame) => {
-            console.error("[STOMP] Broker error", frame?.headers?.["message"], frame?.body);
+            console.error("[STOMP] Broker error", frame?.headers?.["message"]);
         };
 
         client.activate();

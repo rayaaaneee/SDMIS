@@ -1,12 +1,8 @@
 import { useContext } from "react";
-import { NotificationsContext } from "@/contexts/notifications";
+import { NotificationsContext, type Notification } from "@/contexts/notifications";
 
-export interface Notification {
-    id: string;
-    message: string;
-    type: "info" | "success" | "warning" | "error";
-    duration?: number; // in milliseconds
-}
+// Re-export for backwards compatibility
+export type { Notification };
 
 export const useNotifications = () => {
     const context = useContext(NotificationsContext);

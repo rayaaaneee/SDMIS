@@ -5,16 +5,25 @@ export interface Notification {
     title: string;
     message: string;
     type: "info" | "warning" | "success" | "error";
+    typeCode?: string;
     timestamp: string;
     read: boolean;
+    relatedEntityType?: string;
+    relatedEntityId?: number;
+    createdBy?: string;
 }
 
 export interface NotificationsContextType {
     notifications: Notification[];
+    historyNotifications: Notification[];
     unreadCount: number;
-    markAsRead: (id: number) => void;
-    markAllAsRead: () => void;
+    isLoading: boolean;
+    isConnected: boolean;
+    error: string | null;
+    markAsRead: (id: number) => Promise<void>;
+    markAllAsRead: () => Promise<void>;
     deleteNotification: (id: number) => void;
+    refreshNotifications: () => Promise<void>;
 }
 
 export const NotificationsContext = createContext<NotificationsContextType | undefined>(

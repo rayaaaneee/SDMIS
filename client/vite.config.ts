@@ -6,6 +6,10 @@ import tsconfigPaths from "vite-tsconfig-paths"
 // https://vite.dev/config/
 export default defineConfig({
     plugins: [react(), tsconfigPaths()],
+    define: {
+        // Polyfill for SockJS which requires Node.js global
+        global: 'globalThis',
+    },
     test: {
         globals: true,
         environment: 'jsdom',
