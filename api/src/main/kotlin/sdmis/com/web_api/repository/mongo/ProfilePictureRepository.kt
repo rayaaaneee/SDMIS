@@ -1,6 +1,7 @@
 package sdmis.com.web_api.repository.mongo
 
 import org.bson.types.ObjectId
+import org.springframework.context.annotation.Profile
 import org.springframework.data.mongodb.repository.MongoRepository
 import sdmis.com.web_api.models.ProfilePicture
 import java.util.Optional
@@ -11,6 +12,7 @@ import java.util.Optional
  * Provides CRUD operations for profile picture metadata stored in MongoDB.
  * The actual image binary data is stored in GridFS.
  */
+@Profile("!test")
 interface ProfilePictureRepository : MongoRepository<ProfilePicture, String> {
     
     /**
