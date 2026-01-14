@@ -37,10 +37,15 @@ describe('useNotifications', () => {
 
     const mockContext: NotificationsContextType = {
         notifications: mockNotifications,
+        historyNotifications: [],
         unreadCount: 1,
+        isLoading: false,
+        isConnected: true,
+        error: null,
         markAsRead: vi.fn(),
         markAllAsRead: vi.fn(),
         deleteNotification: vi.fn(),
+        refreshNotifications: vi.fn(),
     };
 
     it('should throw error when used outside NotificationsProvider', () => {

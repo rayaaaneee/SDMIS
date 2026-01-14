@@ -60,7 +60,7 @@ data class Enable2FAResponse(
 
 data class Verify2FARequest(
     @field:NotBlank(message = "Verification code is required")
-    @field:Pattern(regexp = "^[0-9]{6}$", message = "Verification code must be exactly 6 digits")
+    @field:Pattern(regexp = "^[A-Za-z0-9]{6}$", message = "Verification code must be exactly 6 alphanumeric characters")
     val code: String
 )
 

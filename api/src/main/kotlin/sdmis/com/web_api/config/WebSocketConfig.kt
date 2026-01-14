@@ -12,8 +12,10 @@ class WebSocketConfig : WebSocketMessageBrokerConfigurer {
 
     override fun configureMessageBroker(config: MessageBrokerRegistry) {
         // Simple memory-based broker for dev and small loads
-        config.enableSimpleBroker("/topic")
+        // /topic for broadcasts, /queue for user-specific messages
+        config.enableSimpleBroker("/topic", "/queue")
         config.setApplicationDestinationPrefixes("/app")
+        config.setUserDestinationPrefix("/user")
     }
 
     override fun registerStompEndpoints(registry: StompEndpointRegistry) {

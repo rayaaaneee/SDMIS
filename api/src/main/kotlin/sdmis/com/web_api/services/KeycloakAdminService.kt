@@ -538,11 +538,14 @@ class KeycloakAdminService(
                 return false
             }
 
+            // Normalize the code to uppercase for comparison
+            val normalizedCode = code.trim().uppercase()
+
             // Check if the code matches any of the hashed recovery codes
             val matchIndex = recoveryCodes.indexOfFirst { hashedCode ->
                 try {
                     val digest = java.security.MessageDigest.getInstance("SHA-256")
-                    val hash = digest.digest(code.toByteArray())
+                    val hash = digest.digest(normalizedCode.toByteArray())
                     val computedHash = hash.joinToString("") { "%02x".format(it) }
                     computedHash == hashedCode
                 } catch (e: Exception) {

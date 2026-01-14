@@ -19,6 +19,8 @@ import {
     Divider,
     Tabs,
     Tab,
+    Tooltip,
+    CircularProgress,
 } from "@mui/material";
 import {
     Notifications as NotificationsIcon,
@@ -28,6 +30,9 @@ import {
     Delete as DeleteIcon,
     MarkEmailRead as MarkReadIcon,
     History as HistoryIcon,
+    Wifi as WifiIcon,
+    WifiOff as WifiOffIcon,
+    Refresh as RefreshIcon,
 } from "@mui/icons-material";
 import { usePageTitle } from "@/hooks/use-page-title";
 
@@ -36,28 +41,23 @@ const Notifications: FC = () => {
     const theme = useTheme();
     const navigate = useNavigate();
     const location = useLocation();
-    const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification } =
-        useNotifications();
+    const { 
+        notifications, 
+        historyNotifications,
+        unreadCount, 
+        isLoading,
+        isConnected,
+        markAsRead, 
+        markAllAsRead, 
+        deleteNotification,
+        refreshNotifications 
+    } = useNotifications();
     
     // Determine tab value based on URL (derived state, no useState needed)
     const isHistoryRoute = location.pathname === "/notifications/history";
     const tabValue = isHistoryRoute ? 1 : 0;
 
-    // Separate notifications into current (last 24 hours or unread) and history
-    const now = new Date();
-    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-    
-    const currentNotifications = notifications.filter((n) => {
-        const notificationTime = new Date(n.timestamp);
-        return !n.read || notificationTime > oneDayAgo;
-    });
-    
-    const historyNotifications = notifications.filter((n) => {
-        const notificationTime = new Date(n.timestamp);
-        return n.read && notificationTime <= oneDayAgo;
-    });
-
-    const displayedNotifications = tabValue === 0 ? currentNotifications : historyNotifications;
+    const displayedNotifications = tabValue === 0 ? notifications : historyNotifications;
 
     const getNotificationIcon = (type: Notification["type"]) => {
         switch (type) {
@@ -128,6 +128,25 @@ const Notifications: FC = () => {
                             <MarkReadIcon />
                         </IconButton>
                     )}
+                    <Tooltip title="Rafraîchir">
+                        <IconButton
+                            onClick={refreshNotifications}
+                            color="primary"
+                            sx={{ height: 40 }}
+                            disabled={isLoading}
+                        >
+                            {isLoading ? <CircularProgress size={24} /> : <RefreshIcon />}
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title={isConnected ? "Temps réel actif" : "Temps réel déconnecté"}>
+                        <Box sx={{ display: "flex", alignItems: "center" }}>
+                            {isConnected ? (
+                                <WifiIcon sx={{ color: "success.main" }} />
+                            ) : (
+                                <WifiOffIcon sx={{ color: "text.disabled" }} />
+                            )}
+                        </Box>
+                    </Tooltip>
                 </Box>
 
                 {/* Tabs for Current / History */}
@@ -143,7 +162,7 @@ const Notifications: FC = () => {
                         <Tab
                             icon={<NotificationsIcon />}
                             iconPosition="start"
-                            label={`Récentes (${currentNotifications.length})`}
+                            label={`Récentes (${notifications.length})`}
                         />
                         <Tab
                             icon={<HistoryIcon />}

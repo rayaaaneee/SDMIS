@@ -58,11 +58,11 @@ export default function Verify2FA() {
 
     // Use useCallback to have a stable reference that can receive code as parameter
     const handleVerify = useCallback(async (codeToVerify?: string) => {
-        const cleanCode = (codeToVerify || code).replace(/\s/g, "");
+        const cleanCode = (codeToVerify || code).replace(/\s/g, "").toUpperCase();
         
-        // Accept 6-digit code (TOTP or recovery code)
-        if (cleanCode.length !== 6 || !/^\d+$/.test(cleanCode)) {
-            setError("Veuillez entrer un code valide à 6 chiffres");
+        // Accept 6-character code (TOTP numeric or recovery alphanumeric code)
+        if (cleanCode.length !== 6 || !/^[A-Z0-9]+$/.test(cleanCode)) {
+            setError("Veuillez entrer un code valide à 6 caractères");
             return;
         }
 
@@ -97,11 +97,11 @@ export default function Verify2FA() {
     }, [code, complete2FA, navigate, returnUrl]);
 
     const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value.replace(/\D/g, "").slice(0, 6);
+        const value = e.target.value.replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 6);
         setCode(value);
         setError(null);
         
-        // Auto-submit when 6 digits are entered
+        // Auto-submit when 6 characters are entered
         if (value.length === 6) {
             setTimeout(() => handleVerify(value), 100);
         }
@@ -189,7 +189,7 @@ export default function Verify2FA() {
                                     {user?.username && (
                                         <>Connecté en tant que <strong>{user.username}</strong><br /></>
                                     )}
-                                    Entrez le code à 6 chiffres de votre application d'authentification.
+                                    Entrez le code à 6 caractères de votre application d'authentification ou un code de récupération.
                                 </Typography>
                             </Box>
 
@@ -207,9 +207,8 @@ export default function Verify2FA() {
                                 <TextField
                                     inputRef={inputRef}
                                     type="text"
-                                    inputMode="numeric"
+                                    inputMode="text"
                                     inputProps={{
-                                        pattern: "[0-9]*",
                                         maxLength: 6,
                                         style: { 
                                             textAlign: "center", 
@@ -217,16 +216,17 @@ export default function Verify2FA() {
                                             letterSpacing: "0.5em",
                                             fontFamily: "monospace",
                                             fontWeight: 600,
+                                            textTransform: "uppercase",
                                         },
                                     }}
                                     value={code}
                                     onChange={handleCodeChange}
                                     onKeyDown={handleKeyDown}
                                     disabled={isVerifying}
-                                    placeholder="000000"
+                                    placeholder="A1B2C3"
                                     autoComplete="one-time-code"
                                     sx={{ 
-                                        width: 220,
+                                        width: 240,
                                         '& .MuiOutlinedInput-root': {
                                             borderRadius: 2,
                                         },
@@ -238,6 +238,7 @@ export default function Verify2FA() {
                                             fontFamily: 'monospace',
                                             fontWeight: 600,
                                             opacity: 0.5,
+                                            textTransform: 'uppercase',
                                         },
                                     }}
                                 />

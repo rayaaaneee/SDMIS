@@ -1,109 +1,333 @@
-# SDMIS (Système de Direction et de Mobilité des Incidents de Secours)
+# SDMIS - Système de Gestion des Moyens d'Intervention des Sapeurs-Pompiers
 
-Ce dépôt contient le backend (API), le client frontend, les configurations d'infrastructure (Docker), des outils de simulation et des fichiers de provisioning pour la surveillance (Grafana).
+## 📋 Description
 
-**Objectif**: Fournir une plateforme de simulation et d'exploitation pour la gestion des incidents (véhicules, casernes, incidents) avec API, interface web, authentification Keycloak, et observabilité via Grafana.
+SDMIS est un système complet de gestion des moyens d'intervention pour les services départementaux d'incendie et de secours. L'application permet la gestion en temps réel des véhicules, des pompiers, des casernes et des interventions d'urgence.
 
-## Contenu principal
-- `api/`: service backend Kotlin/Gradle (SDMIS API).
-- `client/`: frontend (Vite + React/TypeScript).
-- `grafana/`: dashboards et provisioning pour Grafana.
-- `keycloak/`: configuration et export de realm Keycloak.
-- `simulation/Simul_sdm`: simulateur Java (Swing) + scripts d'exécution.
-- `bdd/init-db`: scripts d'initialisation PostgreSQL et MongoDB.
+### Fonctionnalités principales
 
-## Prérequis
-- Docker & Docker Compose
-- Java 17+ (pour exécuter le simulateur localement)
-- Maven (optionnel, pour la version OpenStreetMap du simulateur)
+- 🚒 **Gestion des véhicules** - Suivi GPS en temps réel, états, équipements
+- 👨‍🚒 **Gestion des pompiers** - Profils, affectations, spécialités
+- 🏢 **Gestion des casernes** - Infrastructure et ressources
+- 🚨 **Gestion des incidents** - Création, suivi et clôture des interventions
+- 🗺️ **Cartographie** - Visualisation temps réel sur Google Maps
+- 🔔 **Notifications temps réel** - Alertes WebSocket pour les nouvelles interventions
+- 📊 **Tableau de bord Grafana** - Métriques et statistiques opérationnelles
+- 🔐 **Authentification sécurisée** - Keycloak avec support 2FA (TOTP)
 
-## Démarrage rapide (dev / local)
-1. Lancer les services (Postgres, Keycloak, RabbitMQ, MongoDB, API, client, Grafana) :
+---
+
+## 🏗️ Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                              SDMIS Architecture                         │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│    ┌─────────────┐     ┌─────────────┐     ┌─────────────────────────┐ │
+│    │   Client    │────▶│     API     │────▶│  PostgreSQL (database)  │ │
+│    │  (React)    │     │  (Kotlin)   │     │       Port: 5432        │ │
+│    │ Port: 5173  │     │ Port: 8081  │     └─────────────────────────┘ │
+│    └─────────────┘     └──────┬──────┘                                  │
+│           │                   │            ┌─────────────────────────┐ │
+│           │                   ├───────────▶│   MongoDB (documents)   │ │
+│           │                   │            │       Port: 27017       │ │
+│           │                   │            └─────────────────────────┘ │
+│           │                   │                                         │
+│           │            ┌──────▼──────┐     ┌─────────────────────────┐ │
+│           │            │  WebSocket  │     │   RabbitMQ (messages)   │ │
+│           │            │   /ws       │◀───▶│    Ports: 5672/15672    │ │
+│           │            └─────────────┘     └─────────────────────────┘ │
+│           │                                                             │
+│           │            ┌─────────────┐     ┌─────────────────────────┐ │
+│           └───────────▶│  Keycloak   │     │   Grafana (metrics)     │ │
+│                        │ Port: 8080  │     │       Port: 3000        │ │
+│                        └─────────────┘     └─────────────────────────┘ │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🛠️ Prérequis
+
+- **Docker** >= 20.10
+- **Docker Compose** >= 2.0
+- **Node.js** >= 20.x (pour le développement frontend)
+- **JDK** >= 17 (pour le développement backend)
+
+---
+
+## 🚀 Installation et Lancement
+
+### Démarrage rapide (Docker)
+
+1. **Cloner le repository**
+   ```bash
+   git clone <repository-url>
+   cd Projet
+   ```
+
+2. **Lancer tous les services**
+   ```bash
+   docker compose up -d
+   ```
+
+3. **Accéder à l'application**
+   - 🌐 **Application web** : http://localhost:5173
+   - 🔐 **Keycloak** : http://localhost:8080
+   - 📊 **Grafana** : http://localhost:3000
+   - 🐘 **PgAdmin** : http://localhost:5050
+   - 🐇 **RabbitMQ Management** : http://localhost:15672
+   - 🍃 **Mongo Express** : http://localhost:8082
+
+### Arrêter les services
 
 ```bash
+docker compose down
+```
+
+### Réinitialiser les données
+
+```bash
+docker compose down -v  # Supprime également les volumes
 docker compose up -d
 ```
 
-2. Vérifier les services :
+---
+
+## 📦 Services Docker
+
+| Service | Image | Port(s) | Description |
+|---------|-------|---------|-------------|
+| `database` | `postgres:16` | 5432 | Base de données principale PostgreSQL |
+| `pgadmin` | `dpage/pgadmin4` | 5050 | Interface d'administration PostgreSQL |
+| `keycloak` | Custom | 8080 | Serveur d'authentification OAuth2/OIDC |
+| `api` | Custom (Kotlin) | 8081 | API REST Spring Boot |
+| `client` | `node:20-alpine` | 5173 | Application frontend React |
+| `rabbitmq` | `rabbitmq:3-management` | 5672, 15672 | Message broker pour les simulateurs |
+| `mongodb` | `mongo:7` | 27017 | Base de données documents (photos) |
+| `mongo-express` | `mongo-express` | 8082 | Interface d'administration MongoDB |
+| `grafana` | `grafana/grafana:latest` | 3000 | Tableaux de bord et métriques |
+
+---
+
+## 🔑 Identifiants par défaut
+
+### Keycloak (Administration)
+- **URL** : http://localhost:8080/admin
+- **Utilisateur** : `admin`
+- **Mot de passe** : `admin`
+
+### Application SDMIS
+- **Administrateur** : `admin` / `admin`
+- **Utilisateur test** : `user` / `user`
+
+### PgAdmin
+- **Email** : `admin@sdmis.com`
+- **Mot de passe** : `admin`
+
+### Grafana
+- **Utilisateur** : `admin`
+- **Mot de passe** : `admin`
+
+### RabbitMQ
+- **Utilisateur** : `admin`
+- **Mot de passe** : `admin`
+
+### MongoDB
+- **Utilisateur** : `admin`
+- **Mot de passe** : `admin`
+
+---
+
+## 💻 Développement
+
+### Frontend (React/TypeScript)
 
 ```bash
-docker ps
+cd client
+npm install
+npm run dev
 ```
 
-3. Accéder aux interfaces principales :
-- Frontend: http://localhost:5173
-- API: http://localhost:8081 (selon configuration)
-- Keycloak Admin: http://localhost:8080 (admin/admin par défaut)
-- Grafana: http://localhost:3000 (admin:root / root)
-- RabbitMQ Management: http://localhost:15672 (guest/guest ou admin/admin selon compose)
+Le serveur de développement démarre sur http://localhost:5173
 
-## Grafana
-- Les configurations provisionnées se trouvent dans `grafana/provisioning/`.
-- Datasources créées : PostgreSQL (`postgresql`), Keycloak DB (`keycloak-db`), MongoDB (`mongodb`), RabbitMQ (`rabbitmq`).
-- Dashboard principal: `grafana/dashboards/sdmis-overview.json`.
+**Technologies utilisées :**
+- React 18
+- TypeScript
+- Vite
+- Material UI
+- TanStack Query
+- Zustand
+- SockJS (WebSocket)
 
-Si Grafana affiche "You do not currently have a default database configured", vérifiez `grafana/provisioning/datasources/datasources.yml` et redémarrez Grafana:
-
-```bash
-docker compose restart grafana
-```
-
-## Simulation (Simul_sdm)
-- Chemin: `simulation/Simul_sdm`
-- Scripts utiles:
-	- `run.sh`: compilation et exécution rapide (sans Maven)
-	- `run-with-auth.sh`: exécution avec configuration Keycloak
-	- `run-maven.sh`: compilation et exécution via Maven (OpenStreetMap)
-	- `install-maven.sh` / `quick-install-maven.sh`: aide à l'installation de Maven
-	- `test-rabbitmq-publish.sh`: test de publication RabbitMQ
-
-Exécution rapide (Linux/macOS):
-
-```bash
-cd simulation/Simul_sdm
-./run.sh
-```
-
-Si des erreurs de compilation surviennent, exécutez `./test-quick.sh` ou utilisez Maven (`./run-maven.sh`) si vous avez besoin des dépendances OSM.
-
-## API & Développement backend
-- Le backend se trouve dans `api/` et utilise Gradle Kotlin DSL.
-- Pour lancer localement (dev) :
+### Backend (Kotlin/Spring Boot)
 
 ```bash
 cd api
 ./gradlew bootRun
 ```
 
-Consultez `api/HELP.md` et `api/test-api.http` pour les endpoints et tests rapides.
+L'API démarre sur http://localhost:8081
 
-## Base de données
-- PostgreSQL est provisionné via `bdd/init-db/*.sql` et `bdd/init-db/*.js` (MongoDB se configure dans le dossier `bdd`).
-- Le nom de la base principale: `sdmis_db` (utilisateur `sdmis_user`).
+**Technologies utilisées :**
+- Kotlin
+- Spring Boot 3.4
+- Spring Security (OAuth2)
+- Spring Data JPA
+- WebSocket STOMP
+- PostgreSQL
+- MongoDB
 
-## Observabilité et Debug
-- Grafana dashboards: `grafana/dashboards`.
-- Si des panels retournent "NO DATA", vérifier que les requêtes utilisent les bons noms de tables (ex. `incident`, `vehicule`, `caserne`, `utilisateur`).
+### Simulateur de véhicules (Java)
 
-## Tests & Intégration
-- Tests d'intégration et scripts de vérification sont présents dans `test-integration.md` et `test-casernes-endpoint.md`.
-
-## Contribuer
-- Ouvrez une issue pour proposer des changements.
-- Respectez les conventions de commit et créez des branches descriptives pour PRs.
-
-## Ressources utiles (fichiers clés)
-- `docker-compose.yml` : orchestrateur local.
-- `grafana/provisioning/datasources/datasources.yml` : datasources Grafana.
-- `grafana/dashboards/sdmis-overview.json` : dashboard principal.
-- `simulation/Simul_sdm/run.sh` : script de lancement du simulateur.
+```bash
+cd simulation/Simul_sdm
+./run-with-auth.sh  # Linux/Mac
+# ou
+run-with-auth.bat   # Windows
+```
 
 ---
 
-Si tu veux, je peux :
-- Prévisualiser le README ici même.
-- Ajouter des exemples d'appels API ou des captures d'écran pour le dashboard.
-- Générer un fichier `CONTRIBUTING.md` ou des scripts d'initialisation supplémentaires.
+## 📁 Structure du Projet
 
-© Projet SDMIS
-cd <project root>
+```
+Projet/
+├── api/                    # Backend Kotlin/Spring Boot
+│   ├── src/
+│   │   ├── main/kotlin/    # Code source
+│   │   └── test/kotlin/    # Tests unitaires
+│   └── build.gradle.kts
+│
+├── client/                 # Frontend React/TypeScript
+│   ├── src/
+│   │   ├── components/     # Composants React
+│   │   ├── pages/          # Pages de l'application
+│   │   ├── services/       # Services API
+│   │   └── hooks/          # Hooks personnalisés
+│   └── package.json
+│
+├── bdd/                    # Scripts d'initialisation BDD
+│   └── init-db/
+│
+├── keycloak/               # Configuration Keycloak
+│   ├── Dockerfile
+│   ├── realm-export.json   # Configuration du realm
+│   └── themes/             # Thème personnalisé
+│
+├── grafana/                # Configuration Grafana
+│   ├── dashboards/         # Tableaux de bord JSON
+│   └── provisioning/       # Auto-provisioning
+│
+├── simulation/             # Simulateur de véhicules
+│   └── Simul_sdm/          # Application Java
+│
+├── decision-engine/        # Moteur de décision (Node.js)
+│
+├── scripts/                # Scripts utilitaires
+│
+├── docker-compose.yml      # Orchestration Docker
+└── README.md
+```
+
+---
+
+## 🔌 API Endpoints
+
+La documentation complète des endpoints API est disponible dans [api/ENDPOINTS.md](api/ENDPOINTS.md).
+
+### Principales routes
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | `/api` | Health check |
+| GET | `/api/vehicles` | Liste des véhicules |
+| GET | `/api/incidents` | Liste des incidents |
+| GET | `/api/firefighters` | Liste des pompiers |
+| GET | `/api/interventions` | Liste des interventions |
+| GET | `/api/infrastructure/barracks` | Liste des casernes |
+
+---
+
+## 📡 WebSocket
+
+L'application utilise WebSocket STOMP pour les notifications temps réel.
+
+### Connexion
+```
+ws://localhost:8081/ws
+```
+
+### Topics de souscription
+- `/topic/notifications` - Notifications globales
+- `/topic/incidents` - Mises à jour des incidents
+- `/topic/vehicle-positions` - Positions des véhicules
+
+---
+
+## 📊 Grafana Dashboard
+
+Un tableau de bord complet est pré-configuré dans Grafana avec :
+
+- **Métriques générales** - Compteurs véhicules, pompiers, incidents
+- **Suivi des incidents** - États, types, évolution temporelle
+- **Gestion des véhicules** - États, disponibilité par caserne
+- **Effectifs** - Répartition par caserne et spécialité
+- **Notifications** - Activité temps réel
+
+Accès : http://localhost:3000 (admin/admin)
+
+---
+
+## 🧪 Tests
+
+### Tests Backend
+```bash
+cd api
+./gradlew test
+```
+
+### Tests Frontend
+```bash
+cd client
+npm run test
+npm run coverage  # Avec couverture
+```
+
+---
+
+## 🔧 Configuration
+
+### Variables d'environnement
+
+Les principales variables sont définies dans `docker-compose.yml` :
+
+| Variable | Service | Description |
+|----------|---------|-------------|
+| `POSTGRES_DB` | database | Nom de la base |
+| `POSTGRES_USER` | database | Utilisateur PostgreSQL |
+| `KEYCLOAK_ADMIN` | keycloak | Admin Keycloak |
+| `SPRING_PROFILES_ACTIVE` | api | Profil Spring |
+| `VITE_API_URL` | client | URL de l'API |
+
+### Google Maps API
+
+Pour activer la cartographie, configurez votre clé API dans l'API :
+```properties
+# api/src/main/resources/application.properties
+google.maps.api-key=YOUR_API_KEY
+```
+
+---
+
+## 📝 Licence
+
+Ce projet est développé dans le cadre de la formation CPE Lyon.
+
+---
+
+## 👥 Contributeurs
+
+- Équipe CPE4 - Projet SDMIS
